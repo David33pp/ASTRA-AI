@@ -50,7 +50,7 @@ if "db" not in st.session_state:
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v10.1")
+    st.title("🤖 ASTRA AI v10.3")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -176,7 +176,6 @@ if opcion == "Chat de IA":
                     """
                     components.html(js_code, height=0)
 
-    # 🔥 EL CLIP MULTIMODAL
     chat_data = st.chat_input("Escribe o adjunta un archivo a ASTRA...", accept_file=True, file_type=["png", "jpg", "jpeg", "pdf", "txt", "csv", "wav", "mp3", "mp4"])
     
     if chat_data:
@@ -194,22 +193,18 @@ if opcion == "Chat de IA":
                     base64_image = base64.b64encode(archivo.getvalue()).decode('utf-8')
                     contenido_multimodal.append({"type": "image_url", "image_url": {"url": f"data:{archivo.type};base64,{base64_image}"}})
                     prompt = prompt + f"\n[El usuario ha adjuntado una imagen: {archivo.name}]"
-                    
                 elif archivo.type == "application/pdf":
                     reader = PdfReader(io.BytesIO(archivo.getvalue()))
                     texto_pdf = "\n".join([page.extract_text() for page in reader.pages])
                     texto_archivos += f"\n\n[Contenido del PDF '{archivo.name}']:\n{texto_pdf}"
-                    
                 elif archivo.type.startswith("audio/"):
                     with st.spinner("Escuchando el audio adjunto..."):
                         transcripcion = client.audio.transcriptions.create(
                             file=(archivo.name, archivo.getvalue()), model="whisper-large-v3", language="es", response_format="text"
                         )
                         texto_archivos += f"\n\n[Transcripción del audio '{archivo.name}']:\n{transcripcion}"
-                        
                 elif archivo.type.startswith("video/"):
                     texto_archivos += f"\n\n[El usuario adjuntó un video '{archivo.name}'. Nota: No puedo ver videos, pero sí imágenes, textos o audios]."
-                    
                 else:
                     try:
                         texto_archivos += f"\n\n[Contenido del archivo '{archivo.name}']:\n{archivo.getvalue().decode('utf-8')}"
@@ -229,7 +224,6 @@ if opcion == "Chat de IA":
             message_placeholder = st.empty()
             try:
                 prompt_final = prompt + texto_archivos
-                
                 if contenido_multimodal:
                     contenido_multimodal.append({"type": "text", "text": prompt_final})
                     mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
@@ -245,7 +239,6 @@ if opcion == "Chat de IA":
                 full_response = response.choices[0].message.content
             except Exception as e:
                 full_response = f"⚠️ Error de conexión con el cerebro: {e}"
-            
             message_placeholder.markdown(full_response)
         
         mensajes_actuales.append({"role": "assistant", "content": full_response})
@@ -362,28 +355,33 @@ elif opcion == "Red Neuronal 🧠":
 
 elif opcion == "Generador de Imágenes 🎨":
     st.header("Generador de Imágenes Realistas 🎨")
-    st.write("Introduce un prompt y ASTRA creará la imagen al instante (Modelo FLUX).")
+    st.write("Introduce un prompt en **inglés** y ASTRA creará la imagen al instante (Modelo FLUX + Mejora automática).")
     
-    prompt_img = st.text_input("Prompt de la imagen", key="prompt_img")
+    prompt_img = st.text_input("Prompt de la imagen (en inglés)", key="prompt_img")
     
     if st.button("Generar Imagen"):
         if prompt_img:
             with st.spinner("Generando imagen nueva... (esto tarda 5-15s)"):
                 try:
+                    # 1. Codificamos el prompt
                     prompt_codificado = urllib.parse.quote(prompt_img)
-                    semilla = random.randint(1, 999999)
-                    image_url = f"https://image.pollinations.ai/prompt/{prompt_codificado}?width=1024&height=1024&nologo=true&model=flux&seed={semilla}"
                     
-                    # 🔥 EL TRUCO: Intentar hasta 3 veces si falla
+                    # 2. 🔥 EL TRUCO: Usamos FLUX y activamos "enhance" para que la IA mejore el prompt
+                    semilla = random.randint(1, 999999)
+                    image_url = f"https://image.pollinations.ai/prompt/{prompt_codificado}?width=1024&height=1024&nologo=true&model=flux-realism&seed={semilla}&enhance=true"
+
+
+                    
+                    # 3. Intentar hasta 3 veces si el servidor está ocupado
                     exito = False
                     for intento in range(3):
                         respuesta = requests.get(image_url, timeout=30)
                         if respuesta.status_code == 200:
                             st.image(respuesta.content, caption=f"Imagen generada por ASTRA: {prompt_img}")
                             exito = True
-                            break # Si funciona, salimos del bucle
+                            break
                         else:
-                            time.sleep(3) # Si falla, esperamos 3 segundos y reintentamos
+                            time.sleep(3)
                     
                     if not exito:
                         st.warning("⏳ El servidor gratuito está muy saturado en este momento. Haz clic en 'Generar Imagen' de nuevo en unos segundos.")
@@ -391,7 +389,7 @@ elif opcion == "Generador de Imágenes 🎨":
                 except Exception as e:
                     st.error(f"Error al conectar con el servidor: {e}")
         else:
-            st.warning("Por favor, ingresa un prompt.")
+            st.warning("Por favor, ingresa un prompt en inglés.")
 
 # ============================================================
 # MÓDULO 4: AUTO-MEJORA (v9.6 - FLUJO CORREGIDO)
