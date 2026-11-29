@@ -50,7 +50,7 @@ if "db" not in st.session_state:
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v10.0")
+    st.title("🤖 ASTRA AI v10.1")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -149,7 +149,7 @@ st.markdown(f"""
     [data-testid="stChatInput"] textarea::placeholder {{ color: gray !important; -webkit-text-fill-color: gray !important; }}
     [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
     [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] {{ display: block !important; visibility: visible !important; color: {text_color} !important; background-color: {sidebar_bg} !important; }}
-    #MainMenu {{visibility:hidden;}} footer {{visibility:hidden;}}
+    #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -176,36 +176,30 @@ if opcion == "Chat de IA":
                     """
                     components.html(js_code, height=0)
 
-    # 🔥 NUEVO INPUT MULTIMODAL CON CLIP (PAPELERA)
-    # Acepta imágenes, PDFs, textos, audios y videos
+    # 🔥 EL CLIP MULTIMODAL
     chat_data = st.chat_input("Escribe o adjunta un archivo a ASTRA...", accept_file=True, file_type=["png", "jpg", "jpeg", "pdf", "txt", "csv", "wav", "mp3", "mp4"])
     
     if chat_data:
         prompt = chat_data.text
         archivos = chat_data.files
         
-        # Variables para el modelo de visión
-        modelo_ia = "openai/gpt-oss-20b" # Modelo normal de texto
+        modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
         texto_archivos = ""
 
-        # 1. PROCESAR LOS ARCHIVOS ADJUNTOS
         if archivos:
             for archivo in archivos:
-                # Si es una imagen, preparamos el modelo de visión
                 if archivo.type.startswith("image/"):
                     modelo_ia = "llama-3.2-11b-vision-preview"
                     base64_image = base64.b64encode(archivo.getvalue()).decode('utf-8')
                     contenido_multimodal.append({"type": "image_url", "image_url": {"url": f"data:{archivo.type};base64,{base64_image}"}})
                     prompt = prompt + f"\n[El usuario ha adjuntado una imagen: {archivo.name}]"
                     
-                # Si es PDF, extraemos el texto
                 elif archivo.type == "application/pdf":
                     reader = PdfReader(io.BytesIO(archivo.getvalue()))
                     texto_pdf = "\n".join([page.extract_text() for page in reader.pages])
                     texto_archivos += f"\n\n[Contenido del PDF '{archivo.name}']:\n{texto_pdf}"
                     
-                # Si es Audio, lo transcribimos con Whisper
                 elif archivo.type.startswith("audio/"):
                     with st.spinner("Escuchando el audio adjunto..."):
                         transcripcion = client.audio.transcriptions.create(
@@ -213,41 +207,33 @@ if opcion == "Chat de IA":
                         )
                         texto_archivos += f"\n\n[Transcripción del audio '{archivo.name}']:\n{transcripcion}"
                         
-                # Si es Video, avisamos que no se procesa (Groq no procesa video nativo)
                 elif archivo.type.startswith("video/"):
-                    texto_archivos += f"\n\n[El usuario adjuntó un video '{archivo.name}'. Nota: No puedo ver videos, pero puedo leer textos, imágenes o audios]."
+                    texto_archivos += f"\n\n[El usuario adjuntó un video '{archivo.name}'. Nota: No puedo ver videos, pero sí imágenes, textos o audios]."
                     
-                # Si es texto/csv, lo leemos directo
                 else:
                     try:
                         texto_archivos += f"\n\n[Contenido del archivo '{archivo.name}']:\n{archivo.getvalue().decode('utf-8')}"
                     except:
                         texto_archivos += f"\n\n[El archivo '{archivo.name}' no pudo ser leído]"
 
-        # 2. MOSTRAR EL MENSAJE DEL USUARIO EN EL CHAT
         with st.chat_message("user"):
             st.markdown(prompt if prompt else "*(Archivo adjunto)*")
             if archivos:
                 st.caption(f"📎 {len(archivos)} archivo(s) adjunto(s): {', '.join([a.name for a in archivos])}")
         
-        # Guardamos solo el texto en el historial para no sobrecargar la memoria
         texto_para_historial = prompt + (f" (Adjuntos: {', '.join([a.name for a in archivos])})" if archivos else "")
         mensajes_actuales.append({"role": "user", "content": texto_para_historial})
         guardar_db(st.session_state.db)
 
-        # 3. GENERAR LA RESPUESTA DE LA IA
         with st.chat_message("assistant"):
             message_placeholder = st.empty()
             try:
-                # Preparamos el prompt final (Texto + archivos leídos)
                 prompt_final = prompt + texto_archivos
                 
-                # Si hay imágenes, armamos el payload multimodal
                 if contenido_multimodal:
                     contenido_multimodal.append({"type": "text", "text": prompt_final})
                     mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
                 else:
-                    # Si es solo texto
                     mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": prompt_final}]
 
                 response = client.chat.completions.create(
@@ -382,18 +368,28 @@ elif opcion == "Generador de Imágenes 🎨":
     
     if st.button("Generar Imagen"):
         if prompt_img:
-            with st.spinner("Generando imagen nueva... (esto tarda 5-10s)"):
+            with st.spinner("Generando imagen nueva... (esto tarda 5-15s)"):
                 try:
                     prompt_codificado = urllib.parse.quote(prompt_img)
                     semilla = random.randint(1, 999999)
                     image_url = f"https://image.pollinations.ai/prompt/{prompt_codificado}?width=1024&height=1024&nologo=true&model=flux&seed={semilla}"
-                    respuesta = requests.get(image_url, timeout=30)
-                    if respuesta.status_code == 200:
-                        st.image(respuesta.content, caption=f"Imagen generada por ASTRA: {prompt_img}")
-                    else:
-                        st.error("La IA está muy ocupada, intenta de nuevo en unos segundos.")
+                    
+                    # 🔥 EL TRUCO: Intentar hasta 3 veces si falla
+                    exito = False
+                    for intento in range(3):
+                        respuesta = requests.get(image_url, timeout=30)
+                        if respuesta.status_code == 200:
+                            st.image(respuesta.content, caption=f"Imagen generada por ASTRA: {prompt_img}")
+                            exito = True
+                            break # Si funciona, salimos del bucle
+                        else:
+                            time.sleep(3) # Si falla, esperamos 3 segundos y reintentamos
+                    
+                    if not exito:
+                        st.warning("⏳ El servidor gratuito está muy saturado en este momento. Haz clic en 'Generar Imagen' de nuevo en unos segundos.")
+                        
                 except Exception as e:
-                    st.error(f"Error al generar la imagen: {e}")
+                    st.error(f"Error al conectar con el servidor: {e}")
         else:
             st.warning("Por favor, ingresa un prompt.")
 
