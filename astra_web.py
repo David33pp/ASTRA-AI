@@ -12,11 +12,11 @@ import urllib.parse
 import requests
 import base64
 import io
+import re
 from pypdf import PdfReader
 import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
-import re
 
 # ============================================================
 # 🔐 SISTEMA DE SEGURIDAD PARA LA CLAVE
@@ -48,35 +48,46 @@ if "db" not in st.session_state:
     st.session_state.db = cargar_db()
 
 # ============================================================
-# 🧮 CALCULADORA SEGURA (NUEVO)
+# 🧮 CALCULADORA SEGURA E INTELIGENTE
 # ============================================================
 def calcular_matematicas(texto):
-    # Busca patrones de números y operadores básicos
+    # 1. Si no hay números, no es una operación matemática
+    if not re.search(r'\d', texto):
+        return None
+        
+    txt = texto.lower()
+    # 2. Traducimos palabras matemáticas en español a símbolos
+    txt = txt.replace("dividido por", " / ").replace("dividido entre", " / ").replace("dividido", " / ")
+    txt = txt.replace("multiplicado por", " * ").replace("por", " * ")
+    txt = txt.replace("más", " + ").replace("sumado a", " + ")
+    txt = txt.replace("menos", " - ").replace("restado a", " - ")
+    
+    # 3. Buscamos la expresión matemática pura
     patron = r'([\d\.\s\+\-\*\/\(\)\^]+)'
-    coincidencias = re.findall(patron, texto)
+    coincidencias = re.findall(patron, txt)
     
     for expr in coincidencias:
         expr = expr.strip()
-        # Asegurarnos de que sea una operación real y no solo un número suelto
-        if re.search(r'[\+\-\*\/]', expr) and not expr.startswith('*') and not expr.endswith('/'):
+        # Validamos que tenga al menos un número y un operador
+        if re.search(r'[\+\-\*\/\^]', expr) and re.search(r'\d', expr):
             try:
                 # Limpiamos el ^ para que Python lo entienda como potencia
                 expr_eval = expr.replace('^', '**')
-                # Evaluamos la expresión de forma segura (solo números y operadores)
+                # Evaluamos de forma segura
                 resultado = eval(expr_eval, {"__builtins__": None}, {})
-                # Si el resultado es un decimal, lo redondeamos a 4 cifras
+                # Redondeamos si es decimal
                 if isinstance(resultado, float):
                     resultado = round(resultado, 4)
-                return f"🧮 **[Calculadora interna]** El resultado exacto de `{expr}` es **{resultado}**."
+                return f"🧮 **[Calculadora interna]** La expresión es `{expr}`. El resultado exacto es **{resultado}**."
             except Exception:
-                pass # Si falla, que la IA lo intente
+                pass # Si falla, la IA lo intentará o dirá que no puede
     return None
 
 # ============================================================
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v10.4")
+    st.title("🤖 ASTRA AI v10.5")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -202,12 +213,35 @@ if opcion == "Chat de IA":
                     """
                     components.html(js_code, height=0)
 
+    # 🎤 MICRÓFONO (De vuelta)
+    audio_value = st.audio_input("O dale clic al micrófono para hablarle a ASTRA")
+    prompt_audio = None
+    if audio_value:
+        audio_hash = hash(audio_value.getvalue())
+        if st.session_state.get("last_audio_hash") != audio_hash:
+            st.session_state.last_audio_hash = audio_hash
+            with st.spinner("Escuchando tu voz..."):
+                try:
+                    transcription = client.audio.transcriptions.create(
+                        file=("audio.wav", audio_value.read()), model="whisper-large-v3", language="es", response_format="text"
+                    )
+                    prompt_audio = transcription
+                except Exception as e:
+                    st.error(f"⚠️ Error de conexión con la IA de voz: {e}")
+
+    # 📎 CHAT CON CLIP
     chat_data = st.chat_input("Escribe o adjunta un archivo a ASTRA...", accept_file=True, file_type=["png", "jpg", "jpeg", "pdf", "txt", "csv", "wav", "mp3", "mp4"])
+    
+    prompt = None
+    archivos = []
     
     if chat_data:
         prompt = chat_data.text
         archivos = chat_data.files
-        
+    elif prompt_audio:
+        prompt = prompt_audio
+
+    if prompt or archivos:
         modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
         texto_archivos = ""
@@ -218,7 +252,7 @@ if opcion == "Chat de IA":
                     modelo_ia = "llama-3.2-11b-vision-preview"
                     base64_image = base64.b64encode(archivo.getvalue()).decode('utf-8')
                     contenido_multimodal.append({"type": "image_url", "image_url": {"url": f"data:{archivo.type};base64,{base64_image}"}})
-                    prompt = prompt + f"\n[El usuario ha adjuntado una imagen: {archivo.name}]"
+                    prompt = (prompt or "") + f"\n[El usuario ha adjuntado una imagen: {archivo.name}]"
                 elif archivo.type == "application/pdf":
                     reader = PdfReader(io.BytesIO(archivo.getvalue()))
                     texto_pdf = "\n".join([page.extract_text() for page in reader.pages])
@@ -242,26 +276,25 @@ if opcion == "Chat de IA":
             if archivos:
                 st.caption(f"📎 {len(archivos)} archivo(s) adjunto(s): {', '.join([a.name for a in archivos])}")
         
-        texto_para_historial = prompt + (f" (Adjuntos: {', '.join([a.name for a in archivos])})" if archivos else "")
+        texto_para_historial = (prompt or "") + (f" (Adjuntos: {', '.join([a.name for a in archivos])})" if archivos else "")
         mensajes_actuales.append({"role": "user", "content": texto_para_historial})
         guardar_db(st.session_state.db)
 
         with st.chat_message("assistant"):
             message_placeholder = st.empty()
             
-            # 🔥 AQUÍ USAMOS LA CALCULADORA SEGURA (Solo si no hay archivos)
+            # 🧮 Verificamos si es matemática (Solo si no hay archivos)
             resultado_calculadora = None
             if not archivos and prompt:
                 resultado_calculadora = calcular_matematicas(prompt)
 
             if resultado_calculadora:
-                # Si era una operación matemática, mostramos el resultado exacto de Python
                 full_response = resultado_calculadora
                 message_placeholder.markdown(full_response)
             else:
-                # Si es una charla normal, usamos el cerebro de Groq
+                # Charla normal con Groq
                 try:
-                    prompt_final = prompt + texto_archivos
+                    prompt_final = (prompt or "") + texto_archivos
                     if contenido_multimodal:
                         contenido_multimodal.append({"type": "text", "text": prompt_final})
                         mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
