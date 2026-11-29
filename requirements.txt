@@ -3,3 +3,4 @@ groq
 requests
 scikit-learn
 numpy
+pypdf
