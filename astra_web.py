@@ -16,6 +16,7 @@ from pypdf import PdfReader
 import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
+import re
 
 # ============================================================
 # 🔐 SISTEMA DE SEGURIDAD PARA LA CLAVE
@@ -23,7 +24,7 @@ from sklearn.model_selection import train_test_split
 try:
     API_KEY = st.secrets["GROQ_API_KEY"]
 except:
-    # ⚠️ DEJA ESTO ASÍ, LA CLAVE REAL VA EN STREAMLIT SECRETS ⚠️
+    # ⚠️ EN LOCAL PON AQUÍ TU CLAVE, EN LA NUBE VA EN SECRETS ⚠️
     API_KEY = "PEGA_TU_CLAVE_AQUI" 
 
 client = Groq(api_key=API_KEY)
@@ -47,10 +48,35 @@ if "db" not in st.session_state:
     st.session_state.db = cargar_db()
 
 # ============================================================
+# 🧮 CALCULADORA SEGURA (NUEVO)
+# ============================================================
+def calcular_matematicas(texto):
+    # Busca patrones de números y operadores básicos
+    patron = r'([\d\.\s\+\-\*\/\(\)\^]+)'
+    coincidencias = re.findall(patron, texto)
+    
+    for expr in coincidencias:
+        expr = expr.strip()
+        # Asegurarnos de que sea una operación real y no solo un número suelto
+        if re.search(r'[\+\-\*\/]', expr) and not expr.startswith('*') and not expr.endswith('/'):
+            try:
+                # Limpiamos el ^ para que Python lo entienda como potencia
+                expr_eval = expr.replace('^', '**')
+                # Evaluamos la expresión de forma segura (solo números y operadores)
+                resultado = eval(expr_eval, {"__builtins__": None}, {})
+                # Si el resultado es un decimal, lo redondeamos a 4 cifras
+                if isinstance(resultado, float):
+                    resultado = round(resultado, 4)
+                return f"🧮 **[Calculadora interna]** El resultado exacto de `{expr}` es **{resultado}**."
+            except Exception:
+                pass # Si falla, que la IA lo intente
+    return None
+
+# ============================================================
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v10.3")
+    st.title("🤖 ASTRA AI v10.4")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -222,24 +248,36 @@ if opcion == "Chat de IA":
 
         with st.chat_message("assistant"):
             message_placeholder = st.empty()
-            try:
-                prompt_final = prompt + texto_archivos
-                if contenido_multimodal:
-                    contenido_multimodal.append({"type": "text", "text": prompt_final})
-                    mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
-                else:
-                    mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": prompt_final}]
+            
+            # 🔥 AQUÍ USAMOS LA CALCULADORA SEGURA (Solo si no hay archivos)
+            resultado_calculadora = None
+            if not archivos and prompt:
+                resultado_calculadora = calcular_matematicas(prompt)
 
-                response = client.chat.completions.create(
-                    model=modelo_ia,
-                    messages=mensajes_envio,
-                    temperature=0.7, 
-                    max_tokens=1000
-                )
-                full_response = response.choices[0].message.content
-            except Exception as e:
-                full_response = f"⚠️ Error de conexión con el cerebro: {e}"
-            message_placeholder.markdown(full_response)
+            if resultado_calculadora:
+                # Si era una operación matemática, mostramos el resultado exacto de Python
+                full_response = resultado_calculadora
+                message_placeholder.markdown(full_response)
+            else:
+                # Si es una charla normal, usamos el cerebro de Groq
+                try:
+                    prompt_final = prompt + texto_archivos
+                    if contenido_multimodal:
+                        contenido_multimodal.append({"type": "text", "text": prompt_final})
+                        mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
+                    else:
+                        mensajes_envio = [{"role": "system", "content": "Eres ASTRA, una IA amigable. Responde en español."}] + mensajes_actuales[:-1] + [{"role": "user", "content": prompt_final}]
+
+                    response = client.chat.completions.create(
+                        model=modelo_ia,
+                        messages=mensajes_envio,
+                        temperature=0.7, 
+                        max_tokens=1000
+                    )
+                    full_response = response.choices[0].message.content
+                except Exception as e:
+                    full_response = f"⚠️ Error de conexión con el cerebro: {e}"
+                message_placeholder.markdown(full_response)
         
         mensajes_actuales.append({"role": "assistant", "content": full_response})
         guardar_db(st.session_state.db)
@@ -355,7 +393,7 @@ elif opcion == "Red Neuronal 🧠":
 
 elif opcion == "Generador de Imágenes 🎨":
     st.header("Generador de Imágenes Realistas 🎨")
-    st.write("Introduce un prompt en **inglés** y ASTRA creará la imagen al instante (Modelo FLUX + Mejora automática).")
+    st.write("Introduce un prompt en **inglés** y ASTRA creará la imagen al instante (Modelo FLUX).")
     
     prompt_img = st.text_input("Prompt de la imagen (en inglés)", key="prompt_img")
     
@@ -363,16 +401,10 @@ elif opcion == "Generador de Imágenes 🎨":
         if prompt_img:
             with st.spinner("Generando imagen nueva... (esto tarda 5-15s)"):
                 try:
-                    # 1. Codificamos el prompt
                     prompt_codificado = urllib.parse.quote(prompt_img)
-                    
-                    # 2. 🔥 EL TRUCO: Usamos FLUX y activamos "enhance" para que la IA mejore el prompt
                     semilla = random.randint(1, 999999)
                     image_url = f"https://image.pollinations.ai/prompt/{prompt_codificado}?width=1024&height=1024&nologo=true&model=flux-realism&seed={semilla}&enhance=true"
-
-
                     
-                    # 3. Intentar hasta 3 veces si el servidor está ocupado
                     exito = False
                     for intento in range(3):
                         respuesta = requests.get(image_url, timeout=30)
