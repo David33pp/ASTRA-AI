@@ -17,6 +17,7 @@ from pypdf import PdfReader
 import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
+from duckduckgo_search import DDGS
 
 # ============================================================
 # 🔐 SISTEMA DE SEGURIDAD PARA LA CLAVE
@@ -51,43 +52,80 @@ if "db" not in st.session_state:
 # 🧮 CALCULADORA SEGURA E INTELIGENTE
 # ============================================================
 def calcular_matematicas(texto):
-    # 1. Si no hay números, no es una operación matemática
     if not re.search(r'\d', texto):
         return None
-        
     txt = texto.lower()
-    # 2. Traducimos palabras matemáticas en español a símbolos
     txt = txt.replace("dividido por", " / ").replace("dividido entre", " / ").replace("dividido", " / ")
     txt = txt.replace("multiplicado por", " * ").replace("por", " * ")
     txt = txt.replace("más", " + ").replace("sumado a", " + ")
     txt = txt.replace("menos", " - ").replace("restado a", " - ")
     
-    # 3. Buscamos la expresión matemática pura
     patron = r'([\d\.\s\+\-\*\/\(\)\^]+)'
     coincidencias = re.findall(patron, txt)
     
     for expr in coincidencias:
         expr = expr.strip()
-        # Validamos que tenga al menos un número y un operador
         if re.search(r'[\+\-\*\/\^]', expr) and re.search(r'\d', expr):
             try:
-                # Limpiamos el ^ para que Python lo entienda como potencia
                 expr_eval = expr.replace('^', '**')
-                # Evaluamos de forma segura
                 resultado = eval(expr_eval, {"__builtins__": None}, {})
-                # Redondeamos si es decimal
-                if isinstance(resultado, float):
-                    resultado = round(resultado, 4)
+                if isinstance(resultado, float): resultado = round(resultado, 4)
                 return f"🧮 **[Calculadora interna]** La expresión es `{expr}`. El resultado exacto es **{resultado}**."
             except Exception:
-                pass # Si falla, la IA lo intentará o dirá que no puede
+                pass
     return None
+
+# ============================================================
+# 🌐 BUSCADOR WEB INTEGRADO
+# ============================================================
+def buscar_en_internet(query):
+    try:
+        resultados = DDGS().text(query, max_results=3)
+        if not resultados:
+            return "No encontré resultados en internet."
+        
+        texto_web = ""
+        for res in resultados:
+            texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
+        
+        # Pedirle a Groq que resuma los resultados
+        response = client.chat.completions.create(
+            model="openai/gpt-oss-20b",
+            messages=[
+                {"role": "system", "content": "Eres ASTRA, un asistente de investigación. Responde en español de forma clara basándote en los resultados de búsqueda proporcionados. Cita las fuentes si es posible."},
+                {"role": "user", "content": f"Busca información sobre: {query}\n\nResultados de internet:\n{texto_web}"}
+            ],
+            temperature=0.3, max_tokens=800
+        )
+        
+        fuentes = "\n\n**Fuentes:**\n" + "\n".join([f"- [{r['title']}]({r['href']})" for r in resultados])
+        return response.choices[0].message.content + fuentes
+    except Exception as e:
+        return f"⚠️ Error al navegar por internet: {e}"
+
+# ============================================================
+# 🎨 GENERADOR DE IMÁGENES INTEGRADO
+# ============================================================
+def generar_imagen(prompt):
+    try:
+        prompt_codificado = urllib.parse.quote(prompt)
+        semilla = random.randint(1, 999999)
+        image_url = f"https://image.pollinations.ai/prompt/{prompt_codificado}?width=1024&height=1024&nologo=true&model=flux-realism&seed={semilla}&enhance=true"
+        
+        for _ in range(3):
+            respuesta = requests.get(image_url, timeout=30)
+            if respuesta.status_code == 200:
+                return image_url
+            time.sleep(3)
+        return None
+    except Exception:
+        return None
 
 # ============================================================
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v10.5")
+    st.title("🤖 ASTRA AI v12.0")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -143,9 +181,9 @@ with st.sidebar:
     st.write("**Herramientas:**")
     
     if os.name == 'nt':
-        opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠", "Generador de Imágenes 🎨", "Auto-Mejora 🛠️"]
+        opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠", "Auto-Mejora 🛠️"]
     else:
-        opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠", "Generador de Imágenes 🎨"]
+        opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠"]
         
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
@@ -163,22 +201,14 @@ st.markdown(f"""
     [data-testid="stSidebar"] {{ background-color: {sidebar_bg} !important; border-right: 1px solid {border_color} !important; }}
     [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
     
-    /* 🗑️ FORZANDO EL ICONO PNG (Transparente y sin fondo) */
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button {{
-        background-color: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
+        background-color: transparent !important; border: none !important; box-shadow: none !important;
     }}
-    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button p {{
-        font-size: 20px; 
-    }}
+    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button p {{ font-size: 20px; }}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button:hover {{
-        background-color: {border_color} !important; 
-        border-radius: 5px;
+        background-color: {border_color} !important; border-radius: 5px;
     }}
-    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button:hover p {{
-        color: #ff4b4b !important; 
-    }}
+    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button:hover p {{ color: #ff4b4b !important; }}
 
     [data-testid="stChatInput"] {{ background-color: {input_bg} !important; border: 1px solid {border_color} !important; }}
     [data-testid="stChatInput"] div {{ background-color: {input_bg} !important; }}
@@ -213,7 +243,7 @@ if opcion == "Chat de IA":
                     """
                     components.html(js_code, height=0)
 
-    # 🎤 MICRÓFONO (De vuelta)
+    # 🎤 MICRÓFONO
     audio_value = st.audio_input("O dale clic al micrófono para hablarle a ASTRA")
     prompt_audio = None
     if audio_value:
@@ -229,7 +259,7 @@ if opcion == "Chat de IA":
                 except Exception as e:
                     st.error(f"⚠️ Error de conexión con la IA de voz: {e}")
 
-    # 📎 CHAT CON CLIP
+    # 📎 CHAT PRINCIPAL
     chat_data = st.chat_input("Escribe o adjunta un archivo a ASTRA...", accept_file=True, file_type=["png", "jpg", "jpeg", "pdf", "txt", "csv", "wav", "mp3", "mp4"])
     
     prompt = None
@@ -283,16 +313,57 @@ if opcion == "Chat de IA":
         with st.chat_message("assistant"):
             message_placeholder = st.empty()
             
-            # 🧮 Verificamos si es matemática (Solo si no hay archivos)
-            resultado_calculadora = None
+            # ============================================================
+            # 🧠 LÓGICA DE DETECCIÓN DE INTENCIONES (La magia)
+            # ============================================================
+            texto_lower = (prompt or "").lower()
+            full_response = None
+            
+            # 1. ¿Es matemática?
             if not archivos and prompt:
-                resultado_calculadora = calcular_matematicas(prompt)
+                res_mate = calcular_matematicas(prompt)
+                if res_mate:
+                    full_response = res_mate
+                    message_placeholder.markdown(full_response)
 
-            if resultado_calculadora:
-                full_response = resultado_calculadora
-                message_placeholder.markdown(full_response)
-            else:
-                # Charla normal con Groq
+            # 2. ¿Quiere buscar en internet?
+            if not full_response and not archivos and prompt:
+                if any(w in texto_lower for w in ["busca en internet", "busca en la web", "quién es", "quién ganó", "investiga", "noticias de", "qué es"]):
+                    with st.spinner("Navegando por internet..."):
+                        full_response = buscar_en_internet(prompt)
+                        message_placeholder.markdown(full_response)
+            
+            # 3. ¿Quiere generar una imagen?
+            if not full_response and not archivos and prompt:
+                if any(w in texto_lower for w in ["genera una imagen", "dibuja", "haz una foto", "crea una imagen", "imagen de", "foto de", "genera una foto", "dibujame"]):
+                    with st.spinner("Pintando tu imagen... (tarda 5-10s)"):
+                        # Limpiamos el prompt para que la IA de imágenes no se confunda
+                        prompt_img = prompt
+                        for palabra in ["genera una imagen de", "genera una imagen", "dibuja un", "dibuja una", "dibuja", "haz una foto de", "haz una foto", "crea una imagen de", "crea una imagen", "imagen de", "foto de", "genera una foto de", "genera una foto", "dibujame"]:
+                            prompt_img = prompt_img.lower().replace(palabra, "")
+                        prompt_img = prompt_img.strip()
+                        
+                        # Como Pollinations entiende mejor inglés, le pedimos a Groq que traduzca
+                        try:
+                            trad = client.chat.completions.create(
+                                model="openai/gpt-oss-20b",
+                                messages=[{"role": "user", "content": f"Translate this to English for an image generator, just output the translation, nothing else: {prompt_img}"}],
+                                temperature=0.1
+                            )
+                            prompt_img_en = trad.choices[0].message.content.strip()
+                        except:
+                            prompt_img_en = prompt_img # Si falla, usamos el español
+
+                        image_url = generar_imagen(prompt_img_en)
+                        if image_url:
+                            full_response = f"🎨 ¡Aquí tienes tu imagen de **{prompt_img}**!\n\n![Imagen generada]({image_url})"
+                            message_placeholder.markdown(full_response)
+                        else:
+                            full_response = "⚠️ El servidor de imágenes está ocupado. Intenta de nuevo en unos segundos."
+                            message_placeholder.markdown(full_response)
+
+            # 4. Charla normal (o con archivos)
+            if not full_response:
                 try:
                     prompt_final = (prompt or "") + texto_archivos
                     if contenido_multimodal:
@@ -424,40 +495,8 @@ elif opcion == "Red Neuronal 🧠":
             if pred == real: st.success(f"Predije **{pred}** (Real era **{real}**) ✅")
             else: st.error(f"Predije **{pred}** (Real era **{real}**) ❌")
 
-elif opcion == "Generador de Imágenes 🎨":
-    st.header("Generador de Imágenes Realistas 🎨")
-    st.write("Introduce un prompt en **inglés** y ASTRA creará la imagen al instante (Modelo FLUX).")
-    
-    prompt_img = st.text_input("Prompt de la imagen (en inglés)", key="prompt_img")
-    
-    if st.button("Generar Imagen"):
-        if prompt_img:
-            with st.spinner("Generando imagen nueva... (esto tarda 5-15s)"):
-                try:
-                    prompt_codificado = urllib.parse.quote(prompt_img)
-                    semilla = random.randint(1, 999999)
-                    image_url = f"https://image.pollinations.ai/prompt/{prompt_codificado}?width=1024&height=1024&nologo=true&model=flux-realism&seed={semilla}&enhance=true"
-                    
-                    exito = False
-                    for intento in range(3):
-                        respuesta = requests.get(image_url, timeout=30)
-                        if respuesta.status_code == 200:
-                            st.image(respuesta.content, caption=f"Imagen generada por ASTRA: {prompt_img}")
-                            exito = True
-                            break
-                        else:
-                            time.sleep(3)
-                    
-                    if not exito:
-                        st.warning("⏳ El servidor gratuito está muy saturado en este momento. Haz clic en 'Generar Imagen' de nuevo en unos segundos.")
-                        
-                except Exception as e:
-                    st.error(f"Error al conectar con el servidor: {e}")
-        else:
-            st.warning("Por favor, ingresa un prompt en inglés.")
-
 # ============================================================
-# MÓDULO 4: AUTO-MEJORA (v9.6 - FLUJO CORREGIDO)
+# MÓDULO 4: AUTO-MEJORA
 # ============================================================
 elif opcion == "Auto-Mejora 🛠️":
     if os.name != 'nt':
