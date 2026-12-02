@@ -18,6 +18,7 @@ import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
+import wikipedia # 🔥 NUEVA LIBRERÍA
 
 # ============================================================
 # 🔐 SISTEMA DE SEGURIDAD PARA LA CLAVE
@@ -25,7 +26,6 @@ from duckduckgo_search import DDGS
 try:
     API_KEY = st.secrets["GROQ_API_KEY"]
 except:
-    # ⚠️ EN LOCAL PON AQUÍ TU CLAVE, EN LA NUBE VA EN SECRETS ⚠️
     API_KEY = "PEGA_TU_CLAVE_AQUI" 
 
 client = Groq(api_key=API_KEY)
@@ -76,10 +76,9 @@ def calcular_matematicas(texto):
     return None
 
 # ============================================================
-# 🧠 CLASIFICADOR DE INTENCIONES CON "MODO INVESTIGADOR"
+# 🧠 CLASIFICADOR DE INTENCIONES
 # ============================================================
 def clasificar_intencion(texto):
-    # 1. Detectores de palabras clave para forzar búsqueda web
     palabras_clave_web = ["quién", "quien", "cuándo", "cuando", "dónde", "donde", "cuál", "cual", 
                           "cuánto", "cuanto", "presidente", "mundial", "noticias", "ganó", "gano", 
                           "partido", "resultado", "capital de", "precio de", "clima", "hoy", "ayer"]
@@ -88,7 +87,6 @@ def clasificar_intencion(texto):
     if any(palabra in texto_lower for palabra in palabras_clave_web):
         return "WEB_SEARCH"
 
-    # 2. Si no tiene palabras clave, la IA decide
     prompt_sistema = """Eres un clasificador de intenciones. Lee el mensaje del usuario y clasifícalo en UNA de estas categorías:
     - WEB_SEARCH: Si el usuario pregunta por eventos actuales, noticias, datos en tiempo real, personajes famosos, o pide explícitamente buscar en internet.
     - IMAGE_GENERATION: Si el usuario pide dibujar, crear una imagen, foto, ilustración, o pintar algo.
@@ -113,19 +111,36 @@ def clasificar_intencion(texto):
         return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB INTEGRADO (Verificador)
+# 🌐 BUSCADOR WEB INTEGRADO (Con Plan B: Wikipedia)
 # ============================================================
 def buscar_en_internet(query):
+    texto_web = ""
+    fuentes = ""
+    
+    # 1. Intentar con DuckDuckGo (Backend Lite para que no nos bloqueen)
     try:
-        resultados = DDGS().text(query, max_results=3)
-        if not resultados:
-            return "No encontré resultados en internet."
-        
-        texto_web = ""
-        for res in resultados:
-            texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
-        
-        # Prompt de sistema para que la IA se base ESTRICTAMENTE en la web
+        with DDGS() as ddgs:
+            resultados = list(ddgs.text(query, max_results=3, backend="lite"))
+            if resultados:
+                for res in resultados:
+                    texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
+                fuentes = "\n\n**Fuentes:**\n" + "\n".join([f"- [{r['title']}]({r['href']})" for r in resultados])
+    except Exception:
+        pass # Si DDG falla, pasamos a Wikipedia
+
+    # 2. Si DDG no dio resultados, usamos Wikipedia (Plan B)
+    if not texto_web:
+        try:
+            wikipedia.set_lang("es")
+            # Buscamos el resumen de Wikipedia
+            resumen_wiki = wikipedia.summary(query, sentences=4)
+            texto_web = f"Resumen de Wikipedia:\n{resumen_wiki}"
+            fuentes = "\n\n**Fuente:** Wikipedia"
+        except Exception:
+            return "No encontré resultados en internet ni en Wikipedia. Por favor, intenta ser más específico."
+
+    # 3. Pedirle a Groq que resuma
+    try:
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
             messages=[
@@ -134,11 +149,9 @@ def buscar_en_internet(query):
             ],
             temperature=0.1, max_tokens=800
         )
-        
-        fuentes = "\n\n**Fuentes:**\n" + "\n".join([f"- [{r['title']}]({r['href']})" for r in resultados])
         return response.choices[0].message.content + fuentes
     except Exception as e:
-        return f"⚠️ Error al navegar por internet: {e}"
+        return f"⚠️ Error al procesar la información: {e}"
 
 # ============================================================
 # 🎨 GENERADOR DE IMÁGENES INTEGRADO
@@ -162,7 +175,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v13.0")
+    st.title("🤖 ASTRA AI v13.1")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -280,7 +293,6 @@ if opcion == "Chat de IA":
                     """
                     components.html(js_code, height=0)
 
-    # 🎤 MICRÓFONO
     audio_value = st.audio_input("O dale clic al micrófono para hablarle a ASTRA")
     prompt_audio = None
     if audio_value:
@@ -296,7 +308,6 @@ if opcion == "Chat de IA":
                 except Exception as e:
                     st.error(f"⚠️ Error de conexión con la IA de voz: {e}")
 
-    # 📎 CHAT PRINCIPAL
     chat_data = st.chat_input("Escribe o adjunta un archivo a ASTRA...", accept_file=True, file_type=["png", "jpg", "jpeg", "pdf", "txt", "csv", "wav", "mp3", "mp4"])
     
     prompt = None
@@ -351,25 +362,19 @@ if opcion == "Chat de IA":
             message_placeholder = st.empty()
             full_response = None
             
-            # ============================================================
-            # 🧠 DETECCIÓN DE INTENCIONES POR IA
-            # ============================================================
             if not archivos and prompt:
-                # 1. Calculadora primero (es instantánea)
                 res_mate = calcular_matematicas(prompt)
                 if res_mate:
                     full_response = res_mate
                 else:
-                    # 2. Si no es mate, el Recepcionista decide
                     with st.spinner("Analizando intención..."):
                         intencion = clasificar_intencion(prompt)
                     
                     if intencion == "WEB_SEARCH":
-                        with st.spinner("Navegando por internet para verificar la información..."):
+                        with st.spinner("Navegando por internet (DuckDuckGo / Wikipedia)..."):
                             full_response = buscar_en_internet(prompt)
                     elif intencion == "IMAGE_GENERATION":
                         with st.spinner("Pintando tu imagen... (tarda 5-10s)"):
-                            # Traducir prompt
                             try:
                                 trad = client.chat.completions.create(
                                     model="openai/gpt-oss-20b",
@@ -386,7 +391,6 @@ if opcion == "Chat de IA":
                             else:
                                 full_response = "⚠️ El servidor de imágenes está ocupado. Intenta de nuevo en unos segundos."
 
-            # 3. Charla normal (si ninguna de las anteriores se activó)
             if full_response:
                 message_placeholder.markdown(full_response)
             else:
