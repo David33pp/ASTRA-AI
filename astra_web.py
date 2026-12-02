@@ -76,9 +76,19 @@ def calcular_matematicas(texto):
     return None
 
 # ============================================================
-# 🧠 EL RECEPCIONISTA: CLASIFICADOR DE INTENCIONES
+# 🧠 CLASIFICADOR DE INTENCIONES CON "MODO INVESTIGADOR"
 # ============================================================
 def clasificar_intencion(texto):
+    # 1. Detectores de palabras clave para forzar búsqueda web
+    palabras_clave_web = ["quién", "quien", "cuándo", "cuando", "dónde", "donde", "cuál", "cual", 
+                          "cuánto", "cuanto", "presidente", "mundial", "noticias", "ganó", "gano", 
+                          "partido", "resultado", "capital de", "precio de", "clima", "hoy", "ayer"]
+    
+    texto_lower = texto.lower()
+    if any(palabra in texto_lower for palabra in palabras_clave_web):
+        return "WEB_SEARCH"
+
+    # 2. Si no tiene palabras clave, la IA decide
     prompt_sistema = """Eres un clasificador de intenciones. Lee el mensaje del usuario y clasifícalo en UNA de estas categorías:
     - WEB_SEARCH: Si el usuario pregunta por eventos actuales, noticias, datos en tiempo real, personajes famosos, o pide explícitamente buscar en internet.
     - IMAGE_GENERATION: Si el usuario pide dibujar, crear una imagen, foto, ilustración, o pintar algo.
@@ -86,9 +96,8 @@ def clasificar_intencion(texto):
     Responde ÚNICAMENTE con la palabra de la categoría. Sin explicaciones. No uses puntos ni comillas."""
     
     try:
-        # Usamos un modelo rápido para clasificar
         response = client.chat.completions.create(
-            model="llama-3.1-8b-instant", # Modelo súper rápido para el routing
+            model="llama-3.1-8b-instant",
             messages=[
                 {"role": "system", "content": prompt_sistema},
                 {"role": "user", "content": texto}
@@ -101,10 +110,10 @@ def clasificar_intencion(texto):
         if "IMAGE_GENERATION" in intencion: return "IMAGE_GENERATION"
         return "NORMAL_CHAT"
     except:
-        return "NORMAL_CHAT" # Si falla, que sea un chat normal
+        return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB INTEGRADO
+# 🌐 BUSCADOR WEB INTEGRADO (Verificador)
 # ============================================================
 def buscar_en_internet(query):
     try:
@@ -116,13 +125,14 @@ def buscar_en_internet(query):
         for res in resultados:
             texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
         
+        # Prompt de sistema para que la IA se base ESTRICTAMENTE en la web
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
             messages=[
-                {"role": "system", "content": "Eres ASTRA, un asistente de investigación. Responde en español de forma clara basándote en los resultados de búsqueda proporcionados. Cita las fuentes si es posible."},
+                {"role": "system", "content": "Eres ASTRA, un asistente de investigación. Responde en español de forma clara basándote ÚNICAMENTE en los resultados de búsqueda proporcionados. Si la información no está en los resultados, di que no lo sabes. Cita las fuentes."},
                 {"role": "user", "content": f"Busca información sobre: {query}\n\nResultados de internet:\n{texto_web}"}
             ],
-            temperature=0.3, max_tokens=800
+            temperature=0.1, max_tokens=800
         )
         
         fuentes = "\n\n**Fuentes:**\n" + "\n".join([f"- [{r['title']}]({r['href']})" for r in resultados])
@@ -152,7 +162,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v12.1")
+    st.title("🤖 ASTRA AI v13.0")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -351,11 +361,11 @@ if opcion == "Chat de IA":
                     full_response = res_mate
                 else:
                     # 2. Si no es mate, el Recepcionista decide
-                    with st.spinner("Pensando..."):
+                    with st.spinner("Analizando intención..."):
                         intencion = clasificar_intencion(prompt)
                     
                     if intencion == "WEB_SEARCH":
-                        with st.spinner("Navegando por internet..."):
+                        with st.spinner("Navegando por internet para verificar la información..."):
                             full_response = buscar_en_internet(prompt)
                     elif intencion == "IMAGE_GENERATION":
                         with st.spinner("Pintando tu imagen... (tarda 5-10s)"):
