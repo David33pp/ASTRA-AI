@@ -76,6 +76,34 @@ def calcular_matematicas(texto):
     return None
 
 # ============================================================
+# 🧠 EL RECEPCIONISTA: CLASIFICADOR DE INTENCIONES
+# ============================================================
+def clasificar_intencion(texto):
+    prompt_sistema = """Eres un clasificador de intenciones. Lee el mensaje del usuario y clasifícalo en UNA de estas categorías:
+    - WEB_SEARCH: Si el usuario pregunta por eventos actuales, noticias, datos en tiempo real, personajes famosos, o pide explícitamente buscar en internet.
+    - IMAGE_GENERATION: Si el usuario pide dibujar, crear una imagen, foto, ilustración, o pintar algo.
+    - NORMAL_CHAT: Cualquier otra pregunta, saludo, código, o conversación general.
+    Responde ÚNICAMENTE con la palabra de la categoría. Sin explicaciones. No uses puntos ni comillas."""
+    
+    try:
+        # Usamos un modelo rápido para clasificar
+        response = client.chat.completions.create(
+            model="llama-3.1-8b-instant", # Modelo súper rápido para el routing
+            messages=[
+                {"role": "system", "content": prompt_sistema},
+                {"role": "user", "content": texto}
+            ],
+            temperature=0.1,
+            max_tokens=10
+        )
+        intencion = response.choices[0].message.content.strip().upper()
+        if "WEB_SEARCH" in intencion: return "WEB_SEARCH"
+        if "IMAGE_GENERATION" in intencion: return "IMAGE_GENERATION"
+        return "NORMAL_CHAT"
+    except:
+        return "NORMAL_CHAT" # Si falla, que sea un chat normal
+
+# ============================================================
 # 🌐 BUSCADOR WEB INTEGRADO
 # ============================================================
 def buscar_en_internet(query):
@@ -88,7 +116,6 @@ def buscar_en_internet(query):
         for res in resultados:
             texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
         
-        # Pedirle a Groq que resuma los resultados
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
             messages=[
@@ -125,7 +152,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v12.0")
+    st.title("🤖 ASTRA AI v12.1")
     
     if "modo_oscuro" not in st.session_state:
         st.session_state.modo_oscuro = True
@@ -312,58 +339,47 @@ if opcion == "Chat de IA":
 
         with st.chat_message("assistant"):
             message_placeholder = st.empty()
-            
-            # ============================================================
-            # 🧠 LÓGICA DE DETECCIÓN DE INTENCIONES (La magia)
-            # ============================================================
-            texto_lower = (prompt or "").lower()
             full_response = None
             
-            # 1. ¿Es matemática?
+            # ============================================================
+            # 🧠 DETECCIÓN DE INTENCIONES POR IA
+            # ============================================================
             if not archivos and prompt:
+                # 1. Calculadora primero (es instantánea)
                 res_mate = calcular_matematicas(prompt)
                 if res_mate:
                     full_response = res_mate
-                    message_placeholder.markdown(full_response)
+                else:
+                    # 2. Si no es mate, el Recepcionista decide
+                    with st.spinner("Pensando..."):
+                        intencion = clasificar_intencion(prompt)
+                    
+                    if intencion == "WEB_SEARCH":
+                        with st.spinner("Navegando por internet..."):
+                            full_response = buscar_en_internet(prompt)
+                    elif intencion == "IMAGE_GENERATION":
+                        with st.spinner("Pintando tu imagen... (tarda 5-10s)"):
+                            # Traducir prompt
+                            try:
+                                trad = client.chat.completions.create(
+                                    model="openai/gpt-oss-20b",
+                                    messages=[{"role": "user", "content": f"Translate this to English for an image generator, just output the translation, nothing else: {prompt}"}],
+                                    temperature=0.1
+                                )
+                                prompt_img_en = trad.choices[0].message.content.strip()
+                            except:
+                                prompt_img_en = prompt
 
-            # 2. ¿Quiere buscar en internet?
-            if not full_response and not archivos and prompt:
-                if any(w in texto_lower for w in ["busca en internet", "busca en la web", "quién es", "quién ganó", "investiga", "noticias de", "qué es"]):
-                    with st.spinner("Navegando por internet..."):
-                        full_response = buscar_en_internet(prompt)
-                        message_placeholder.markdown(full_response)
-            
-            # 3. ¿Quiere generar una imagen?
-            if not full_response and not archivos and prompt:
-                if any(w in texto_lower for w in ["genera una imagen", "dibuja", "haz una foto", "crea una imagen", "imagen de", "foto de", "genera una foto", "dibujame"]):
-                    with st.spinner("Pintando tu imagen... (tarda 5-10s)"):
-                        # Limpiamos el prompt para que la IA de imágenes no se confunda
-                        prompt_img = prompt
-                        for palabra in ["genera una imagen de", "genera una imagen", "dibuja un", "dibuja una", "dibuja", "haz una foto de", "haz una foto", "crea una imagen de", "crea una imagen", "imagen de", "foto de", "genera una foto de", "genera una foto", "dibujame"]:
-                            prompt_img = prompt_img.lower().replace(palabra, "")
-                        prompt_img = prompt_img.strip()
-                        
-                        # Como Pollinations entiende mejor inglés, le pedimos a Groq que traduzca
-                        try:
-                            trad = client.chat.completions.create(
-                                model="openai/gpt-oss-20b",
-                                messages=[{"role": "user", "content": f"Translate this to English for an image generator, just output the translation, nothing else: {prompt_img}"}],
-                                temperature=0.1
-                            )
-                            prompt_img_en = trad.choices[0].message.content.strip()
-                        except:
-                            prompt_img_en = prompt_img # Si falla, usamos el español
+                            image_url = generar_imagen(prompt_img_en)
+                            if image_url:
+                                full_response = f"🎨 ¡Aquí tienes lo que pediste!\n\n![Imagen generada]({image_url})"
+                            else:
+                                full_response = "⚠️ El servidor de imágenes está ocupado. Intenta de nuevo en unos segundos."
 
-                        image_url = generar_imagen(prompt_img_en)
-                        if image_url:
-                            full_response = f"🎨 ¡Aquí tienes tu imagen de **{prompt_img}**!\n\n![Imagen generada]({image_url})"
-                            message_placeholder.markdown(full_response)
-                        else:
-                            full_response = "⚠️ El servidor de imágenes está ocupado. Intenta de nuevo en unos segundos."
-                            message_placeholder.markdown(full_response)
-
-            # 4. Charla normal (o con archivos)
-            if not full_response:
+            # 3. Charla normal (si ninguna de las anteriores se activó)
+            if full_response:
+                message_placeholder.markdown(full_response)
+            else:
                 try:
                     prompt_final = (prompt or "") + texto_archivos
                     if contenido_multimodal:
