@@ -72,25 +72,30 @@ def calcular_matematicas(texto):
     return None
 
 # ============================================================
-# 🧠 CLASIFICADOR DE INTENCIONES (MEJORADO)
+# 🧠 CLASIFICADOR DE INTENCIONES (v13.4: más agresivo con años)
 # ============================================================
 def clasificar_intencion(texto):
     texto_lower = texto.lower()
     
-    # 🔧 MEJORA 1: Forzar WEB_SEARCH si se detecta un año >= 2025
-    # Esto captura automáticamente preguntas sobre eventos futuros (Mundial 2026, elecciones 2025, etc.)
-    años_futuros = re.findall(r'\b(20[2-9][5-9]|20[3-9][0-9])\b', texto)
-    if años_futuros:
+    # 🔧 MEJORA v13.4: Forzar WEB_SEARCH para CUALQUIER año >= 2024
+    # Así "Mundial 2026", "elecciones 2025", "Olimpiadas 2028" siempre buscarán en web.
+    años = re.findall(r'\b(20[2-9][4-9])\b', texto)
+    if años:
+        return "WEB_SEARCH"
+
+    # 🔧 MEJORA v13.4: Palabras clave deportivas + año
+    deportes = ["mundial", "copa", "final", "campeón", "campeon", "ganó", "gano", "partido", "torneo"]
+    if any(p in texto_lower for p in deportes) and re.search(r'\b20\d{2}\b', texto):
         return "WEB_SEARCH"
 
     palabras_clave_web = ["quién", "quien", "cuándo", "cuando", "dónde", "donde", "cuál", "cual", 
-                          "cuánto", "cuanto", "presidente", "mundial", "noticias", "ganó", "gano", 
-                          "partido", "resultado", "capital de", "precio de", "clima", "hoy", "ayer"]
+                          "cuánto", "cuanto", "presidente", "noticias", "resultado", 
+                          "capital de", "precio de", "clima", "hoy", "ayer"]
     if any(palabra in texto_lower for palabra in palabras_clave_web):
         return "WEB_SEARCH"
 
     prompt_sistema = """Eres un clasificador de intenciones. Lee el mensaje del usuario y clasifícalo en UNA de estas categorías:
-    - WEB_SEARCH: Si el usuario pregunta por eventos actuales, noticias, datos en tiempo real, personajes famosos, o pide explícitamente buscar en internet.
+    - WEB_SEARCH: Si el usuario pregunta por eventos actuales, noticias, datos en tiempo real, personajes famosos, deportes, o pide explícitamente buscar en internet.
     - IMAGE_GENERATION: Si el usuario pide dibujar, crear una imagen, foto, ilustración, o pintar algo.
     - NORMAL_CHAT: Cualquier otra pregunta, saludo, código, o conversación general.
     Responde ÚNICAMENTE con la palabra de la categoría. Sin explicaciones. No uses puntos ni comillas."""
@@ -112,48 +117,61 @@ def clasificar_intencion(texto):
         return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB BLINDADO (MEJORADO)
+# 🌐 BUSCADOR WEB BLINDADO (v13.4: filtrado de dominios y fuentes deportivas)
 # ============================================================
 def buscar_en_internet(query):
     texto_web = ""
     fuentes = ""
-    
-    # 🔧 MEJORA 2: Búsqueda directa en Wikipedia si se detecta un año (más fiable para eventos)
+    query_lower = query.lower()
+
+    # 🔧 MEJORA v13.4: Si es una consulta deportiva con año, ir directo a Wikipedia/FIFA
+    es_deportiva = any(p in query_lower for p in ["mundial", "copa", "final", "campeón", "campeon", "torneo", "partido"])
     años = re.findall(r'\b(20\d{2})\b', query)
-    if años:
+
+    if es_deportiva and años:
         for año in años:
-            # Intentar títulos comunes
-            titulos_candidatos = [
+            # Intentar títulos de Wikipedia específicos para Mundiales
+            titulos = [
                 f"Copa Mundial de Fútbol de {año}",
+                f"Copa Mundial de Fútbol {año}",
                 f"Mundial de Fútbol de {año}",
                 f"FIFA World Cup {año}"
             ]
-            for titulo in titulos_candidatos:
+            for titulo in titulos:
                 try:
                     url_summary = f"https://es.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(titulo)}"
-                    summary = requests.get(url_summary, timeout=5).json()
+                    summary = requests.get(url_summary, timeout=8).json()
                     if 'extract' in summary:
                         texto_web += f"**{titulo}:** {summary['extract']}\n\n"
                         fuentes += f"\n\n**Fuente:** Wikipedia ({titulo})"
-                        break  # Si funciona, no seguir con otros títulos
+                        break
                 except:
                     continue
             if texto_web:
-                break  # Si ya obtuvimos info para un año, no buscar más
+                break
 
-    # 1. Intentar DuckDuckGo (con región y sin filtro)
+    # 1. Intentar DuckDuckGo, pero FILTRANDO dominios relevantes
     if not texto_web:
         try:
             with DDGS() as ddgs:
-                resultados = list(ddgs.text(query, max_results=3, region='es-es', safesearch='off'))
-                if resultados:
-                    for res in resultados:
-                        texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
-                    fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
+                resultados = list(ddgs.text(query, max_results=6, region='es-es', safesearch='off'))
+                resultados_filtrados = []
+                dominios_validos = ["fifa.com", "wikipedia.org", "olympics.com", "marca.com", "as.com", 
+                                    "rtve.es", "bbc.com", "espn.com", "clarin.com", "lanacion.com"]
+                for res in resultados:
+                    href = res.get('href', '')
+                    if any(dom in href for dom in dominios_validos):
+                        resultados_filtrados.append(res)
+                if not resultados_filtrados:  # Si no hay filtrados, tomar los primeros 3
+                    resultados_filtrados = resultados[:3]
+                
+                for res in resultados_filtrados:
+                    texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
+                fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados_filtrados])
         except Exception:
             pass
 
-    # 2. Si falla, intentar Wikipedia usando su API oficial (más difícil de bloquear)
+    # 2. Wikipedia API general (fallback)
     if not texto_web:
         try:
             url = f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
@@ -168,17 +186,17 @@ def buscar_en_internet(query):
         except Exception:
             pass
 
-    # 3. Si ninguna API funciona, usar conocimiento interno
+    # 3. Si nada funciona, avisar
     if not texto_web:
-        texto_web = "No se pudo buscar en internet. Responde con tu conocimiento interno."
+        texto_web = "No se encontraron resultados actualizados en la web."
 
-    # 🔧 MEJORA 3: Prompt más estricto para que use los resultados de la búsqueda
+    # 🔧 MEJORA v13.4: Prompt más estricto para que use SÍ O SÍ los resultados
     try:
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
             messages=[
-                {"role": "system", "content": "Eres ASTRA. Responde en español de forma clara basándote **exclusivamente** en los resultados proporcionados. Si los resultados contienen información, úsala. Si no hay resultados, responde con tu conocimiento general, pero aclara que podría no estar actualizado. Si el usuario pregunta por un evento futuro y no hay resultados, di que no tienes información actualizada."},
-                {"role": "user", "content": f"Busca información sobre: {query}\n\nResultados:\n{texto_web}"}
+                {"role": "system", "content": "Eres ASTRA. Responde en español de forma clara y directa. DEBES basarte **exclusivamente** en los resultados de búsqueda proporcionados. Si los resultados contienen la respuesta, úsala sin dudar. Si no hay resultados, indica que no tienes información actualizada. NO inventes datos de tu conocimiento interno si contradicen los resultados de la búsqueda."},
+                {"role": "user", "content": f"Pregunta: {query}\n\nResultados de búsqueda:\n{texto_web}"}
             ],
             temperature=0.1, max_tokens=800
         )
@@ -206,7 +224,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v13.3")
+    st.title("🤖 ASTRA AI v13.4")
     
     if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
@@ -389,7 +407,7 @@ if opcion == "Chat de IA":
                         intencion = clasificar_intencion(prompt)
                     
                     if intencion == "WEB_SEARCH":
-                        with st.spinner("Buscando en la web..."):
+                        with st.spinner("Buscando en fuentes oficiales..."):
                             full_response = buscar_en_internet(prompt)
                     elif intencion == "IMAGE_GENERATION":
                         with st.spinner("Pintando tu imagen... (tarda 5-10s)"):
