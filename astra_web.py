@@ -72,13 +72,20 @@ def calcular_matematicas(texto):
     return None
 
 # ============================================================
-# 🧠 CLASIFICADOR DE INTENCIONES
+# 🧠 CLASIFICADOR DE INTENCIONES (MEJORADO)
 # ============================================================
 def clasificar_intencion(texto):
+    texto_lower = texto.lower()
+    
+    # 🔧 MEJORA 1: Forzar WEB_SEARCH si se detecta un año >= 2025
+    # Esto captura automáticamente preguntas sobre eventos futuros (Mundial 2026, elecciones 2025, etc.)
+    años_futuros = re.findall(r'\b(20[2-9][5-9]|20[3-9][0-9])\b', texto)
+    if años_futuros:
+        return "WEB_SEARCH"
+
     palabras_clave_web = ["quién", "quien", "cuándo", "cuando", "dónde", "donde", "cuál", "cual", 
                           "cuánto", "cuanto", "presidente", "mundial", "noticias", "ganó", "gano", 
                           "partido", "resultado", "capital de", "precio de", "clima", "hoy", "ayer"]
-    texto_lower = texto.lower()
     if any(palabra in texto_lower for palabra in palabras_clave_web):
         return "WEB_SEARCH"
 
@@ -105,22 +112,46 @@ def clasificar_intencion(texto):
         return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB BLINDADO (DuckDuckGo -> Wikipedia API -> Memoria Interna)
+# 🌐 BUSCADOR WEB BLINDADO (MEJORADO)
 # ============================================================
 def buscar_en_internet(query):
     texto_web = ""
     fuentes = ""
     
-    # 1. Intentar DuckDuckGo
-    try:
-        with DDGS() as ddgs:
-            resultados = list(ddgs.text(query, max_results=2))
-            if resultados:
-                for res in resultados:
-                    texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
-                fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
-    except Exception:
-        pass
+    # 🔧 MEJORA 2: Búsqueda directa en Wikipedia si se detecta un año (más fiable para eventos)
+    años = re.findall(r'\b(20\d{2})\b', query)
+    if años:
+        for año in años:
+            # Intentar títulos comunes
+            titulos_candidatos = [
+                f"Copa Mundial de Fútbol de {año}",
+                f"Mundial de Fútbol de {año}",
+                f"FIFA World Cup {año}"
+            ]
+            for titulo in titulos_candidatos:
+                try:
+                    url_summary = f"https://es.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(titulo)}"
+                    summary = requests.get(url_summary, timeout=5).json()
+                    if 'extract' in summary:
+                        texto_web += f"**{titulo}:** {summary['extract']}\n\n"
+                        fuentes += f"\n\n**Fuente:** Wikipedia ({titulo})"
+                        break  # Si funciona, no seguir con otros títulos
+                except:
+                    continue
+            if texto_web:
+                break  # Si ya obtuvimos info para un año, no buscar más
+
+    # 1. Intentar DuckDuckGo (con región y sin filtro)
+    if not texto_web:
+        try:
+            with DDGS() as ddgs:
+                resultados = list(ddgs.text(query, max_results=3, region='es-es', safesearch='off'))
+                if resultados:
+                    for res in resultados:
+                        texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
+                    fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
+        except Exception:
+            pass
 
     # 2. Si falla, intentar Wikipedia usando su API oficial (más difícil de bloquear)
     if not texto_web:
@@ -141,12 +172,12 @@ def buscar_en_internet(query):
     if not texto_web:
         texto_web = "No se pudo buscar en internet. Responde con tu conocimiento interno."
 
-    # Pedirle a Groq que resuma
+    # 🔧 MEJORA 3: Prompt más estricto para que use los resultados de la búsqueda
     try:
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
             messages=[
-                {"role": "system", "content": "Eres ASTRA. Responde en español de forma clara basándote en los resultados proporcionados. Si no hay resultados, responde con tu conocimiento general (sabes eventos hasta 2024). Si el usuario pregunta por algo del futuro (como el mundial 2026), aclara que aún no ha pasado."},
+                {"role": "system", "content": "Eres ASTRA. Responde en español de forma clara basándote **exclusivamente** en los resultados proporcionados. Si los resultados contienen información, úsala. Si no hay resultados, responde con tu conocimiento general, pero aclara que podría no estar actualizado. Si el usuario pregunta por un evento futuro y no hay resultados, di que no tienes información actualizada."},
                 {"role": "user", "content": f"Busca información sobre: {query}\n\nResultados:\n{texto_web}"}
             ],
             temperature=0.1, max_tokens=800
@@ -175,7 +206,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v13.2")
+    st.title("🤖 ASTRA AI v13.3")
     
     if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
