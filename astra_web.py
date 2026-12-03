@@ -18,7 +18,6 @@ import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
-import wikipedia # 🔥 NUEVA LIBRERÍA
 
 # ============================================================
 # 🔐 SISTEMA DE SEGURIDAD PARA LA CLAVE
@@ -52,17 +51,14 @@ if "db" not in st.session_state:
 # 🧮 CALCULADORA SEGURA E INTELIGENTE
 # ============================================================
 def calcular_matematicas(texto):
-    if not re.search(r'\d', texto):
-        return None
+    if not re.search(r'\d', texto): return None
     txt = texto.lower()
     txt = txt.replace("dividido por", " / ").replace("dividido entre", " / ").replace("dividido", " / ")
     txt = txt.replace("multiplicado por", " * ").replace("por", " * ")
     txt = txt.replace("más", " + ").replace("sumado a", " + ")
     txt = txt.replace("menos", " - ").replace("restado a", " - ")
-    
     patron = r'([\d\.\s\+\-\*\/\(\)\^]+)'
     coincidencias = re.findall(patron, txt)
-    
     for expr in coincidencias:
         expr = expr.strip()
         if re.search(r'[\+\-\*\/\^]', expr) and re.search(r'\d', expr):
@@ -82,7 +78,6 @@ def clasificar_intencion(texto):
     palabras_clave_web = ["quién", "quien", "cuándo", "cuando", "dónde", "donde", "cuál", "cual", 
                           "cuánto", "cuanto", "presidente", "mundial", "noticias", "ganó", "gano", 
                           "partido", "resultado", "capital de", "precio de", "clima", "hoy", "ayer"]
-    
     texto_lower = texto.lower()
     if any(palabra in texto_lower for palabra in palabras_clave_web):
         return "WEB_SEARCH"
@@ -100,8 +95,7 @@ def clasificar_intencion(texto):
                 {"role": "system", "content": prompt_sistema},
                 {"role": "user", "content": texto}
             ],
-            temperature=0.1,
-            max_tokens=10
+            temperature=0.1, max_tokens=10
         )
         intencion = response.choices[0].message.content.strip().upper()
         if "WEB_SEARCH" in intencion: return "WEB_SEARCH"
@@ -111,41 +105,49 @@ def clasificar_intencion(texto):
         return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB INTEGRADO (Con Plan B: Wikipedia)
+# 🌐 BUSCADOR WEB BLINDADO (DuckDuckGo -> Wikipedia API -> Memoria Interna)
 # ============================================================
 def buscar_en_internet(query):
     texto_web = ""
     fuentes = ""
     
-    # 1. Intentar con DuckDuckGo (Backend Lite para que no nos bloqueen)
+    # 1. Intentar DuckDuckGo
     try:
         with DDGS() as ddgs:
-            resultados = list(ddgs.text(query, max_results=3, backend="lite"))
+            resultados = list(ddgs.text(query, max_results=2))
             if resultados:
                 for res in resultados:
                     texto_web += f"Título: {res['title']}\nResumen: {res['body']}\n\n"
-                fuentes = "\n\n**Fuentes:**\n" + "\n".join([f"- [{r['title']}]({r['href']})" for r in resultados])
+                fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
     except Exception:
-        pass # Si DDG falla, pasamos a Wikipedia
+        pass
 
-    # 2. Si DDG no dio resultados, usamos Wikipedia (Plan B)
+    # 2. Si falla, intentar Wikipedia usando su API oficial (más difícil de bloquear)
     if not texto_web:
         try:
-            wikipedia.set_lang("es")
-            # Buscamos el resumen de Wikipedia
-            resumen_wiki = wikipedia.summary(query, sentences=4)
-            texto_web = f"Resumen de Wikipedia:\n{resumen_wiki}"
-            fuentes = "\n\n**Fuente:** Wikipedia"
+            url = f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
+            res = requests.get(url, timeout=5).json()
+            if res['query']['search']:
+                title = res['query']['search'][0]['title']
+                url_summary = f"https://es.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title)}"
+                summary = requests.get(url_summary, timeout=5).json()
+                if 'extract' in summary:
+                    texto_web = summary['extract']
+                    fuentes = f"\n\n**Fuente:** Wikipedia ({title})"
         except Exception:
-            return "No encontré resultados en internet ni en Wikipedia. Por favor, intenta ser más específico."
+            pass
 
-    # 3. Pedirle a Groq que resuma
+    # 3. Si ninguna API funciona, usar conocimiento interno
+    if not texto_web:
+        texto_web = "No se pudo buscar en internet. Responde con tu conocimiento interno."
+
+    # Pedirle a Groq que resuma
     try:
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
             messages=[
-                {"role": "system", "content": "Eres ASTRA, un asistente de investigación. Responde en español de forma clara basándote ÚNICAMENTE en los resultados de búsqueda proporcionados. Si la información no está en los resultados, di que no lo sabes. Cita las fuentes."},
-                {"role": "user", "content": f"Busca información sobre: {query}\n\nResultados de internet:\n{texto_web}"}
+                {"role": "system", "content": "Eres ASTRA. Responde en español de forma clara basándote en los resultados proporcionados. Si no hay resultados, responde con tu conocimiento general (sabes eventos hasta 2024). Si el usuario pregunta por algo del futuro (como el mundial 2026), aclara que aún no ha pasado."},
+                {"role": "user", "content": f"Busca información sobre: {query}\n\nResultados:\n{texto_web}"}
             ],
             temperature=0.1, max_tokens=800
         )
@@ -154,18 +156,16 @@ def buscar_en_internet(query):
         return f"⚠️ Error al procesar la información: {e}"
 
 # ============================================================
-# 🎨 GENERADOR DE IMÁGENES INTEGRADO
+# 🎨 GENERADOR DE IMÁGENES
 # ============================================================
 def generar_imagen(prompt):
     try:
         prompt_codificado = urllib.parse.quote(prompt)
         semilla = random.randint(1, 999999)
         image_url = f"https://image.pollinations.ai/prompt/{prompt_codificado}?width=1024&height=1024&nologo=true&model=flux-realism&seed={semilla}&enhance=true"
-        
         for _ in range(3):
             respuesta = requests.get(image_url, timeout=30)
-            if respuesta.status_code == 200:
-                return image_url
+            if respuesta.status_code == 200: return image_url
             time.sleep(3)
         return None
     except Exception:
@@ -175,13 +175,10 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v13.1")
+    st.title("🤖 ASTRA AI v13.2")
     
-    if "modo_oscuro" not in st.session_state:
-        st.session_state.modo_oscuro = True
-    
+    if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
-    
     st.write("---")
     
     if st.button("➕ Nuevo Chat", use_container_width=True):
@@ -205,9 +202,7 @@ with st.sidebar:
     for chat_id in reversed(list(st.session_state.db.keys())):
         mensajes = st.session_state.db[chat_id]
         titulo = mensajes[0]["content"][:20] + "..." if mensajes else "Nuevo chat"
-        
         col_chat, col_del = st.columns([0.8, 0.2])
-        
         with col_chat:
             if st.session_state.chat_actual == chat_id:
                 st.button(f"📍 {titulo}", key=f"chat_{chat_id}", disabled=True, use_container_width=True)
@@ -215,16 +210,13 @@ with st.sidebar:
                 if st.button(f"💬 {titulo}", key=f"chat_{chat_id}", use_container_width=True):
                     st.session_state.chat_actual = chat_id
                     st.rerun()
-                    
         with col_del:
             if st.button("🗑️", key=f"del_{chat_id}", use_container_width=True, help="Eliminar chat"):
                 del st.session_state.db[chat_id]
                 guardar_db(st.session_state.db)
                 if st.session_state.chat_actual == chat_id:
-                    if st.session_state.db:
-                        st.session_state.chat_actual = list(st.session_state.db.keys())[-1]
-                    else:
-                        st.session_state.chat_actual = None
+                    if st.session_state.db: st.session_state.chat_actual = list(st.session_state.db.keys())[-1]
+                    else: st.session_state.chat_actual = None
                 st.rerun()
                 
     st.write("---")
@@ -234,7 +226,6 @@ with st.sidebar:
         opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠", "Auto-Mejora 🛠️"]
     else:
         opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠"]
-        
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============================================================
@@ -250,7 +241,6 @@ st.markdown(f"""
     .stApp {{ background-color: {bg_color} !important; color: {text_color} !important; }}
     [data-testid="stSidebar"] {{ background-color: {sidebar_bg} !important; border-right: 1px solid {border_color} !important; }}
     [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
-    
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button {{
         background-color: transparent !important; border: none !important; box-shadow: none !important;
     }}
@@ -259,7 +249,6 @@ st.markdown(f"""
         background-color: {border_color} !important; border-radius: 5px;
     }}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"] .stButton > button:hover p {{ color: #ff4b4b !important; }}
-
     [data-testid="stChatInput"] {{ background-color: {input_bg} !important; border: 1px solid {border_color} !important; }}
     [data-testid="stChatInput"] div {{ background-color: {input_bg} !important; }}
     [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: {text_color} !important; }}
@@ -309,10 +298,8 @@ if opcion == "Chat de IA":
                     st.error(f"⚠️ Error de conexión con la IA de voz: {e}")
 
     chat_data = st.chat_input("Escribe o adjunta un archivo a ASTRA...", accept_file=True, file_type=["png", "jpg", "jpeg", "pdf", "txt", "csv", "wav", "mp3", "mp4"])
-    
     prompt = None
     archivos = []
-    
     if chat_data:
         prompt = chat_data.text
         archivos = chat_data.files
@@ -371,7 +358,7 @@ if opcion == "Chat de IA":
                         intencion = clasificar_intencion(prompt)
                     
                     if intencion == "WEB_SEARCH":
-                        with st.spinner("Navegando por internet (DuckDuckGo / Wikipedia)..."):
+                        with st.spinner("Buscando en la web..."):
                             full_response = buscar_en_internet(prompt)
                     elif intencion == "IMAGE_GENERATION":
                         with st.spinner("Pintando tu imagen... (tarda 5-10s)"):
@@ -405,8 +392,7 @@ if opcion == "Chat de IA":
                     response = client.chat.completions.create(
                         model=modelo_ia,
                         messages=mensajes_envio,
-                        temperature=0.7, 
-                        max_tokens=1000
+                        temperature=0.7, max_tokens=1000
                     )
                     full_response = response.choices[0].message.content
                 except Exception as e:
@@ -583,8 +569,7 @@ elif opcion == "Auto-Mejora 🛠️":
                         response = client.chat.completions.create(
                             model="openai/gpt-oss-20b",
                             messages=mensajes_ia,
-                            temperature=0.1,
-                            max_tokens=8192 
+                            temperature=0.1, max_tokens=8192 
                         )
                         respuesta_ia = response.choices[0].message.content
                         
