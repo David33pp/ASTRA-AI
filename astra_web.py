@@ -75,12 +75,10 @@ def calcular_matematicas(texto):
     return None
 
 # ============================================================
-# 🧠 CLASIFICADOR DE INTENCIONES (v13.5 MEJORADO)
+# 🧠 CLASIFICADOR DE INTENCIONES
 # ============================================================
 def clasificar_intencion(texto):
     texto_lower = texto.lower()
-    
-    # Forzar WEB_SEARCH si detecta años >= 2024 o palabras deportivas
     años = re.findall(r'\b(20[2-9][4-9])\b', texto)
     if años: return "WEB_SEARCH"
 
@@ -117,13 +115,12 @@ def clasificar_intencion(texto):
         return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB BLINDADO (v13.5 MEJORADO)
+# 🌐 BUSCADOR WEB BLINDADO
 # ============================================================
 def buscar_en_internet(query):
     texto_web = ""
     fuentes = ""
     
-    # 1. Intentar Wikipedia usando su API de acción (Súper fiable para Mundiales)
     try:
         search_url = f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
         search_res = requests.get(search_url, timeout=8).json()
@@ -136,13 +133,12 @@ def buscar_en_internet(query):
             pages = extract_res.get('query', {}).get('pages', {})
             for page_id, page_data in pages.items():
                 if 'extract' in page_data and page_data['extract']:
-                    texto_web = page_data['extract'][:2000] # Límite para no saturar
+                    texto_web = page_data['extract'][:2000]
                     fuentes = f"\n\n**Fuente:** Wikipedia ({titulo})"
                     break
     except Exception:
         pass
 
-    # 2. Si Wikipedia falla, buscar en DuckDuckGo pero forzando sitios oficiales
     if not texto_web:
         try:
             query_ddg = f"site:fifa.com OR site:wikipedia.org {query}"
@@ -155,7 +151,6 @@ def buscar_en_internet(query):
         except Exception:
             pass
 
-    # 3. Si nada funciona, buscar normal pero filtrando basura
     if not texto_web:
         try:
             with DDGS() as ddgs:
@@ -172,7 +167,6 @@ def buscar_en_internet(query):
     if not texto_web:
         texto_web = "No se encontraron resultados actualizados en la web."
 
-    # 4. Pedirle a Groq que responda basándose en los resultados
     try:
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
@@ -206,7 +200,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v13.5")
+    st.title("🤖 ASTRA AI v14.0")
     
     if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
@@ -254,9 +248,9 @@ with st.sidebar:
     st.write("**Herramientas:**")
     
     if os.name == 'nt':
-        opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠", "Auto-Mejora 🛠️"]
+        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Auto-Mejora 🛠️"]
     else:
-        opciones_menu = ["Chat de IA", "Juegos 🎮", "Red Neuronal 🧠"]
+        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠"]
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============================================================
@@ -488,6 +482,129 @@ elif opcion == "Juegos 🎮":
         st.session_state.tablero = [VAC] * 9
         st.session_state.ganador = None
         st.rerun()
+
+# ============================================================
+# NUEVA HERRAMIENTA: APRENDIZAJE RÁPIDO (Q-LEARNING)
+# ============================================================
+elif opcion == "Aprendizaje Rápido 🧬":
+    st.header("Aprendizaje por Refuerzo (Q-Learning) 🤖🎮")
+    st.write("""
+    Aquí ASTRA **no tiene reglas programadas**. Aprenderá a resolver el **Laberinto** por ensayo y error.
+    - 🧍 Ella empieza arriba a la izquierda.
+    - 🎯 Tiene que llegar abajo a la derecha.
+    - 🕳️ Hay un hoyo en el medio. Si cae, pierde.
+    """)
+
+    # Configuración del juego
+    grid_size = 5
+    start = 0
+    goal = 24
+    trap = 12 # Centro (2,2) en un grid de 5x5
+
+    # Parámetros Q-Learning
+    alpha = 0.1      # Tasa de aprendizaje
+    gamma = 0.9      # Descuento de recompensa futura
+    epsilon = 0.1    # Exploración (10% del tiempo prueba cosas nuevas)
+
+    if "q_table" not in st.session_state:
+        st.session_state.q_table = np.zeros((grid_size * grid_size, 4)) # 4 acciones: Arriba, Abajo, Izq, Der
+        st.session_state.entrenado = False
+        st.session_state.ruta_optima = []
+
+    def get_next_state(state, action):
+        row, col = state // grid_size, state % grid_size
+        if action == 0 and row > 0: row -= 1 # Arriba
+        elif action == 1 and row < grid_size - 1: row += 1 # Abajo
+        elif action == 2 and col > 0: col -= 1 # Izquierda
+        elif action == 3 and col < grid_size - 1: col += 1 # Derecha
+        return row * grid_size + col
+
+    def get_reward(state):
+        if state == goal: return 100
+        if state == trap: return -100
+        return -1 # Costo por cada paso dado
+
+    if st.button("🧠 Entrenar a ASTRA (Rápido)", use_container_width=True):
+        with st.spinner("ASTRA está jugando miles de partidas para aprender..."):
+            q_table = st.session_state.q_table
+            for episode in range(1000):
+                state = start
+                done = False
+                while not done:
+                    # Explorar o explotar (Epsilon-Greedy)
+                    if random.uniform(0, 1) < epsilon:
+                        action = random.randint(0, 3)
+                    else:
+                        action = np.argmax(q_table[state])
+                    
+                    next_state = get_next_state(state, action)
+                    reward = get_reward(next_state)
+                    
+                    # Ecuación de Bellman (Actualizar tabla Q)
+                    q_table[state, action] = q_table[state, action] + alpha * (reward + gamma * np.max(q_table[next_state]) - q_table[state, action])
+                    
+                    state = next_state
+                    
+                    if state == goal or state == trap:
+                        done = True
+            
+            st.session_state.q_table = q_table
+            st.session_state.entrenado = True
+            
+            # Generar la ruta óptima aprendida
+            state = start
+            path = [state]
+            for _ in range(20): # Máximo 20 pasos para evitar bucles
+                action = np.argmax(q_table[state])
+                state = get_next_state(state, action)
+                path.append(state)
+                if state == goal or state == trap:
+                    break
+            st.session_state.ruta_optima = path
+            st.success("¡Entrenamiento completado! ASTRA ya sabe cómo resolverlo.")
+            st.rerun()
+
+    if st.session_state.entrenado:
+        st.write("---")
+        st.subheader("🗺️ Así ve el laberinto (Mapa):")
+        
+        # Mostrar el laberinto
+        grid_html = ""
+        for i in range(grid_size * grid_size):
+            if i == start: grid_html += "🧍"
+            elif i == goal: grid_html += "🎯"
+            elif i == trap: grid_html += "🕳️"
+            elif i in st.session_state.ruta_optima and i != start and i != goal: grid_html += "👣"
+            else: grid_html += "⬜"
+            
+            if (i + 1) % grid_size == 0: grid_html += "\n"
+            
+        st.text(grid_html)
+
+        st.write("---")
+        st.subheader("🤖 Demostración: ASTRA jugando con lo que aprendió")
+        if st.button("▶️ Ver a ASTRA jugar", use_container_width=True):
+            placeholder = st.empty()
+            estado_actual = start
+            for paso in st.session_state.ruta_optima:
+                # Dibujar tablero actual
+                grid_animado = ""
+                for i in range(grid_size * grid_size):
+                    if i == paso: grid_animado += "🤖"
+                    elif i == goal: grid_animado += "🎯"
+                    elif i == trap: grid_animado += "🕳️"
+                    else: grid_animado += "⬜"
+                    if (i + 1) % grid_size == 0: grid_animado += "\n"
+                
+                placeholder.text(grid_animado)
+                time.sleep(0.5)
+            
+            if st.session_state.ruta_optima[-1] == goal:
+                placeholder.text(grid_animado)
+                st.success("¡ASTRA llegó a la meta usando su propia inteligencia! 🎉")
+            else:
+                placeholder.text(grid_animado)
+                st.error("ASTRA cayó en la trampa. ¡Necesita más entrenamiento! 🕳️")
 
 elif opcion == "Red Neuronal 🧠":
     st.header("Red Neuronal desde Cero")
