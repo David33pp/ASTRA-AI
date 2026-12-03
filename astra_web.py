@@ -18,6 +18,14 @@ import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
+import subprocess
+import webbrowser
+
+# Intentar importar pyautogui (solo funcionará en local)
+try:
+    import pyautogui
+except ImportError:
+    pyautogui = None
 
 # ============================================================
 # 🔐 SISTEMA DE SEGURIDAD PARA LA CLAVE
@@ -200,7 +208,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v14.0")
+    st.title("🤖 ASTRA AI v15.0")
     
     if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
@@ -248,7 +256,7 @@ with st.sidebar:
     st.write("**Herramientas:**")
     
     if os.name == 'nt':
-        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Auto-Mejora 🛠️"]
+        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Control de PC 💻", "Auto-Mejora 🛠️"]
     else:
         opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠"]
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
@@ -483,9 +491,6 @@ elif opcion == "Juegos 🎮":
         st.session_state.ganador = None
         st.rerun()
 
-# ============================================================
-# NUEVA HERRAMIENTA: APRENDIZAJE RÁPIDO (Q-LEARNING)
-# ============================================================
 elif opcion == "Aprendizaje Rápido 🧬":
     st.header("Aprendizaje por Refuerzo (Q-Learning) 🤖🎮")
     st.write("""
@@ -495,34 +500,32 @@ elif opcion == "Aprendizaje Rápido 🧬":
     - 🕳️ Hay un hoyo en el medio. Si cae, pierde.
     """)
 
-    # Configuración del juego
     grid_size = 5
     start = 0
     goal = 24
-    trap = 12 # Centro (2,2) en un grid de 5x5
+    trap = 12 
 
-    # Parámetros Q-Learning
-    alpha = 0.1      # Tasa de aprendizaje
-    gamma = 0.9      # Descuento de recompensa futura
-    epsilon = 0.1    # Exploración (10% del tiempo prueba cosas nuevas)
+    alpha = 0.1      
+    gamma = 0.9      
+    epsilon = 0.1    
 
     if "q_table" not in st.session_state:
-        st.session_state.q_table = np.zeros((grid_size * grid_size, 4)) # 4 acciones: Arriba, Abajo, Izq, Der
+        st.session_state.q_table = np.zeros((grid_size * grid_size, 4)) 
         st.session_state.entrenado = False
         st.session_state.ruta_optima = []
 
     def get_next_state(state, action):
         row, col = state // grid_size, state % grid_size
-        if action == 0 and row > 0: row -= 1 # Arriba
-        elif action == 1 and row < grid_size - 1: row += 1 # Abajo
-        elif action == 2 and col > 0: col -= 1 # Izquierda
-        elif action == 3 and col < grid_size - 1: col += 1 # Derecha
+        if action == 0 and row > 0: row -= 1 
+        elif action == 1 and row < grid_size - 1: row += 1 
+        elif action == 2 and col > 0: col -= 1 
+        elif action == 3 and col < grid_size - 1: col += 1 
         return row * grid_size + col
 
     def get_reward(state):
         if state == goal: return 100
         if state == trap: return -100
-        return -1 # Costo por cada paso dado
+        return -1 
 
     if st.button("🧠 Entrenar a ASTRA (Rápido)", use_container_width=True):
         with st.spinner("ASTRA está jugando miles de partidas para aprender..."):
@@ -531,7 +534,6 @@ elif opcion == "Aprendizaje Rápido 🧬":
                 state = start
                 done = False
                 while not done:
-                    # Explorar o explotar (Epsilon-Greedy)
                     if random.uniform(0, 1) < epsilon:
                         action = random.randint(0, 3)
                     else:
@@ -540,7 +542,6 @@ elif opcion == "Aprendizaje Rápido 🧬":
                     next_state = get_next_state(state, action)
                     reward = get_reward(next_state)
                     
-                    # Ecuación de Bellman (Actualizar tabla Q)
                     q_table[state, action] = q_table[state, action] + alpha * (reward + gamma * np.max(q_table[next_state]) - q_table[state, action])
                     
                     state = next_state
@@ -551,10 +552,9 @@ elif opcion == "Aprendizaje Rápido 🧬":
             st.session_state.q_table = q_table
             st.session_state.entrenado = True
             
-            # Generar la ruta óptima aprendida
             state = start
             path = [state]
-            for _ in range(20): # Máximo 20 pasos para evitar bucles
+            for _ in range(20): 
                 action = np.argmax(q_table[state])
                 state = get_next_state(state, action)
                 path.append(state)
@@ -568,7 +568,6 @@ elif opcion == "Aprendizaje Rápido 🧬":
         st.write("---")
         st.subheader("🗺️ Así ve el laberinto (Mapa):")
         
-        # Mostrar el laberinto
         grid_html = ""
         for i in range(grid_size * grid_size):
             if i == start: grid_html += "🧍"
@@ -587,7 +586,6 @@ elif opcion == "Aprendizaje Rápido 🧬":
             placeholder = st.empty()
             estado_actual = start
             for paso in st.session_state.ruta_optima:
-                # Dibujar tablero actual
                 grid_animado = ""
                 for i in range(grid_size * grid_size):
                     if i == paso: grid_animado += "🤖"
@@ -658,6 +656,99 @@ elif opcion == "Red Neuronal 🧠":
             st.code(dibujo, language="text")
             if pred == real: st.success(f"Predije **{pred}** (Real era **{real}**) ✅")
             else: st.error(f"Predije **{pred}** (Real era **{real}**) ❌")
+
+# ============================================================
+# NUEVO MÓDULO: CONTROL DE PC 💻
+# ============================================================
+elif opcion == "Control de PC 💻":
+    if os.name != 'nt':
+        st.error("Acceso denegado. El control de hardware solo funciona en la PC local del creador (Windows).")
+    elif pyautogui is None:
+        st.error("⚠️ Falta instalar la librería. Abre tu CMD y escribe: `pip install pyautogui`")
+    else:
+        st.header("Interfaz de Control de Hardware 💻🤖")
+        st.write("Dale una orden a ASTRA en lenguaje natural. Ella escribirá el código usando `pyautogui` y `os` para controlar el ratón, el teclado o abrir programas.")
+        st.warning("⚠️ **Precaución:** ASTRA moverá tu ratón real y teclado. Revisa siempre el código antes de darle a 'Ejecutar'.")
+
+        # Historial de control
+        if "control_historial" not in st.session_state:
+            st.session_state.control_historial = []
+
+        for msg in st.session_state.control_historial:
+            with st.chat_message(msg["role"]):
+                if msg["role"] == "assistant" and "```python" in msg["content"]:
+                    # Extraer el código para mostrarlo en un bloque bonito
+                    codigo_mostrar = msg["content"].split("```python")[1].split("```")[0].strip()
+                    st.markdown("He generado este plan de acción:")
+                    st.code(codigo_mostrar, language="python")
+                else:
+                    st.markdown(msg["content"])
+
+        if prompt := st.chat_input("Ej: Abre el bloc de notas y escribe 'Hola mundo'"):
+            with st.chat_message("user"):
+                st.markdown(prompt)
+            st.session_state.control_historial.append({"role": "user", "content": prompt})
+
+            with st.chat_message("assistant"):
+                with st.spinner("ASTRA calculando movimientos a velocidad luz..."):
+                    prompt_sistema = """Eres ASTRA, un controlador de PC experto. 
+                    El usuario te dará una orden. Debes escribir ÚNICAMENTE el código de Python necesario para cumplirla usando las librerías 'pyautogui' (para ratón y teclado) y 'os' o 'subprocess' (para abrir programas).
+                    Ejemplos:
+                    - Si pide abrir la calculadora: `os.system('calc.exe')`
+                    - Si pide escribir algo: `pyautogui.write('Hola mundo', interval=0.05)`
+                    - Si pide presionar enter: `pyautogui.press('enter')`
+                    - Si pide mover el ratón: `pyautogui.moveTo(500, 500, duration=0.5)`
+                    
+                    REGLAS ESTRICTAS:
+                    1. NO uses bloques markdown ```python, solo escribe el código puro.
+                    2. NO uses `import`, asume que `import pyautogui, os, time` ya está hecho.
+                    3. Usa `time.sleep(1)` entre acciones para que el usuario vea qué pasa.
+                    4. Si es algo complejo, hazlo paso a paso.
+                    5. NUNCA uses comandos destructivos (como borrar archivos o apagar la PC).
+                    """
+                    
+                    try:
+                        response = client.chat.completions.create(
+                            model="llama-3.1-8b-instant",
+                            messages=[
+                                {"role": "system", "content": prompt_sistema},
+                                {"role": "user", "content": prompt}
+                            ],
+                            temperature=0.2, max_tokens=300
+                        )
+                        codigo_generado = response.choices[0].message.content.strip().replace("```python", "").replace("```", "")
+                        
+                        st.markdown("He preparado este código para ejecutarlo en tu PC:")
+                        st.code(codigo_generado, language="python")
+                        
+                        st.session_state.codigo_pc_pendiente = codigo_generado
+                        st.session_state.control_historial.append({"role": "assistant", "content": f"```python\n{codigo_generado}\n```"})
+                        
+                    except Exception as e:
+                        st.error(f"Error generando el plan: {e}")
+
+        # Botón de ejecución segura
+        if "codigo_pc_pendiente" in st.session_state and st.session_state.codigo_pc_pendiente:
+            st.write("---")
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("🚀 EJECUTAR EN MI PC", type="primary", use_container_width=True):
+                    try:
+                        # Contexto seguro para exec
+                        contexto = {"pyautogui": pyautogui, "os": os, "time": time, "subprocess": subprocess}
+                        exec(st.session_state.codigo_pc_pendiente, contexto)
+                        st.success("✅ ¡Orden ejecutada! Mira tu pantalla.")
+                        st.session_state.control_historial.append({"role": "assistant", "content": "✅ He ejecutado la orden en tu hardware."})
+                        del st.session_state.codigo_pc_pendiente
+                        time.sleep(2)
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"❌ Error al ejecutar en el sistema: {e}")
+            with col2:
+                if st.button("❌ Cancelar", use_container_width=True):
+                    del st.session_state.codigo_pc_pendiente
+                    st.session_state.control_historial.append({"role": "assistant", "content": "❌ Orden cancelada por el CEO."})
+                    st.rerun()
 
 # ============================================================
 # MÓDULO 4: AUTO-MEJORA
