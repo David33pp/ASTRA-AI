@@ -46,8 +46,8 @@ try:
     EMAIL_PASS = "tu_contraseña_de_aplicacion" # NO tu contraseña normal, una de aplicaciones
 except:
     API_KEY = "PEGA_TU_CLAVE_AQUI"
-    EMAIL_USER = "tu_correo@gmail.com"
-    EMAIL_PASS = "tu_contraseña_de_aplicacion"
+    EMAIL_USER = "astra.ai.soporte@gmail.com"
+    EMAIL_PASS = "lqvf tzzt zgdl kosd"
 
 client = Groq(api_key=API_KEY)
 
