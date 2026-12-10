@@ -19,7 +19,11 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
 import subprocess
-import webbrowser
+
+# ============================================================
+# 👑 DETECCIÓN DE MODO CEO (Local Windows vs Nube)
+# ============================================================
+ES_CEO_LOCAL = (os.name == 'nt')
 
 # Intentar importar pyautogui (solo funcionará en local)
 try:
@@ -33,7 +37,7 @@ except ImportError:
 try:
     API_KEY = st.secrets["GROQ_API_KEY"]
 except:
-    API_KEY = "PEGA_TU_CLAVE_AQUI" 
+    API_KEY = "PEGA_TU_CLAVE_AQUI" # 👈 VUELVE A PONER TU API KEY AQUÍ
 
 client = Groq(api_key=API_KEY)
 
@@ -108,7 +112,7 @@ def clasificar_intencion(texto):
     
     try:
         response = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model="openai/gpt-oss-20b",
             messages=[
                 {"role": "system", "content": prompt_sistema},
                 {"role": "user", "content": texto}
@@ -210,6 +214,14 @@ def generar_imagen(prompt):
 with st.sidebar:
     st.title("🤖 ASTRA AI v15.0")
     
+    # 👑 Insignia de CEO
+    if ES_CEO_LOCAL:
+        st.success("👑 **MODO CEO ACTIVADO**\nAcceso Total e Ilimitado")
+    else:
+        st.info("🌐 **MODO WEB**\nPlan Gratuito (Prueba)")
+        
+    st.write("---")
+
     if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
     st.write("---")
@@ -255,10 +267,11 @@ with st.sidebar:
     st.write("---")
     st.write("**Herramientas:**")
     
-    if os.name == 'nt':
-        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Control de PC 💻", "Auto-Mejora 🛠️"]
+    # Menú dinámico (CEO tiene todo, Web tiene restricciones)
+    if ES_CEO_LOCAL:
+        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Control de PC 💻", "Planes y Precios 💳", "Auto-Mejora 🛠️"]
     else:
-        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠"]
+        opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============================================================
@@ -658,7 +671,63 @@ elif opcion == "Red Neuronal 🧠":
             else: st.error(f"Predije **{pred}** (Real era **{real}**) ❌")
 
 # ============================================================
-# NUEVO MÓDULO: CONTROL DE PC 💻
+# NUEVO MÓDULO: PLANES Y PRECIOS (SaaS)
+# ============================================================
+elif opcion == "Planes y Precios 💳":
+    if ES_CEO_LOCAL:
+        st.balloons() # ¡Fiesta de globos para el CEO!
+        st.header("👑 Bienvenido, CEO")
+        st.success("Como estás ejecutando ASTRA en tu PC local, **no necesitas pagar nada**. Tienes acceso ilimitado a todas las funciones, presentes y futuras.")
+        st.write("Esta página solo es visible para los usuarios de la web que quieren comprar tus planes.")
+    else:
+        st.header("Elige el Poder de ASTRA 🚀")
+        st.write("Desbloquea todo el potencial de tu Inteligencia Artificial con nuestros planes diseñados para ti.")
+        
+        st.write("---")
+        
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            st.subheader("Gratis 🌱")
+            st.markdown("### $0 COP")
+            st.write("Para probar el poder de ASTRA.")
+            st.markdown("- Chat básico (10 msgs/día)\n- Calculadora\n- Juegos")
+            st.button("Empezar Gratis", use_container_width=True, key="btn_free")
+            
+        with col2:
+            st.subheader("Básico 🚀")
+            st.markdown("### $15.000 COP")
+            st.write("Para estudiantes y curiosos.")
+            st.markdown("- Chat Ilimitado\n- Búsqueda Web\n- Red Neuronal\n- Historia completa")
+            if st.button("Comprar Básico", type="primary", use_container_width=True, key="btn_basic"):
+                st.info("💳 Integración de pagos en camino...")
+
+        with col3:
+            st.subheader("Pro 💎")
+            st.markdown("### $45.000 COP")
+            st.write("El poder completo de la IA.")
+            st.markdown("- Todo el plan Básico\n- **Generación de imágenes**\n- **Lectura de PDFs**\n- **Entrada de voz**")
+            if st.button("Comprar Pro", type="primary", use_container_width=True, key="btn_pro"):
+                st.info("💳 Integración de pagos en camino...")
+
+        with col4:
+            st.subheader("CEO Ultra 👑")
+            st.markdown("### $100.000 COP")
+            st.write("Para verdaderos jefes.")
+            st.markdown("- Todo el plan Pro\n- **Control de PC** (Local)\n- **Auto-Mejora**\n- Acceso VIP al código fuente")
+            if st.button("Comprar Ultra", type="primary", use_container_width=True, key="btn_ultra"):
+                st.info("💳 Integración de pagos en camino...")
+
+        st.write("---")
+        
+        st.subheader("❓ Preguntas Frecuentes")
+        with st.expander("¿Cómo puedo pagar?"):
+            st.write("Muy pronto integraremos pasarelas de pago colombianas como **Wompi** (Bancolombia), **MercadoPago** o **Nequi** para que pagues fácil y seguro.")
+        with st.expander("¿Qué pasa si no pago?"):
+            st.write("Tu cuenta vuelve automáticamente al Plan Gratis. No pierdes tus chats, solo pierdes acceso a las funciones premium hasta que vuelvas a pagar.")
+
+# ============================================================
+# MÓDULO 4: CONTROL DE PC 💻
 # ============================================================
 elif opcion == "Control de PC 💻":
     if os.name != 'nt':
@@ -667,17 +736,15 @@ elif opcion == "Control de PC 💻":
         st.error("⚠️ Falta instalar la librería. Abre tu CMD y escribe: `pip install pyautogui`")
     else:
         st.header("Interfaz de Control de Hardware 💻🤖")
-        st.write("Dale una orden a ASTRA en lenguaje natural. Ella escribirá el código usando `pyautogui` y `os` para controlar el ratón, el teclado o abrir programas.")
-        st.warning("⚠️ **Precaución:** ASTRA moverá tu ratón real y teclado. Revisa siempre el código antes de darle a 'Ejecutar'.")
+        st.write("Dale una orden a ASTRA. Ella escribirá el código para controlar el ratón, el teclado o abrir programas.")
+        st.warning("⚠️ **Precaución:** ASTRA moverá tu ratón real. Revisa siempre el código antes de darle a 'Ejecutar'.")
 
-        # Historial de control
         if "control_historial" not in st.session_state:
             st.session_state.control_historial = []
 
         for msg in st.session_state.control_historial:
             with st.chat_message(msg["role"]):
                 if msg["role"] == "assistant" and "```python" in msg["content"]:
-                    # Extraer el código para mostrarlo en un bloque bonito
                     codigo_mostrar = msg["content"].split("```python")[1].split("```")[0].strip()
                     st.markdown("He generado este plan de acción:")
                     st.code(codigo_mostrar, language="python")
@@ -691,30 +758,30 @@ elif opcion == "Control de PC 💻":
 
             with st.chat_message("assistant"):
                 with st.spinner("ASTRA calculando movimientos a velocidad luz..."):
-                    prompt_sistema = """Eres ASTRA, un controlador de PC experto. 
-                    El usuario te dará una orden. Debes escribir ÚNICAMENTE el código de Python necesario para cumplirla usando las librerías 'pyautogui' (para ratón y teclado) y 'os' o 'subprocess' (para abrir programas).
-                    Ejemplos:
-                    - Si pide abrir la calculadora: `os.system('calc.exe')`
-                    - Si pide escribir algo: `pyautogui.write('Hola mundo', interval=0.05)`
-                    - Si pide presionar enter: `pyautogui.press('enter')`
-                    - Si pide mover el ratón: `pyautogui.moveTo(500, 500, duration=0.5)`
+                    prompt_sistema = """Eres un robot de ejecución. Tu ÚNICO trabajo es escribir código Python.
+                    NO des explicaciones, NO des instrucciones, NO uses tablas ni texto extra.
+                    Usa `os.system('calc.exe')` para abrir la calculadora.
+                    Usa `os.system('notepad.exe')` para abrir el bloc de notas.
+                    Usa `os.system('start chrome')` para abrir Chrome.
+                    Usa `pyautogui.write('texto', interval=0.05)` para escribir.
+                    Usa `pyautogui.moveTo(x, y, duration=0.5)` para mover el ratón.
                     
                     REGLAS ESTRICTAS:
-                    1. NO uses bloques markdown ```python, solo escribe el código puro.
-                    2. NO uses `import`, asume que `import pyautogui, os, time` ya está hecho.
-                    3. Usa `time.sleep(1)` entre acciones para que el usuario vea qué pasa.
-                    4. Si es algo complejo, hazlo paso a paso.
-                    5. NUNCA uses comandos destructivos (como borrar archivos o apagar la PC).
+                    1. Devuelve ÚNICAMENTE el código.
+                    2. No uses bloques markdown (```python).
+                    3. Asume que `pyautogui`, `os` y `time` ya están importados.
+                    4. **CRÍTICO**: Si vas a escribir texto, PRIMERO abre el programa, luego pon `time.sleep(3)` para que el usuario pueda hacer clic en la ventana, y SOLO ENTONCES escribe.
+                    5. **CRÍTICO**: Si el usuario ya tiene el programa abierto, solo enfócate en escribir o mover el ratón.
                     """
                     
                     try:
                         response = client.chat.completions.create(
-                            model="llama-3.1-8b-instant",
+                            model="openai/gpt-oss-20b",
                             messages=[
                                 {"role": "system", "content": prompt_sistema},
                                 {"role": "user", "content": prompt}
                             ],
-                            temperature=0.2, max_tokens=300
+                            temperature=0.1, max_tokens=300
                         )
                         codigo_generado = response.choices[0].message.content.strip().replace("```python", "").replace("```", "")
                         
@@ -727,14 +794,13 @@ elif opcion == "Control de PC 💻":
                     except Exception as e:
                         st.error(f"Error generando el plan: {e}")
 
-        # Botón de ejecución segura
         if "codigo_pc_pendiente" in st.session_state and st.session_state.codigo_pc_pendiente:
             st.write("---")
             col1, col2 = st.columns(2)
             with col1:
                 if st.button("🚀 EJECUTAR EN MI PC", type="primary", use_container_width=True):
                     try:
-                        # Contexto seguro para exec
+                        pyautogui.FAILSAFE = True # Botón de pánico: mueve el ratón a la esquina superior izquierda para detener
                         contexto = {"pyautogui": pyautogui, "os": os, "time": time, "subprocess": subprocess}
                         exec(st.session_state.codigo_pc_pendiente, contexto)
                         st.success("✅ ¡Orden ejecutada! Mira tu pantalla.")
@@ -751,7 +817,7 @@ elif opcion == "Control de PC 💻":
                     st.rerun()
 
 # ============================================================
-# MÓDULO 4: AUTO-MEJORA
+# MÓDULO 5: AUTO-MEJORA
 # ============================================================
 elif opcion == "Auto-Mejora 🛠️":
     if os.name != 'nt':
