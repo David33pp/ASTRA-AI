@@ -122,22 +122,75 @@ def buscar_en_internet(query):
     fuentes = ""
     query_lower = query.lower()
 
+    # Un DNI falso para que Wikipedia no nos bloquee
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AstraAI/1.0"}
+
     # 1. Búsqueda directa para deportes/años (La magia para los Mundiales)
     es_deportiva = any(p in query_lower for p in ["mundial", "copa", "final", "campeón", "campeon", "ganó", "gano"])
     años = re.findall(r'\b(20\d{2})\b', query)
     
     if es_deportiva and años:
         for año in años:
-            titulos = [f"Copa Mundial de Fútbol de {año}", f"Copa Mundial de Fútbol {año}", f"Mundial de Fútbol de {año}"]
+            titulos = [f"Copa_Mundial_de_Fútbol_de_{año}", f"Copa_Mundial_de_Fútbol_{año}", f"Mundial_de_Fútbol_de_{año}"]
             for titulo in titulos:
                 try:
                     url_summary = f"https://es.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(titulo)}"
-                    summary = requests.get(url_summary, timeout=8).json()
+                    summary = requests.get(url_summary, headers=headers, timeout=8).json()
                     if 'extract' in summary:
-                        texto += f"**{titulo}:** {summary['extract']}\n\n"
-                        fuentes += f"\n\n**Fuente:** Wikipedia ({titulo})"
+                        texto += f"**{titulo.replace('_', ' ')}:** {summary['extract']}\n\n"
+                        fuentes += f"\n\n**Fuente:** Wikipedia"
                         break
                 except: continue
+            if texto: break
+
+    # 2. Si falla, búsqueda normal en Wikipedia
+    if not texto:
+        try:
+            url = f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
+            res = requests.get(url, headers=headers, timeout=5).json()
+            if res.get('query', {}).get('search'):
+                titulo = res['query']['search'][0]['title']
+                extract = requests.get(f"https://es.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles={urllib.parse.quote(titulo)}&format=json", headers=headers, timeout=5).json()
+                for p in extract['query']['pages'].values():
+                    if 'extract' in p: 
+                        texto = p['extract'][:2000]
+                        fuentes = f"\n\n**Fuente:** Wikipedia ({titulo})"
+                        break
+        except: pass
+
+    # 3. Fallback a DuckDuckGo (sin trucos raros que confundan al pato)
+    if not texto:
+        try:
+            query_limpia = query.lower().replace("fifa", "").strip()
+            with DDGS() as ddgs:
+                resultados = list(ddgs.text(f"{query_limpia} ganador", max_results=3, region='es-es'))
+                if resultados:
+                    for res in resultados:
+                        texto += f"{res.get('body', '')}\n"
+                    fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
+        except: pass
+
+    # 4. El Prompt Definitivo: Si la web falla, usa el cerebro interno
+    try:
+        prompt_sistema = (
+            "Eres ASTRA, una IA experta y servicial. Responde la pregunta del usuario en español de forma clara y directa. "
+            "Si los resultados de búsqueda proporcionados son útiles, úsalos. "
+            "PERO, si los resultados de búsqueda son irrelevantes, vacíos o tratan de otro tema (como Windows o tecnología), "
+            "IGNÓRALOS y USA TU CONOCIMIENTO INTERNO (que incluye eventos hasta 2024) para responder de forma precisa. "
+            "NUNCA digas 'No dispongo de información' si sabes la respuesta. Por ejemplo, sabes perfectamente que Francia ganó en 2018 y Argentina en 2022. "
+            "Solo di que no tienes información si la pregunta es sobre un evento estrictamente futuro (como el Mundial 2026)."
+        )
+        resp = client.chat.completions.create(
+            model="openai/gpt-oss-20b", 
+            messages=[
+                {"role": "system", "content": prompt_sistema}, 
+                {"role": "user", "content": f"Pregunta: {query}\n\nResultados de búsqueda:\n{texto if texto else 'No hay resultados útiles en la web.'}"}
+            ], 
+            temperature=0.1
+        )
+        return resp.choices[0].message.content + (fuentes if texto else "")
+    except Exception as e: 
+        return f"⚠️ Error al buscar: {e}"                except: continue
             if texto: break
 
     # 2. Si falla, búsqueda normal en Wikipedia
