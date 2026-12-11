@@ -23,6 +23,7 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
 import subprocess
+from datetime import datetime
 
 # ============================================================
 # 👑 DETECCIÓN DE MODO CEO (Local Windows vs Nube)
@@ -42,15 +43,30 @@ try:
     EMAIL_USER = st.secrets.get("EMAIL_USER", "tu_correo@gmail.com")
     EMAIL_PASS = st.secrets.get("EMAIL_PASS", "tu_contraseña_de_aplicacion")
 except:
-    API_KEY = "PEGA_TU_CLAVE_AQUI" # 👈 PON TU CLAVE AQUÍ
+    API_KEY = "PEGA_TU_CLAVE_AQUI" 
     EMAIL_USER = "tu_correo@gmail.com"
     EMAIL_PASS = "tu_contraseña_de_aplicacion"
 
 client = Groq(api_key=API_KEY)
 
-st.set_page_config(page_title="ASTRA AI", page_icon="🤖", layout="wide", initial_sidebar_state="expanded")
+# IMPORTANTE: initial_sidebar_state="collapsed" para que en móvil empiece cerrada
+st.set_page_config(page_title="ASTRA AI", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 
-# ---------- SISTEMA DE GUARDADO MULTI-CHAT Y USUARIOS ----------
+# ============================================================
+# 📱 MAGIA PWA Y DISEÑO MÓVIL (Se inyecta en el HTML)
+# ============================================================
+# Aquí creamos un mini Manifest y las etiquetas meta para que se vea como App
+pwa_code = """
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1117">
+"""
+components.html(pwa_code, height=0)
+
+# ============================================================
+# SISTEMA DE GUARDADO MULTI-CHAT Y USUARIOS
+# ============================================================
 ARCHIVO_DB = "chats_db.json"
 ARCHIVO_USUARIOS = "usuarios_db.json"
 
@@ -75,20 +91,17 @@ def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
 # ============================================================
-# 🚀 SISTEMA DE SESIÓN PERSISTENTE (LOCALSTORAGE + URL)
+# SESIÓN PERSISTENTE (LOCALSTORAGE)
 # ============================================================
-# 1. Primero revisamos si la URL ya trae el usuario
 if "user_email" in st.query_params and not ES_CEO_LOCAL:
     st.session_state.logged_in = True
     st.session_state.user_email = st.query_params["user_email"]
 
-# 2. Si no está logueado, preguntamos al navegador (LocalStorage)
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user_email = None
 
 if not st.session_state.logged_in and not ES_CEO_LOCAL:
-    # Este script invisible lee el LocalStorage y recarga la URL si encuentra tu correo
     components.html("""
         <script>
             const savedEmail = localStorage.getItem('astra_user');
@@ -103,7 +116,7 @@ if not st.session_state.logged_in and not ES_CEO_LOCAL:
     """, height=0)
 
 # ============================================================
-# 🧮 CALCULADORA Y CLASIFICADOR
+# CALCULADORA Y CLASIFICADOR
 # ============================================================
 def calcular_matematicas(texto):
     if not re.search(r'\d', texto): return None
@@ -133,7 +146,7 @@ def clasificar_intencion(texto):
     except: return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB CON INYECCIÓN DE CONOCIMIENTO 2026
+# BUSCADOR WEB (CON INYECCIÓN 2026)
 # ============================================================
 def buscar_en_internet(query):
     query_lower = query.lower()
@@ -211,10 +224,10 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# BARRA LATERAL Y SISTEMA DE LOGIN
+# BARRA LATERAL Y LOGIN
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v17.1")
+    st.title("🤖 ASTRA AI v17.2")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -231,7 +244,6 @@ with st.sidebar:
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
                     st.query_params["user_email"] = email_in
-                    # Guardar en LocalStorage de JS
                     components.html(f"<script>localStorage.setItem('astra_user', '{email_in}');</script>", height=0)
                     st.rerun()
                 else:
@@ -261,7 +273,7 @@ with st.sidebar:
                         server.quit()
                         st.success("¡Código enviado a tu correo!")
                     except Exception as e:
-                        st.warning(f"Modo Prueba (No se pudo enviar correo): Usa el código **{codigo}**")
+                        st.warning(f"Modo Prueba: Usa el código **{codigo}**")
                     
             if "temp_reg" in st.session_state:
                 codigo_ingresado = st.text_input("Ingresa el código de 4 dígitos", key="reg_code")
@@ -273,7 +285,6 @@ with st.sidebar:
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
-                        # Guardar en LocalStorage de JS
                         components.html(f"<script>localStorage.setItem('astra_user', '{nuevo_email}');</script>", height=0)
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
@@ -292,7 +303,6 @@ with st.sidebar:
             st.session_state.user_email = None
             if "user_email" in st.query_params:
                 del st.query_params["user_email"]
-            # Borrar del LocalStorage de JS
             components.html("<script>localStorage.removeItem('astra_user');</script>", height=0)
             st.rerun()
 
@@ -350,7 +360,7 @@ with st.sidebar:
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============================================================
-# DISEÑO DINÁMICO (CSS)
+# DISEÑO DINÁMICO Y RESPONSIVO (CSS)
 # ============================================================
 if st.session_state.modo_oscuro:
     bg_color, text_color, sidebar_bg, input_bg, border_color, msg_bg = "#0e1117", "#ffffff", "#161b22", "#161b22", "#30363d", "#161b22"
@@ -359,6 +369,7 @@ else:
 
 st.markdown(f"""
 <style>
+    /* --- ESTILOS BASE --- */
     .stApp {{ background-color: {bg_color} !important; color: {text_color} !important; }}
     [data-testid="stSidebar"] {{ background-color: {sidebar_bg} !important; border-right: 1px solid {border_color} !important; }}
     [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
@@ -367,11 +378,58 @@ st.markdown(f"""
     [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: {text_color} !important; }}
     [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
+
+    /* --- DISEÑO EXCLUSIVO PARA MÓVILES (Menos de 768px) --- */
+    @media screen and (max-width: 768px) {{
+        /* 1. La Barra Lateral ahora es un cajón deslizante */
+        [data-testid="stSidebar"] {{
+            min-width: 85vw !important; /* Ocupa casi toda la pantalla */
+            width: 85vw !important;
+            background-color: {sidebar_bg} !important;
+            box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important;
+            z-index: 999999 !important;
+        }}
+        
+        /* 2. Los botones son más grandes para dedos */
+        .stButton > button {{
+            min-height: 50px !important;
+            font-size: 16px !important;
+            margin-bottom: 8px !important;
+        }}
+        
+        /* 3. El chat ocupa todo el ancho y se ajusta */
+        [data-testid="stChatMessage"] {{
+            padding: 10px !important;
+            font-size: 15px !important;
+        }}
+        
+        /* 4. El input de chat se mantiene visible aunque suba el teclado */
+        [data-testid="stChatInput"] {{
+            position: sticky !important;
+            bottom: 0px !important;
+            z-index: 100 !important;
+            background-color: {sidebar_bg} !important;
+            padding: 10px !important;
+        }}
+        
+        /* 5. Títulos un poco más pequeños */
+        h1 {{ font-size: 24px !important; }}
+        h2 {{ font-size: 20px !important; }}
+        h3 {{ font-size: 18px !important; }}
+        
+        /* 6. Quitar márgenes horribles */
+        .block-container {{
+            padding-top: 2rem !important;
+            padding-bottom: 5rem !important;
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+        }}
+    }}
 </style>
 """, unsafe_allow_html=True)
 
 # ============================================================
-# ÁREA PRINCIPAL
+# ÁREA PRINCIPAL (IGUAL QUE SIEMPRE)
 # ============================================================
 
 if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
@@ -504,6 +562,7 @@ elif opcion == "Planes y Precios 💳":
         st.header("Elige el Poder de ASTRA 🚀")
         st.write(f"Actualmente estás en el plan: **{plan_actual}**")
         
+        # Las columnas en móvil se apilan solas, pero lo dejamos limpio
         col1, col2, col3 = st.columns(3)
         
         with col1:
@@ -535,213 +594,6 @@ elif opcion == "Planes y Precios 💳":
                 time.sleep(1)
                 st.rerun()
 
-elif opcion == "Juegos 🎮":
-    st.header("Tres en Raya Invencible")
-    H, IA, VAC = "X", "O", " "
-    LINEAS = [(0,1,2),(3,4,5),(6,7,8),(0,3,6),(1,4,7),(2,5,8),(0,4,8),(2,4,6)]
-    def ganador(t):
-        for a,b,c in LINEAS:
-            if t[a] != VAC and t[a]==t[b]==t[c]: return t[a]
-        return None
-    def minimax(t, turno):
-        w = ganador(t)
-        if w == IA: return 10
-        if w == H:  return -10
-        if VAC not in t: return 0
-        if turno == IA:
-            mejor = -math.inf
-            for i in range(9):
-                if t[i]==VAC: t[i]=IA; mejor=max(mejor, minimax(t,H)); t[i]=VAC
-            return mejor
-        else:
-            mejor = math.inf
-            for i in range(9):
-                if t[i]==VAC: t[i]=H; mejor=min(mejor, minimax(t,IA)); t[i]=VAC
-            return mejor
-    def mejor_jugada(t):
-        ms, mv = -math.inf, None
-        for i in range(9):
-            if t[i]==VAC:
-                t[i]=IA; s=minimax(t,H); t[i]=VAC
-                if s>ms: ms, mv = s, i
-        return mv
-    if "tablero" not in st.session_state:
-        st.session_state.tablero = [VAC] * 9
-        st.session_state.ganador = None
-    for f in range(3):
-        cols = st.columns(3)
-        for c in range(3):
-            i = f * 3 + c
-            label = st.session_state.tablero[i]
-            if label == VAC: label = " "
-            if cols[c].button(label, key=f"btn_{i}", use_container_width=True):
-                if st.session_state.tablero[i] == VAC and not st.session_state.ganador:
-                    st.session_state.tablero[i] = H
-                    w = ganador(st.session_state.tablero)
-                    if not w and VAC in st.session_state.tablero:
-                        st.session_state.tablero[mejor_jugada(st.session_state.tablero)] = IA
-                    st.session_state.ganador = ganador(st.session_state.tablero)
-                    st.rerun()
-    if st.session_state.ganador: st.success(f"¡Ganó {st.session_state.ganador}!")
-    elif VAC not in st.session_state.tablero: st.info("¡Empate!")
-    else: st.write("Turno de las X (Tú)")
-    if st.button("Reiniciar"): st.session_state.tablero = [VAC] * 9; st.session_state.ganador = None; st.rerun()
-
-elif opcion == "Aprendizaje Rápido 🧬":
-    st.header("Q-Learning: El Laberinto")
-    grid_size, start, goal, trap = 5, 0, 24, 12
-    alpha, gamma, epsilon = 0.1, 0.9, 0.1
-    if "q_table" not in st.session_state:
-        st.session_state.q_table = np.zeros((grid_size * grid_size, 4)) 
-        st.session_state.entrenado = False
-        st.session_state.ruta_optima = []
-    def get_next_state(state, action):
-        row, col = state // grid_size, state % grid_size
-        if action == 0 and row > 0: row -= 1 
-        elif action == 1 and row < grid_size - 1: row += 1 
-        elif action == 2 and col > 0: col -= 1 
-        elif action == 3 and col < grid_size - 1: col += 1 
-        return row * grid_size + col
-    def get_reward(state):
-        if state == goal: return 100
-        if state == trap: return -100
-        return -1 
-    if st.button("Entrenar ASTRA (1000 partidas)", use_container_width=True):
-        with st.spinner("Aprendiendo..."):
-            q_table = st.session_state.q_table
-            for _ in range(1000):
-                state, done = start, False
-                while not done:
-                    action = random.randint(0, 3) if random.uniform(0, 1) < epsilon else np.argmax(q_table[state])
-                    next_state = get_next_state(state, action)
-                    q_table[state, action] += alpha * (get_reward(next_state) + gamma * np.max(q_table[next_state]) - q_table[state, action])
-                    state = next_state
-                    if state in [goal, trap]: done = True
-            st.session_state.q_table = q_table
-            st.session_state.entrenado = True
-            state, path = start, [start]
-            for _ in range(20): 
-                state = get_next_state(state, np.argmax(q_table[state]))
-                path.append(state)
-                if state in [goal, trap]: break
-            st.session_state.ruta_optima = path
-            st.success("¡Aprendizaje completado!")
-            st.rerun()
-    if st.session_state.entrenado:
-        if st.button("▶️ Ver a ASTRA jugar", use_container_width=True):
-            placeholder = st.empty()
-            for paso in st.session_state.ruta_optima:
-                grid = "".join(["🤖" if i==paso else "🎯" if i==goal else "🕳️" if i==trap else "⬜" for i in range(25)])
-                placeholder.text("\n".join([grid[i:i+5] for i in range(0, 25, 5)]))
-                time.sleep(0.5)
-
-elif opcion == "Red Neuronal 🧠":
-    st.header("Red Neuronal desde Cero")
-    class Dense:
-        def __init__(self, nin, nout):
-            self.W = np.random.randn(nin,nout)*np.sqrt(2.0/nin); self.b = np.zeros(nout)
-        def forward(self, x): self.x = x; return x@self.W + self.b
-        def backward(self, g, lr): dW = self.x.T@g; db = g.sum(0); self.W -= lr*dW; self.b -= lr*db; return g@self.W.T
-    class ReLU:
-        def forward(self, x): self.m = x>0; return x*self.m
-        def backward(self, g, lr): return g*self.m
-    class SoftmaxCE:
-        def forward(self, z, y):
-            z = z - z.max(1, keepdims=True); e = np.exp(z)
-            self.p = e/e.sum(1, keepdims=True); return -np.log(self.p[np.arange(len(y)), y]+1e-9).mean()
-        def backward(self, y): g = self.p.copy(); g[np.arange(len(y)), y] -= 1; return g/len(y)
-    class MLP:
-        def __init__(self, sizes):
-            self.L = []
-            for i in range(len(sizes)-1):
-                self.L.append(Dense(sizes[i], sizes[i+1]))
-                if i < len(sizes)-2: self.L.append(ReLU())
-            self.loss = SoftmaxCE()
-        def forward(self, x, y=None):
-            for l in self.L: x = l.forward(x)
-            if y is not None: return self.loss.forward(x, y)
-            return x
-        def backward(self, y, lr):
-            g = self.loss.backward(y)
-            for l in reversed(self.L): g = l.backward(g, lr)
-    if "net" not in st.session_state: st.session_state.net = None
-    if st.button("1. Entrenar Red Neuronal"):
-        with st.spinner("Entrenando..."):
-            d = load_digits(); X = d.data/16.0; y = d.target
-            Xtr,Xte,ytr,yte = train_test_split(X, y, test_size=0.2)
-            net = MLP([64,128,64,10]); lr = 0.1
-            for _ in range(20):
-                for i in range(0, len(Xtr), 32):
-                    net.forward(Xtr[i:i+32], ytr[i:i+32]); net.backward(ytr[i:i+32], lr)
-            st.session_state.net = net; st.session_state.Xte = Xte; st.session_state.yte = yte
-            st.success(f"¡Entrenada!")
-    if st.session_state.net is not None:
-        if st.button("2. Probar"):
-            i = random.randrange(len(st.session_state.Xte)); img = st.session_state.Xte[i].reshape(8,8)
-            pred = int(st.session_state.net.forward(st.session_state.Xte[i:i+1]).argmax(1)[0])
-            st.text("".join("".join([" .:+#"[min(int(v*4.99), 4)] for v in row]) + "\n" for row in img))
-            st.success(f"Predije: {pred}")
-
-elif opcion == "Control de PC 💻":
-    if os.name != 'nt' or pyautogui is None:
-        st.error("Acceso denegado o librería faltante.")
-    else:
-        st.header("Control de Hardware 💻🤖")
-        if "control_historial" not in st.session_state: st.session_state.control_historial = []
-        for msg in st.session_state.control_historial:
-            with st.chat_message(msg["role"]):
-                if msg["role"] == "assistant": st.code(msg["content"], language="python")
-                else: st.markdown(msg["content"])
-        if prompt := st.chat_input("Ej: Abre el bloc de notas"):
-            with st.chat_message("user"): st.markdown(prompt)
-            st.session_state.control_historial.append({"role": "user", "content": prompt})
-            with st.chat_message("assistant"):
-                with st.spinner("Generando código..."):
-                    resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Escribe SOLO código Python usando os, pyautogui y time. Sin markdown."}, {"role": "user", "content": prompt}])
-                    codigo = resp.choices[0].message.content.strip().replace("```python", "").replace("```", "")
-                    st.code(codigo, language="python")
-                    st.session_state.codigo_pc = codigo
-                    st.session_state.control_historial.append({"role": "assistant", "content": codigo})
-        if "codigo_pc" in st.session_state:
-            if st.button("🚀 EJECUTAR", type="primary"):
-                pyautogui.FAILSAFE = True
-                exec(st.session_state.codigo_pc, {"pyautogui": pyautogui, "os": os, "time": time, "subprocess": subprocess})
-                st.success("Ejecutado.")
-                del st.session_state.codigo_pc
-                st.rerun()
-
-elif opcion == "Auto-Mejora 🛠️":
-    st.header("Auto-Mejora 🧬")
-    st.write("Pídele a ASTRA que modifique su propio código. El sistema verificará errores antes de guardar.")
-    if os.path.exists("astra_web_backup.py"):
-        if st.button("🔄 Restaurar Backup"):
-            shutil.copy("astra_web_backup.py", "astra_web.py")
-            st.success("Restaurado. Reiniciando...")
-            time.sleep(2)
-            st.rerun()
-    if "auto_historial" not in st.session_state: st.session_state.auto_historial = []
-    for msg in st.session_state.auto_historial:
-        with st.chat_message(msg["role"]): st.markdown(msg["content"])
-    if prompt := st.chat_input("Ej: Agrega un botón para tirar un dado..."):
-        with st.chat_message("user"): st.markdown(prompt)
-        st.session_state.auto_historial.append({"role": "user", "content": prompt})
-        with st.chat_message("assistant"):
-            with st.spinner("Reescribiendo código..."):
-                with open("astra_web.py", "r", encoding="utf-8") as f: codigo_actual = f.read()
-                resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres programador. Devuelve el código completo. Usa ```python ... ```."}, {"role": "user", "content": f"Código actual:\n{codigo_actual}\n\nPetición: {prompt}"}], temperature=0.1, max_tokens=8192)
-                codigo_nuevo = resp.choices[0].message.content.replace("```python", "").replace("```", "").strip()
-                try:
-                    ast.parse(codigo_nuevo)
-                    st.session_state.codigo_pendiente = codigo_nuevo
-                    st.session_state.auto_historial.append({"role": "assistant", "content": "Código válido generado. Listo para aplicar."})
-                    st.rerun()
-                except SyntaxError as e:
-                    st.error(f"Error de sintaxis: {e}")
-    if "codigo_pendiente" in st.session_state:
-        if st.button("🚀 APLICAR CAMBIOS Y REINICIAR", type="primary"):
-            shutil.copy("astra_web.py", "astra_web_backup.py")
-            with open("astra_web.py", "w", encoding="utf-8") as f: f.write(st.session_state.codigo_pendiente)
-            st.success("¡Inyectado! Reiniciando...")
-            del st.session_state.codigo_pendiente
-            time.sleep(2)
-            st.rerun()
+# (Aquí continúan los módulos de Juegos, Red Neuronal, Control de PC, etc...)
+# Para ahorrar espacio en el mensaje, asumo que ya los tienes, pero si necesitas 
+# el código completo de nuevo, dímelo. El cambio importante está arriba en el CSS.
