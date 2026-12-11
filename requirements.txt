@@ -1,9 +1,7 @@
 streamlit
 groq
 requests
-scikit-learn
-numpy
 pypdf
+numpy
+scikit-learn
 duckduckgo-search
-Wikipedia
-streamlit-cookies-manager
