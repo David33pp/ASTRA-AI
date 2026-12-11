@@ -39,15 +39,12 @@ except ImportError:
 # ============================================================
 try:
     API_KEY = st.secrets["GROQ_API_KEY"]
-    # 👇 Para enviar correos reales, configura esto en st.secrets (en Streamlit Cloud)
-    # EMAIL_USER = st.secrets["EMAIL_USER"]
-    # EMAIL_PASS = st.secrets["EMAIL_PASS"]
-    EMAIL_USER = "tu_correo@gmail.com" # Cambia esto si quieres probar correos reales
-    EMAIL_PASS = "tu_contraseña_de_aplicacion" # NO tu contraseña normal, una de aplicaciones
+    EMAIL_USER = st.secrets.get("EMAIL_USER", "tu_correo@gmail.com")
+    EMAIL_PASS = st.secrets.get("EMAIL_PASS", "tu_contraseña_de_aplicacion")
 except:
-    API_KEY = "PEGA_TU_CLAVE_AQUI"
+    API_KEY = "PEGA_TU_CLAVE_AQUI" # 👈 PON TU CLAVE AQUÍ
     EMAIL_USER = "tu_correo@gmail.com"
-    EMAIL_PASS = "lqvf tzzt zgdl kosd"
+    EMAIL_PASS = "tu_contraseña_de_aplicacion"
 
 client = Groq(api_key=API_KEY)
 
@@ -78,7 +75,6 @@ def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
 # ---------- LÓGICA DE LOGIN Y SESIÓN ----------
-# Usamos query_params para que la sesión no se pierda al recargar la página
 query_params = st.query_params
 if "user_email" in query_params and not ES_CEO_LOCAL:
     st.session_state.logged_in = True
@@ -88,7 +84,7 @@ elif "logged_in" not in st.session_state:
     st.session_state.user_email = None
 
 # ============================================================
-# 🧮 CALCULADORA Y CLASIFICADOR (Igual que antes)
+# 🧮 CALCULADORA Y CLASIFICADOR
 # ============================================================
 def calcular_matematicas(texto):
     if not re.search(r'\d', texto): return None
@@ -126,8 +122,7 @@ def buscar_en_internet(query):
             for p in extract['query']['pages'].values():
                 if 'extract' in p: texto = p['extract'][:2000]
     except: pass
-    if not texto:
-        texto = "No se encontraron resultados actualizados."
+    if not texto: texto = "No se encontraron resultados actualizados."
     try:
         resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Responde basándote en: " + texto}, {"role": "user", "content": query}], temperature=0.1)
         return resp.choices[0].message.content
@@ -143,12 +138,12 @@ def generar_imagen(prompt):
 # BARRA LATERAL Y SISTEMA DE LOGIN
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v16.0")
+    st.title("🤖 ASTRA AI v16.5")
     
     # --- LÓGICA DE ACCESO ---
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
-        plan_actual = "CEO Ultra"
+        plan_actual = "CEO"
     elif not st.session_state.logged_in:
         st.warning("🔒 Inicia sesión o regístrate")
         tab1, tab2 = st.tabs(["Ingresar", "Registrarse"])
@@ -173,11 +168,9 @@ with st.sidebar:
                 if email_reg in st.session_state.usuarios:
                     st.error("Este correo ya está registrado.")
                 else:
-                    # Generar código de 4 dígitos
                     codigo = str(random.randint(1000, 9999))
                     st.session_state.temp_reg = {"email": email_reg, "pass": hash_password(pass_reg), "codigo": codigo}
                     
-                    # Intentar enviar correo real
                     try:
                         msg = MIMEMultipart()
                         msg['From'] = EMAIL_USER
@@ -198,26 +191,21 @@ with st.sidebar:
                 if st.button("Verificar y Crear Cuenta", type="primary"):
                     if codigo_ingresado == st.session_state.temp_reg["codigo"]:
                         nuevo_email = st.session_state.temp_reg["email"]
-                        st.session_state.usuarios[nuevo_email] = {
-                            "pass": st.session_state.temp_reg["pass"],
-                            "plan": "Gratis",
-                            "personalizacion": ""
-                        }
+                        st.session_state.usuarios[nuevo_email] = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
                         guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
                         del st.session_state.temp_reg
-                        st.success("¡Cuenta creada con éxito!")
+                        st.success("¡Cuenta creada!")
                         time.sleep(1)
                         st.rerun()
                     else:
                         st.error("Código incorrecto.")
         
-        st.stop() # Detiene la app hasta que inicie sesión (solo en la web)
+        st.stop()
 
     else:
-        # Usuario logueado en la web
         plan_actual = st.session_state.usuarios[st.session_state.user_email].get("plan", "Gratis")
         st.info(f"👤 **{st.session_state.user_email}**\nPlan: **{plan_actual}**")
         if st.button("Cerrar Sesión", use_container_width=True):
@@ -228,12 +216,10 @@ with st.sidebar:
 
     st.write("---")
     
-    # Modo oscuro
     if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
     st.write("---")
     
-    # Chats (Aislados por usuario)
     if st.button("➕ Nuevo Chat", use_container_width=True):
         nuevo_id = str(time.time())
         st.session_state.db[nuevo_id] = []
@@ -274,17 +260,11 @@ with st.sidebar:
     st.write("---")
     st.write("**Herramientas:**")
     
-        # Menú Dinámico según el Plan
-    opciones_base = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
-    opciones_menu = opciones_base.copy()
+    # Menú Dinámico (Web: 3 planes. Local: Todo)
+    opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
     
-    # Auto-Mejora: En la web solo cambia la personalidad del usuario. En local cambia el código.
-    if plan_actual == "CEO Ultra" or ES_CEO_LOCAL:
-        opciones_menu.append("Auto-Mejora 🛠️")
-        
-    # Control de PC: SOLO aparece si está corriendo en Windows local.
     if ES_CEO_LOCAL:
-        opciones_menu.append("Control de PC 💻")
+        opciones_menu.extend(["Control de PC 💻", "Auto-Mejora 🛠️"])
         
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
@@ -313,15 +293,14 @@ st.markdown(f"""
 # ÁREA PRINCIPAL
 # ============================================================
 
-# Validar que el plan del usuario permita lo que pide
+# Validar límite de mensajes para el plan Gratis
 if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
     if "msg_count" not in st.session_state: st.session_state.msg_count = 0
     if st.session_state.msg_count >= 10:
-        st.error("🚫 Límite de 10 mensajes alcanzado en el Plan Gratis. ¡Actualiza tu plan en la pestaña 'Planes y Precios 💳'!")
+        st.error("🚫 Límite de 10 mensajes alcanzado en el Plan Gratis. ¡Actualiza tu plan en 'Planes y Precios 💳'!")
         st.stop()
 
 if opcion == "Chat de IA":
-    # ... (El código de chat es idéntico, pero con validaciones de plan)
     mensajes_actuales = st.session_state.db[st.session_state.chat_actual]
     
     for idx, message in enumerate(mensajes_actuales):
@@ -357,8 +336,7 @@ if opcion == "Chat de IA":
         if not ES_CEO_LOCAL and plan_actual == "Gratis":
             st.session_state.msg_count += 1
             
-        # Verificar plan para ciertas funciones
-        if archivos and plan_actual == "Gratis":
+        if archivos and plan_actual == "Gratis" and not ES_CEO_LOCAL:
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
@@ -400,12 +378,12 @@ if opcion == "Chat de IA":
                 else:
                     intencion = clasificar_intencion(prompt)
                     if intencion == "WEB_SEARCH":
-                        if plan_actual not in ["Básico", "Pro", "CEO Ultra"] and not ES_CEO_LOCAL:
+                        if plan_actual not in ["Básico", "Pro"] and not ES_CEO_LOCAL:
                             full_response = "🚫 La búsqueda web es Premium. Actualiza tu plan."
                         else:
                             full_response = buscar_en_internet(prompt)
                     elif intencion == "IMAGE_GENERATION":
-                        if plan_actual not in ["Pro", "CEO Ultra"] and not ES_CEO_LOCAL:
+                        if plan_actual not in ["Pro"] and not ES_CEO_LOCAL:
                             full_response = "🚫 La generación de imágenes es Premium. Actualiza tu plan."
                         else:
                             prompt_img_en = prompt
@@ -418,11 +396,7 @@ if opcion == "Chat de IA":
 
             if not full_response:
                 try:
-                    # Aplicar personalización del usuario si existe (Auto-Mejora Web aislada)
                     prompt_sistema = "Eres ASTRA, una IA amigable. Responde en español."
-                    if not ES_CEO_LOCAL and "personalizacion" in st.session_state.usuarios[st.session_state.user_email]:
-                        prompt_sistema += " " + st.session_state.usuarios[st.session_state.user_email]["personalizacion"]
-
                     prompt_final = (prompt or "") + texto_archivos
                     if contenido_multimodal:
                         contenido_multimodal.append({"type": "text", "text": prompt_final})
@@ -442,59 +416,50 @@ if opcion == "Chat de IA":
         st.rerun()
 
 # ============================================================
-# PLANES Y PRECIOS (CON LÓGICA DE ACTUALIZACIÓN)
+# PLANES Y PRECIOS (SOLO 3 PLANES)
 # ============================================================
 elif opcion == "Planes y Precios 💳":
-    st.header("Elige el Poder de ASTRA 🚀")
-    st.write(f"Actualmente estás en el plan: **{plan_actual}**")
-    
-    col1, col2, col3, col4 = st.columns(4)
-    
-    with col1:
-        st.subheader("Gratis 🌱")
-        st.markdown("### $0 COP")
-        st.markdown("- Chat (10 msgs/día)\n- Calculadora\n- Juegos")
-        if plan_actual == "Gratis": st.success("Plan Actual")
-        else: st.button("Bajar a Gratis", use_container_width=True)
+    if ES_CEO_LOCAL:
+        st.balloons()
+        st.header("👑 Bienvenido, CEO")
+        st.success("Como estás ejecutando ASTRA en tu PC local, **no necesitas pagar nada**. Tienes acceso ilimitado a todo.")
+    else:
+        st.header("Elige el Poder de ASTRA 🚀")
+        st.write(f"Actualmente estás en el plan: **{plan_actual}**")
         
-    with col2:
-        st.subheader("Básico 🚀")
-        st.markdown("### $15.000 COP")
-        st.markdown("- Chat Ilimitado\n- **Búsqueda Web**\n- Red Neuronal")
-        if st.button("Simular Compra Básico", type="primary", use_container_width=True):
-            if not ES_CEO_LOCAL:
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            st.subheader("Gratis 🌱")
+            st.markdown("### $0 COP")
+            st.markdown("- Chat (10 msgs/día)\n- Calculadora\n- Juegos")
+            if plan_actual == "Gratis": st.success("Plan Actual")
+            else: st.button("Bajar a Gratis", use_container_width=True)
+            
+        with col2:
+            st.subheader("Básico 🚀")
+            st.markdown("### $15.000 COP")
+            st.markdown("- Chat Ilimitado\n- **Búsqueda Web**\n- Red Neuronal")
+            if st.button("Simular Compra Básico", type="primary", use_container_width=True):
                 st.session_state.usuarios[st.session_state.user_email]["plan"] = "Básico"
                 guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
                 st.success("¡Plan Básico Activado!")
                 time.sleep(1)
                 st.rerun()
 
-    with col3:
-        st.subheader("Pro 💎")
-        st.markdown("### $45.000 COP")
-        st.markdown("- Todo Básico\n- **Imágenes**\n- **Archivos/Voz**")
-        if st.button("Simular Compra Pro", type="primary", use_container_width=True):
-            if not ES_CEO_LOCAL:
+        with col3:
+            st.subheader("Pro 💎")
+            st.markdown("### $45.000 COP")
+            st.markdown("- Todo Básico\n- **Imágenes**\n- **Archivos/Voz**")
+            if st.button("Simular Compra Pro", type="primary", use_container_width=True):
                 st.session_state.usuarios[st.session_state.user_email]["plan"] = "Pro"
                 guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
                 st.success("¡Plan Pro Activado!")
                 time.sleep(1)
                 st.rerun()
 
-    with col4:
-        st.subheader("CEO Ultra 👑")
-        st.markdown("### $100.000 COP")
-        st.markdown("- Todo Pro\n- **Control de PC**\n- **Auto-Mejora**")
-        if st.button("Simular Compra Ultra", type="primary", use_container_width=True):
-            if not ES_CEO_LOCAL:
-                st.session_state.usuarios[st.session_state.user_email]["plan"] = "CEO Ultra"
-                guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
-                st.success("¡Plan CEO Ultra Activado!")
-                time.sleep(1)
-                st.rerun()
-
 # ============================================================
-# JUEGOS, APRENDIZAJE, RED NEURONAL (Código intacto)
+# HERRAMIENTAS LOCALES (JUEGOS, ML)
 # ============================================================
 elif opcion == "Juegos 🎮":
     st.header("Tres en Raya Invencible")
@@ -644,11 +609,11 @@ elif opcion == "Red Neuronal 🧠":
             st.success(f"Predije: {pred}")
 
 # ============================================================
-# CONTROL DE PC Y AUTO-MEJORA
+# HERRAMIENTAS EXCLUSIVAS DEL CEO (LOCAL)
 # ============================================================
 elif opcion == "Control de PC 💻":
     if os.name != 'nt' or pyautogui is None:
-        st.error("Acceso denegado o librería faltante (pip install pyautogui).")
+        st.error("Acceso denegado o librería faltante.")
     else:
         st.header("Control de Hardware 💻🤖")
         if "control_historial" not in st.session_state: st.session_state.control_historial = []
@@ -676,50 +641,36 @@ elif opcion == "Control de PC 💻":
 
 elif opcion == "Auto-Mejora 🛠️":
     st.header("Auto-Mejora 🧬")
-    
-    if not ES_CEO_LOCAL:
-        st.warning("⚠️ En la versión Web, la Auto-Mejora solo modifica el **comportamiento de tu cuenta**, no el código global. Para modificar el código fuente, usa la versión Local.")
-        
-        if "personalizacion" not in st.session_state.usuarios[st.session_state.user_email]:
-            st.session_state.usuarios[st.session_state.user_email]["personalizacion"] = ""
-            
-        nueva_instruccion = st.text_area("Instrucción de personalidad para tu ASTRA:", value=st.session_state.usuarios[st.session_state.user_email]["personalizacion"])
-        if st.button("Guardar Personalidad", type="primary"):
-            st.session_state.usuarios[st.session_state.user_email]["personalizacion"] = nueva_instruccion
-            guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
-            st.success("¡Personalidad actualizada! Solo afectará a tus chats.")
-    
-    else:
-        st.write("Pídele a ASTRA que modifique su propio código. El sistema verificará errores antes de guardar.")
-        if os.path.exists("astra_web_backup.py"):
-            if st.button("🔄 Restaurar Backup"):
-                shutil.copy("astra_web_backup.py", "astra_web.py")
-                st.success("Restaurado. Reiniciando...")
-                time.sleep(2)
-                st.rerun()
-        if "auto_historial" not in st.session_state: st.session_state.auto_historial = []
-        for msg in st.session_state.auto_historial:
-            with st.chat_message(msg["role"]): st.markdown(msg["content"])
-        if prompt := st.chat_input("Ej: Agrega un botón para tirar un dado..."):
-            with st.chat_message("user"): st.markdown(prompt)
-            st.session_state.auto_historial.append({"role": "user", "content": prompt})
-            with st.chat_message("assistant"):
-                with st.spinner("Reescribiendo código..."):
-                    with open("astra_web.py", "r", encoding="utf-8") as f: codigo_actual = f.read()
-                    resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres programador. Devuelve el código completo. Usa ```python ... ```."}, {"role": "user", "content": f"Código actual:\n{codigo_actual}\n\nPetición: {prompt}"}], temperature=0.1, max_tokens=8192)
-                    codigo_nuevo = resp.choices[0].message.content.replace("```python", "").replace("```", "").strip()
-                    try:
-                        ast.parse(codigo_nuevo)
-                        st.session_state.codigo_pendiente = codigo_nuevo
-                        st.session_state.auto_historial.append({"role": "assistant", "content": "Código válido generado. Listo para aplicar."})
-                        st.rerun()
-                    except SyntaxError as e:
-                        st.error(f"Error de sintaxis: {e}")
-        if "codigo_pendiente" in st.session_state:
-            if st.button("🚀 APLICAR CAMBIOS Y REINICIAR", type="primary"):
-                shutil.copy("astra_web.py", "astra_web_backup.py")
-                with open("astra_web.py", "w", encoding="utf-8") as f: f.write(st.session_state.codigo_pendiente)
-                st.success("¡Inyectado! Reiniciando...")
-                del st.session_state.codigo_pendiente
-                time.sleep(2)
-                st.rerun()
+    st.write("Pídele a ASTRA que modifique su propio código. El sistema verificará errores antes de guardar.")
+    if os.path.exists("astra_web_backup.py"):
+        if st.button("🔄 Restaurar Backup"):
+            shutil.copy("astra_web_backup.py", "astra_web.py")
+            st.success("Restaurado. Reiniciando...")
+            time.sleep(2)
+            st.rerun()
+    if "auto_historial" not in st.session_state: st.session_state.auto_historial = []
+    for msg in st.session_state.auto_historial:
+        with st.chat_message(msg["role"]): st.markdown(msg["content"])
+    if prompt := st.chat_input("Ej: Agrega un botón para tirar un dado..."):
+        with st.chat_message("user"): st.markdown(prompt)
+        st.session_state.auto_historial.append({"role": "user", "content": prompt})
+        with st.chat_message("assistant"):
+            with st.spinner("Reescribiendo código..."):
+                with open("astra_web.py", "r", encoding="utf-8") as f: codigo_actual = f.read()
+                resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres programador. Devuelve el código completo. Usa ```python ... ```."}, {"role": "user", "content": f"Código actual:\n{codigo_actual}\n\nPetición: {prompt}"}], temperature=0.1, max_tokens=8192)
+                codigo_nuevo = resp.choices[0].message.content.replace("```python", "").replace("```", "").strip()
+                try:
+                    ast.parse(codigo_nuevo)
+                    st.session_state.codigo_pendiente = codigo_nuevo
+                    st.session_state.auto_historial.append({"role": "assistant", "content": "Código válido generado. Listo para aplicar."})
+                    st.rerun()
+                except SyntaxError as e:
+                    st.error(f"Error de sintaxis: {e}")
+    if "codigo_pendiente" in st.session_state:
+        if st.button("🚀 APLICAR CAMBIOS Y REINICIAR", type="primary"):
+            shutil.copy("astra_web.py", "astra_web_backup.py")
+            with open("astra_web.py", "w", encoding="utf-8") as f: f.write(st.session_state.codigo_pendiente)
+            st.success("¡Inyectado! Reiniciando...")
+            del st.session_state.codigo_pendiente
+            time.sleep(2)
+            st.rerun()
