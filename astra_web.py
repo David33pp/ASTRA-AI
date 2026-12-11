@@ -46,7 +46,7 @@ try:
     EMAIL_PASS = "tu_contraseña_de_aplicacion" # NO tu contraseña normal, una de aplicaciones
 except:
     API_KEY = "PEGA_TU_CLAVE_AQUI"
-    EMAIL_USER = "astra.ai.soporte@gmail.com"
+    EMAIL_USER = "tu_correo@gmail.com"
     EMAIL_PASS = "lqvf tzzt zgdl kosd"
 
 client = Groq(api_key=API_KEY)
@@ -274,19 +274,17 @@ with st.sidebar:
     st.write("---")
     st.write("**Herramientas:**")
     
-    # Menú Dinámico según el Plan
+        # Menú Dinámico según el Plan
     opciones_base = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
+    opciones_menu = opciones_base.copy()
     
-    if plan_actual == "Gratis":
-        opciones_menu = opciones_base
-    elif plan_actual == "Básico":
-        opciones_menu = opciones_base + ["Búsqueda Web 🔍"]
-    elif plan_actual == "Pro":
-        opciones_menu = opciones_base + ["Generación Imágenes 🎨"]
-    elif plan_actual == "CEO Ultra":
-        opciones_menu = opciones_base + ["Control de PC 💻", "Auto-Mejora 🛠️"]
-    else:
-        opciones_menu = opciones_base
+    # Auto-Mejora: En la web solo cambia la personalidad del usuario. En local cambia el código.
+    if plan_actual == "CEO Ultra" or ES_CEO_LOCAL:
+        opciones_menu.append("Auto-Mejora 🛠️")
+        
+    # Control de PC: SOLO aparece si está corriendo en Windows local.
+    if ES_CEO_LOCAL:
+        opciones_menu.append("Control de PC 💻")
         
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
