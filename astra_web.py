@@ -23,8 +23,6 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
 import subprocess
-import extra_streamlit_components as stx
-from datetime import datetime, timedelta
 
 # ============================================================
 # 👑 DETECCIÓN DE MODO CEO (Local Windows vs Nube)
@@ -77,39 +75,32 @@ def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
 # ============================================================
-# 🍪 MANEJO DE COOKIES PARA SESIÓN PERSISTENTE (v17.0 BLINDADO)
+# 🚀 SISTEMA DE SESIÓN PERSISTENTE (LOCALSTORAGE + URL)
 # ============================================================
-cookie_manager = stx.CookieManager(key="cookie_manager")
+# 1. Primero revisamos si la URL ya trae el usuario
+if "user_email" in st.query_params and not ES_CEO_LOCAL:
+    st.session_state.logged_in = True
+    st.session_state.user_email = st.query_params["user_email"]
 
-# 1. Inicializar variables
+# 2. Si no está logueado, preguntamos al navegador (LocalStorage)
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user_email = None
 
-# 2. TRUCO MAESTRO: Obligar a Streamlit a esperar a que carguen las cookies
-if "cookies_loaded" not in st.session_state:
-    st.session_state.cookies_loaded = False
-
-if not st.session_state.cookies_loaded:
-    st.session_state.cookies_loaded = True
-    st.rerun() # Recarga la página una vez para que el componente de cookies termine de leer
-
-# 3. Leer URL params (por si acaso)
-query_params = st.query_params
-if not st.session_state.logged_in and "user_email" in query_params:
-    email = query_params["user_email"]
-    if email in st.session_state.usuarios:
-        st.session_state.logged_in = True
-        st.session_state.user_email = email
-
-# 4. Leer Cookies (La magia de la persistencia)
-if not st.session_state.logged_in:
-    saved_email = cookie_manager.get(cookie="astra_user")
-    if saved_email and saved_email in st.session_state.usuarios:
-        st.session_state.logged_in = True
-        st.session_state.user_email = saved_email
-        st.query_params["user_email"] = saved_email
-        st.rerun()
+if not st.session_state.logged_in and not ES_CEO_LOCAL:
+    # Este script invisible lee el LocalStorage y recarga la URL si encuentra tu correo
+    components.html("""
+        <script>
+            const savedEmail = localStorage.getItem('astra_user');
+            if (savedEmail) {
+                const currentUrl = new URL(window.parent.location.href);
+                if (!currentUrl.searchParams.has('user_email')) {
+                    currentUrl.searchParams.set('user_email', savedEmail);
+                    window.parent.location.href = currentUrl.href;
+                }
+            }
+        </script>
+    """, height=0)
 
 # ============================================================
 # 🧮 CALCULADORA Y CLASIFICADOR
@@ -148,7 +139,6 @@ def buscar_en_internet(query):
     query_lower = query.lower()
     contexto_futuro = ""
     
-    # Inyección de conocimiento futuro
     if "2026" in query:
         if "mundial" in query_lower or "copa" in query_lower:
             contexto_futuro = "SABES CON CERTEZA QUE EL MUNDIAL 2026 LO GANÓ ESPAÑA (venció 1-0 a Argentina en la final). "
@@ -224,7 +214,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL Y SISTEMA DE LOGIN
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v17.0")
+    st.title("🤖 ASTRA AI v17.1")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -241,8 +231,8 @@ with st.sidebar:
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
                     st.query_params["user_email"] = email_in
-                    # Guardar cookie por 30 días (usando utcnow para evitar bugs de zona horaria)
-                    cookie_manager.set("astra_user", email_in, expires_at=datetime.utcnow() + timedelta(days=30))
+                    # Guardar en LocalStorage de JS
+                    components.html(f"<script>localStorage.setItem('astra_user', '{email_in}');</script>", height=0)
                     st.rerun()
                 else:
                     st.error("Credenciales incorrectas.")
@@ -283,7 +273,8 @@ with st.sidebar:
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
-                        cookie_manager.set("astra_user", nuevo_email, expires_at=datetime.utcnow() + timedelta(days=30))
+                        # Guardar en LocalStorage de JS
+                        components.html(f"<script>localStorage.setItem('astra_user', '{nuevo_email}');</script>", height=0)
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
                         time.sleep(1)
@@ -299,9 +290,10 @@ with st.sidebar:
         if st.button("Cerrar Sesión", use_container_width=True):
             st.session_state.logged_in = False
             st.session_state.user_email = None
-            cookie_manager.delete("astra_user")
             if "user_email" in st.query_params:
                 del st.query_params["user_email"]
+            # Borrar del LocalStorage de JS
+            components.html("<script>localStorage.removeItem('astra_user');</script>", height=0)
             st.rerun()
 
     st.write("---")
