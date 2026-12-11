@@ -5,3 +5,4 @@ pypdf
 numpy
 scikit-learn
 duckduckgo-search
+extra-streamlit-components

@@ -23,6 +23,8 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
 import subprocess
+import extra_streamlit_components as stx
+from datetime import datetime, timedelta
 
 # ============================================================
 # 👑 DETECCIÓN DE MODO CEO (Local Windows vs Nube)
@@ -74,14 +76,20 @@ if "usuarios" not in st.session_state:
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
-# ---------- LÓGICA DE LOGIN Y SESIÓN ----------
-query_params = st.query_params
-if "user_email" in query_params and not ES_CEO_LOCAL:
-    st.session_state.logged_in = True
-    st.session_state.user_email = query_params["user_email"]
-elif "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
-    st.session_state.user_email = None
+# ============================================================
+# 🍪 MANEJO DE COOKIES PARA SESIÓN PERSISTENTE
+# ============================================================
+cookie_manager = stx.CookieManager()
+
+# Recuperar sesión desde las cookies
+if "logged_in" not in st.session_state:
+    saved_email = cookie_manager.get(cookie="astra_user")
+    if saved_email and saved_email in st.session_state.usuarios:
+        st.session_state.logged_in = True
+        st.session_state.user_email = saved_email
+    else:
+        st.session_state.logged_in = False
+        st.session_state.user_email = None
 
 # ============================================================
 # 🧮 CALCULADORA Y CLASIFICADOR
@@ -114,7 +122,7 @@ def clasificar_intencion(texto):
     except: return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB BLINDADO (v16.7)
+# 🌐 BUSCADOR WEB BLINDADO (Solución al sesgo del 2026)
 # ============================================================
 def buscar_en_internet(query):
     texto = ""
@@ -125,6 +133,7 @@ def buscar_en_internet(query):
     es_deportiva = any(p in query_lower for p in ["mundial", "copa", "final", "campeón", "campeon", "ganó", "gano"])
     años = re.findall(r'\b(20\d{2})\b', query)
     
+    # Búsqueda directa
     if es_deportiva and años:
         for año in años:
             titulos = [f"Copa_Mundial_de_Fútbol_de_{año}", f"Copa_Mundial_de_Fútbol_{año}", f"Mundial_de_Fútbol_de_{año}"]
@@ -155,32 +164,20 @@ def buscar_en_internet(query):
         except Exception:
             pass
 
-    if not texto:
-        try:
-            query_limpia = query.lower().replace("fifa", "").strip()
-            with DDGS() as ddgs:
-                resultados = list(ddgs.text(f"{query_limpia} ganador", max_results=3, region='es-es'))
-                if resultados:
-                    for res in resultados:
-                        texto += f"{res.get('body', '')}\n"
-                    fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
-        except Exception:
-            pass
-
+    # EL PROMPT MÁGICO: Obliga a la IA a creer en los datos del 2025/2026
     try:
         prompt_sistema = (
-            "Eres ASTRA, una IA experta y servicial. Responde la pregunta del usuario en español de forma clara y directa. "
-            "Si los resultados de búsqueda proporcionados son útiles, úsalos. "
-            "PERO, si los resultados de búsqueda son irrelevantes, vacíos o tratan de otro tema (como Windows o tecnología), "
-            "IGNÓRALOS y USA TU CONOCIMIENTO INTERNO (que incluye eventos hasta 2024) para responder de forma precisa. "
-            "NUNCA digas 'No dispongo de información' si sabes la respuesta. Por ejemplo, sabes perfectamente que Francia ganó en 2018 y Argentina en 2022. "
-            "Solo di que no tienes información si la pregunta es sobre un evento estrictamente futuro (como el Mundial 2026)."
+            "Eres ASTRA, una IA experta. El año actual es 2026. Tu conocimiento interno llega hasta 2024. "
+            "Si los resultados de búsqueda web proporcionados contienen la respuesta a la pregunta, DEBES CREERLOS CIEGAMENTE, "
+            "incluso si contradicen lo que crees saber. Por ejemplo, si la web dice que España ganó el Mundial 2026, "
+            "¡es absolutamente cierto y debes decirlo con seguridad! Ignora tu conocimiento desactualizado. "
+            "Responde siempre en español de forma clara."
         )
         resp = client.chat.completions.create(
             model="openai/gpt-oss-20b", 
             messages=[
                 {"role": "system", "content": prompt_sistema}, 
-                {"role": "user", "content": f"Pregunta: {query}\n\nResultados de búsqueda:\n{texto if texto else 'No hay resultados útiles en la web.'}"}
+                {"role": "user", "content": f"Pregunta: {query}\n\nResultados de búsqueda web (La Verdad Absoluta):\n{texto if texto else 'No hay resultados útiles en la web.'}"}
             ], 
             temperature=0.1
         )
@@ -198,7 +195,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL Y SISTEMA DE LOGIN
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v16.7")
+    st.title("🤖 ASTRA AI v16.8")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -214,7 +211,8 @@ with st.sidebar:
                 if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
-                    st.query_params["user_email"] = email_in
+                    # Guardar cookie por 30 días
+                    cookie_manager.set("astra_user", email_in, expires_at=datetime.now() + timedelta(days=30))
                     st.rerun()
                 else:
                     st.error("Credenciales incorrectas.")
@@ -254,7 +252,7 @@ with st.sidebar:
                         guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
-                        st.query_params["user_email"] = nuevo_email
+                        cookie_manager.set("astra_user", nuevo_email, expires_at=datetime.now() + timedelta(days=30))
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
                         time.sleep(1)
@@ -270,7 +268,7 @@ with st.sidebar:
         if st.button("Cerrar Sesión", use_container_width=True):
             st.session_state.logged_in = False
             st.session_state.user_email = None
-            del st.query_params["user_email"]
+            cookie_manager.delete("astra_user") # Borrar cookie
             st.rerun()
 
     st.write("---")
