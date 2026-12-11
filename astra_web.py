@@ -100,7 +100,6 @@ def calcular_matematicas(texto):
 
 def clasificar_intencion(texto):
     texto_lower = texto.lower()
-    # Fuerza búsqueda web si hay años o palabras clave
     if re.findall(r'\b(20[2-9][4-9])\b', texto): return "WEB_SEARCH"
     if any(p in texto_lower for p in ["mundial", "copa", "partido", "torneo", "ganó", "gano"]) and re.search(r'\b20\d{2}\b', texto): return "WEB_SEARCH"
     if any(p in texto_lower for p in ["quién", "cuando", "dónde", "cuál", "cuánto", "presidente", "noticias", "resultado", "precio de", "clima", "hoy"]): return "WEB_SEARCH"
@@ -115,17 +114,14 @@ def clasificar_intencion(texto):
     except: return "NORMAL_CHAT"
 
 # ============================================================
-# 🌐 BUSCADOR WEB BLINDADO (EL QUE ARREGLA EL PROBLEMA)
+# 🌐 BUSCADOR WEB BLINDADO (v16.7)
 # ============================================================
 def buscar_en_internet(query):
     texto = ""
     fuentes = ""
     query_lower = query.lower()
-
-    # Un DNI falso para que Wikipedia no nos bloquee
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AstraAI/1.0"}
 
-    # 1. Búsqueda directa para deportes/años (La magia para los Mundiales)
     es_deportiva = any(p in query_lower for p in ["mundial", "copa", "final", "campeón", "campeon", "ganó", "gano"])
     años = re.findall(r'\b(20\d{2})\b', query)
     
@@ -140,10 +136,10 @@ def buscar_en_internet(query):
                         texto += f"**{titulo.replace('_', ' ')}:** {summary['extract']}\n\n"
                         fuentes += f"\n\n**Fuente:** Wikipedia"
                         break
-                except: continue
+                except Exception:
+                    continue
             if texto: break
 
-    # 2. Si falla, búsqueda normal en Wikipedia
     if not texto:
         try:
             url = f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
@@ -156,9 +152,9 @@ def buscar_en_internet(query):
                         texto = p['extract'][:2000]
                         fuentes = f"\n\n**Fuente:** Wikipedia ({titulo})"
                         break
-        except: pass
+        except Exception:
+            pass
 
-    # 3. Fallback a DuckDuckGo (sin trucos raros que confundan al pato)
     if not texto:
         try:
             query_limpia = query.lower().replace("fifa", "").strip()
@@ -168,9 +164,9 @@ def buscar_en_internet(query):
                     for res in resultados:
                         texto += f"{res.get('body', '')}\n"
                     fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
-        except: pass
+        except Exception:
+            pass
 
-    # 4. El Prompt Definitivo: Si la web falla, usa el cerebro interno
     try:
         prompt_sistema = (
             "Eres ASTRA, una IA experta y servicial. Responde la pregunta del usuario en español de forma clara y directa. "
@@ -190,63 +186,19 @@ def buscar_en_internet(query):
         )
         return resp.choices[0].message.content + (fuentes if texto else "")
     except Exception as e: 
-        return f"⚠️ Error al buscar: {e}"                except: continue
-            if texto: break
-
-    # 2. Si falla, búsqueda normal en Wikipedia
-    if not texto:
-        try:
-            res = requests.get(f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json", timeout=5).json()
-            if res.get('query', {}).get('search'):
-                titulo = res['query']['search'][0]['title']
-                extract = requests.get(f"https://es.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles={urllib.parse.quote(titulo)}&format=json", timeout=5).json()
-                for p in extract['query']['pages'].values():
-                    if 'extract' in p: 
-                        texto = p['extract'][:2000]
-                        fuentes = f"\n\n**Fuente:** Wikipedia ({titulo})"
-                        break
-        except: pass
-
-    # 3. Fallback a DuckDuckGo filtrado
-    if not texto:
-        try:
-            query_ddg = f"site:fifa.com OR site:wikipedia.org {query}"
-            with DDGS() as ddgs:
-                resultados = list(ddgs.text(query_ddg, max_results=3, region='es-es', safesearch='off'))
-                if resultados:
-                    for res in resultados:
-                        texto += f"**{res['title']}**\n{res['body']}\n\n"
-                    fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
-        except: pass
-
-    if not texto:
-        texto = "No se encontraron resultados actualizados."
-        fuentes = ""
-
-    try:
-        prompt_sistema = "Eres ASTRA. Responde en español de forma clara y directa. DEBES basarte **exclusivamente** en los resultados de búsqueda proporcionados. Si los resultados contienen la respuesta, úsala sin dudar. Si no hay resultados, indica que no tienes información actualizada. NO inventes datos de tu conocimiento interno si contradicen los resultados de la búsqueda."
-        resp = client.chat.completions.create(
-            model="openai/gpt-oss-20b", 
-            messages=[
-                {"role": "system", "content": prompt_sistema}, 
-                {"role": "user", "content": f"Pregunta: {query}\n\nResultados:\n{texto}"}
-            ], 
-            temperature=0.1
-        )
-        return resp.choices[0].message.content + fuentes
-    except Exception as e: return f"⚠️ Error al buscar: {e}"
+        return f"⚠️ Error al buscar: {e}"
 
 def generar_imagen(prompt):
     try:
         url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(prompt)}?width=1024&height=1024&nologo=true&model=flux-realism&seed={random.randint(1, 999999)}"
         return url if requests.get(url, timeout=20).status_code == 200 else None
-    except: return None
+    except Exception: return None
 
 # ============================================================
 # BARRA LATERAL Y SISTEMA DE LOGIN
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v16.6")
+    st.title("🤖 ASTRA AI v16.7")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -495,7 +447,7 @@ if opcion == "Chat de IA":
                             try:
                                 trad = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "user", "content": f"Translate to English for image generator: {prompt}"}])
                                 prompt_img_en = trad.choices[0].message.content.strip()
-                            except: pass
+                            except Exception: pass
                             image_url = generar_imagen(prompt_img_en)
                             full_response = f"🎨 ¡Aquí tienes!\n\n![Imagen]({image_url})" if image_url else "⚠️ Servidor ocupado."
 
