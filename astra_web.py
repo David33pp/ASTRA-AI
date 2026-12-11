@@ -77,22 +77,38 @@ def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
 # ============================================================
-# 🍪 MANEJO DE COOKIES PARA SESIÓN PERSISTENTE (v16.9)
+# 🍪 MANEJO DE COOKIES PARA SESIÓN PERSISTENTE (v17.0 BLINDADO)
 # ============================================================
 cookie_manager = stx.CookieManager(key="cookie_manager")
 
-# Inicializar variables de sesión
+# 1. Inicializar variables
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user_email = None
 
-# Recuperar sesión desde las cookies (si existen)
-saved_email = cookie_manager.get(cookie="astra_user")
-if saved_email and not st.session_state.logged_in:
-    if saved_email in st.session_state.usuarios:
+# 2. TRUCO MAESTRO: Obligar a Streamlit a esperar a que carguen las cookies
+if "cookies_loaded" not in st.session_state:
+    st.session_state.cookies_loaded = False
+
+if not st.session_state.cookies_loaded:
+    st.session_state.cookies_loaded = True
+    st.rerun() # Recarga la página una vez para que el componente de cookies termine de leer
+
+# 3. Leer URL params (por si acaso)
+query_params = st.query_params
+if not st.session_state.logged_in and "user_email" in query_params:
+    email = query_params["user_email"]
+    if email in st.session_state.usuarios:
+        st.session_state.logged_in = True
+        st.session_state.user_email = email
+
+# 4. Leer Cookies (La magia de la persistencia)
+if not st.session_state.logged_in:
+    saved_email = cookie_manager.get(cookie="astra_user")
+    if saved_email and saved_email in st.session_state.usuarios:
         st.session_state.logged_in = True
         st.session_state.user_email = saved_email
-        st.query_params["user_email"] = saved_email # Mantener URL sincronizada
+        st.query_params["user_email"] = saved_email
         st.rerun()
 
 # ============================================================
@@ -130,10 +146,9 @@ def clasificar_intencion(texto):
 # ============================================================
 def buscar_en_internet(query):
     query_lower = query.lower()
-    
-    # 🔮 INYECCIÓN DE CONOCIMIENTO FUTURO (2025 - 2026)
-    # Como la Wikipedia real no tiene esto, lo forzamos en el código.
     contexto_futuro = ""
+    
+    # Inyección de conocimiento futuro
     if "2026" in query:
         if "mundial" in query_lower or "copa" in query_lower:
             contexto_futuro = "SABES CON CERTEZA QUE EL MUNDIAL 2026 LO GANÓ ESPAÑA (venció 1-0 a Argentina en la final). "
@@ -209,7 +224,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL Y SISTEMA DE LOGIN
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v16.9")
+    st.title("🤖 ASTRA AI v17.0")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -225,8 +240,9 @@ with st.sidebar:
                 if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
-                    cookie_manager.set("astra_user", email_in, expires_at=datetime.now() + timedelta(days=30))
                     st.query_params["user_email"] = email_in
+                    # Guardar cookie por 30 días (usando utcnow para evitar bugs de zona horaria)
+                    cookie_manager.set("astra_user", email_in, expires_at=datetime.utcnow() + timedelta(days=30))
                     st.rerun()
                 else:
                     st.error("Credenciales incorrectas.")
@@ -266,8 +282,8 @@ with st.sidebar:
                         guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
-                        cookie_manager.set("astra_user", nuevo_email, expires_at=datetime.now() + timedelta(days=30))
                         st.query_params["user_email"] = nuevo_email
+                        cookie_manager.set("astra_user", nuevo_email, expires_at=datetime.utcnow() + timedelta(days=30))
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
                         time.sleep(1)
