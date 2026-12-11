@@ -99,9 +99,11 @@ def calcular_matematicas(texto):
     return None
 
 def clasificar_intencion(texto):
+    texto_lower = texto.lower()
+    # Fuerza búsqueda web si hay años o palabras clave
     if re.findall(r'\b(20[2-9][4-9])\b', texto): return "WEB_SEARCH"
-    if any(p in texto.lower() for p in ["mundial", "copa", "partido", "torneo"]) and re.search(r'\b20\d{2}\b', texto): return "WEB_SEARCH"
-    if any(p in texto.lower() for p in ["quién", "cuando", "dónde", "cuál", "cuánto", "presidente", "noticias", "resultado", "precio de", "clima", "hoy"]): return "WEB_SEARCH"
+    if any(p in texto_lower for p in ["mundial", "copa", "partido", "torneo", "ganó", "gano"]) and re.search(r'\b20\d{2}\b', texto): return "WEB_SEARCH"
+    if any(p in texto_lower for p in ["quién", "cuando", "dónde", "cuál", "cuánto", "presidente", "noticias", "resultado", "precio de", "clima", "hoy"]): return "WEB_SEARCH"
     
     try:
         response = client.chat.completions.create(
@@ -112,21 +114,74 @@ def clasificar_intencion(texto):
         return response.choices[0].message.content.strip().upper()
     except: return "NORMAL_CHAT"
 
+# ============================================================
+# 🌐 BUSCADOR WEB BLINDADO (EL QUE ARREGLA EL PROBLEMA)
+# ============================================================
 def buscar_en_internet(query):
     texto = ""
+    fuentes = ""
+    query_lower = query.lower()
+
+    # 1. Búsqueda directa para deportes/años (La magia para los Mundiales)
+    es_deportiva = any(p in query_lower for p in ["mundial", "copa", "final", "campeón", "campeon", "ganó", "gano"])
+    años = re.findall(r'\b(20\d{2})\b', query)
+    
+    if es_deportiva and años:
+        for año in años:
+            titulos = [f"Copa Mundial de Fútbol de {año}", f"Copa Mundial de Fútbol {año}", f"Mundial de Fútbol de {año}"]
+            for titulo in titulos:
+                try:
+                    url_summary = f"https://es.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(titulo)}"
+                    summary = requests.get(url_summary, timeout=8).json()
+                    if 'extract' in summary:
+                        texto += f"**{titulo}:** {summary['extract']}\n\n"
+                        fuentes += f"\n\n**Fuente:** Wikipedia ({titulo})"
+                        break
+                except: continue
+            if texto: break
+
+    # 2. Si falla, búsqueda normal en Wikipedia
+    if not texto:
+        try:
+            res = requests.get(f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json", timeout=5).json()
+            if res.get('query', {}).get('search'):
+                titulo = res['query']['search'][0]['title']
+                extract = requests.get(f"https://es.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles={urllib.parse.quote(titulo)}&format=json", timeout=5).json()
+                for p in extract['query']['pages'].values():
+                    if 'extract' in p: 
+                        texto = p['extract'][:2000]
+                        fuentes = f"\n\n**Fuente:** Wikipedia ({titulo})"
+                        break
+        except: pass
+
+    # 3. Fallback a DuckDuckGo filtrado
+    if not texto:
+        try:
+            query_ddg = f"site:fifa.com OR site:wikipedia.org {query}"
+            with DDGS() as ddgs:
+                resultados = list(ddgs.text(query_ddg, max_results=3, region='es-es', safesearch='off'))
+                if resultados:
+                    for res in resultados:
+                        texto += f"**{res['title']}**\n{res['body']}\n\n"
+                    fuentes = "\n\n**Fuentes (Web):**\n" + "\n".join([f"- {r['title']}" for r in resultados])
+        except: pass
+
+    if not texto:
+        texto = "No se encontraron resultados actualizados."
+        fuentes = ""
+
     try:
-        res = requests.get(f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json", timeout=5).json()
-        if res.get('query', {}).get('search'):
-            titulo = res['query']['search'][0]['title']
-            extract = requests.get(f"https://es.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles={urllib.parse.quote(titulo)}&format=json", timeout=5).json()
-            for p in extract['query']['pages'].values():
-                if 'extract' in p: texto = p['extract'][:2000]
-    except: pass
-    if not texto: texto = "No se encontraron resultados actualizados."
-    try:
-        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Responde basándote en: " + texto}, {"role": "user", "content": query}], temperature=0.1)
-        return resp.choices[0].message.content
-    except: return "Error de búsqueda."
+        prompt_sistema = "Eres ASTRA. Responde en español de forma clara y directa. DEBES basarte **exclusivamente** en los resultados de búsqueda proporcionados. Si los resultados contienen la respuesta, úsala sin dudar. Si no hay resultados, indica que no tienes información actualizada. NO inventes datos de tu conocimiento interno si contradicen los resultados de la búsqueda."
+        resp = client.chat.completions.create(
+            model="openai/gpt-oss-20b", 
+            messages=[
+                {"role": "system", "content": prompt_sistema}, 
+                {"role": "user", "content": f"Pregunta: {query}\n\nResultados:\n{texto}"}
+            ], 
+            temperature=0.1
+        )
+        return resp.choices[0].message.content + fuentes
+    except Exception as e: return f"⚠️ Error al buscar: {e}"
 
 def generar_imagen(prompt):
     try:
@@ -138,9 +193,8 @@ def generar_imagen(prompt):
 # BARRA LATERAL Y SISTEMA DE LOGIN
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v16.5")
+    st.title("🤖 ASTRA AI v16.6")
     
-    # --- LÓGICA DE ACCESO ---
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
         plan_actual = "CEO"
@@ -260,7 +314,6 @@ with st.sidebar:
     st.write("---")
     st.write("**Herramientas:**")
     
-    # Menú Dinámico (Web: 3 planes. Local: Todo)
     opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
     
     if ES_CEO_LOCAL:
@@ -293,7 +346,6 @@ st.markdown(f"""
 # ÁREA PRINCIPAL
 # ============================================================
 
-# Validar límite de mensajes para el plan Gratis
 if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
     if "msg_count" not in st.session_state: st.session_state.msg_count = 0
     if st.session_state.msg_count >= 10:
@@ -415,9 +467,6 @@ if opcion == "Chat de IA":
         guardar_json(ARCHIVO_DB, st.session_state.db)
         st.rerun()
 
-# ============================================================
-# PLANES Y PRECIOS (SOLO 3 PLANES)
-# ============================================================
 elif opcion == "Planes y Precios 💳":
     if ES_CEO_LOCAL:
         st.balloons()
@@ -458,9 +507,6 @@ elif opcion == "Planes y Precios 💳":
                 time.sleep(1)
                 st.rerun()
 
-# ============================================================
-# HERRAMIENTAS LOCALES (JUEGOS, ML)
-# ============================================================
 elif opcion == "Juegos 🎮":
     st.header("Tres en Raya Invencible")
     H, IA, VAC = "X", "O", " "
@@ -608,9 +654,6 @@ elif opcion == "Red Neuronal 🧠":
             st.text("".join("".join([" .:+#"[min(int(v*4.99), 4)] for v in row]) + "\n" for row in img))
             st.success(f"Predije: {pred}")
 
-# ============================================================
-# HERRAMIENTAS EXCLUSIVAS DEL CEO (LOCAL)
-# ============================================================
 elif opcion == "Control de PC 💻":
     if os.name != 'nt' or pyautogui is None:
         st.error("Acceso denegado o librería faltante.")
