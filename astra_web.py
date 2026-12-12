@@ -118,6 +118,7 @@ if not st.session_state.logged_in and not ES_CEO_LOCAL:
             }
         </script>
     """, height=0, width=0)
+
 # ============================================================
 # DISEÑO DINÁMICO Y RESPONSIVO (CSS BLINDADO)
 # ============================================================
@@ -191,13 +192,13 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
         with tab1:
             email_in = st.text_input("Correo Gmail", key="login_email")
             pass_in = st.text_input("Contraseña", type="password", key="login_pass")
-                        if st.button("Entrar a ASTRA", use_container_width=True, type="primary"):
+            
+            if st.button("Entrar a ASTRA", use_container_width=True, type="primary"):
                 if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
                     st.query_params["user_email"] = email_in
                     
-                    # Forzar el guardado en localStorage
                     components.html(f"""
                         <script>
                             try {{
@@ -243,7 +244,8 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
             if "temp_reg" in st.session_state:
                 st.write("---")
                 codigo_ingresado = st.text_input("Ingresa el código de 4 dígitos", key="reg_code")
-                                if st.button("Verificar y Crear Cuenta", type="primary", use_container_width=True):
+                
+                if st.button("Verificar y Crear Cuenta", type="primary", use_container_width=True):
                     if codigo_ingresado == st.session_state.temp_reg["codigo"]:
                         nuevo_email = st.session_state.temp_reg["email"]
                         st.session_state.usuarios[nuevo_email] = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
@@ -252,7 +254,6 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
                         
-                        # Forzar el guardado en localStorage
                         components.html(f"""
                             <script>
                                 try {{
@@ -363,13 +364,13 @@ with st.sidebar:
     else:
         plan_actual = st.session_state.usuarios[st.session_state.user_email].get("plan", "Gratis")
         st.info(f"👤 **{st.session_state.user_email}**\nPlan: **{plan_actual}**")
-                if st.button("Cerrar Sesión", use_container_width=True):
+        
+        if st.button("Cerrar Sesión", use_container_width=True):
             st.session_state.logged_in = False
             st.session_state.user_email = None
             if "user_email" in st.query_params:
                 del st.query_params["user_email"]
             
-            # Borrar del localStorage
             components.html("""
                 <script>
                     try {
@@ -549,7 +550,6 @@ if opcion == "Chat de IA":
         guardar_json(ARCHIVO_DB, st.session_state.db)
         st.rerun()
 
-# ... (El resto de herramientas: Planes, Juegos, Control de PC, Auto-Mejora se mantienen igual que en la v17.3)
 elif opcion == "Planes y Precios 💳":
     if ES_CEO_LOCAL:
         st.balloons()
