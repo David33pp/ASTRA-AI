@@ -103,14 +103,12 @@ if not st.session_state.logged_in and not ES_CEO_LOCAL:
     components.html("""
         <script>
             try {
-                let storage = window.parent.localStorage || window.top.localStorage;
-                const savedEmail = storage.getItem('astra_user');
+                const savedEmail = window.localStorage.getItem('astra_user');
                 if (savedEmail) {
-                    const urlStr = window.parent.location.href || window.top.location.href;
-                    const currentUrl = new URL(urlStr);
+                    const currentUrl = new URL(window.top.location.href);
                     if (!currentUrl.searchParams.has('user_email')) {
                         currentUrl.searchParams.set('user_email', savedEmail);
-                        window.parent.location.replace(currentUrl.href);
+                        window.open(currentUrl.href, "_top");
                     }
                 }
             } catch (e) {
@@ -140,7 +138,7 @@ st.markdown(f"""
     [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
 
-    /* --- ARREGLO DE LOS INPUTS PARA EL LOGIN (Que no se vean blancos) --- */
+    /* --- ARREGLO DE LOS INPUTS PARA EL LOGIN --- */
     div[data-baseweb="input"] > div {{
         background-color: {sidebar_bg} !important;
         border: 1px solid {border_color} !important;
@@ -201,10 +199,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                     
                     components.html(f"""
                         <script>
-                            try {{
-                                let storage = window.parent.localStorage || window.top.localStorage;
-                                storage.setItem('astra_user', '{email_in}');
-                            }} catch(e) {{}}
+                            window.localStorage.setItem('astra_user', '{email_in}');
                         </script>
                     """, height=0, width=0)
                     
@@ -256,10 +251,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         
                         components.html(f"""
                             <script>
-                                try {{
-                                    let storage = window.parent.localStorage || window.top.localStorage;
-                                    storage.setItem('astra_user', '{nuevo_email}');
-                                }} catch(e) {{}}
+                                window.localStorage.setItem('astra_user', '{nuevo_email}');
                             </script>
                         """, height=0, width=0)
                         
@@ -356,7 +348,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL (SOLO PARA USUARIOS LOGUEADOS O CEO)
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v17.5")
+    st.title("🤖 ASTRA AI v17.6")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -373,10 +365,7 @@ with st.sidebar:
             
             components.html("""
                 <script>
-                    try {
-                        let storage = window.parent.localStorage || window.top.localStorage;
-                        storage.removeItem('astra_user');
-                    } catch(e) {}
+                    window.localStorage.removeItem('astra_user');
                 </script>
             """, height=0, width=0)
             
