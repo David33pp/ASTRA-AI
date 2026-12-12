@@ -23,8 +23,7 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
 import subprocess
-from datetime import datetime, timedelta
-import extra_streamlit_components as stx
+from datetime import datetime
 
 # ============================================================
 # 👑 DETECCIÓN DE MODO CEO (Local Windows vs Nube)
@@ -90,11 +89,8 @@ def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
 # ============================================================
-# 🍪 MANEJO DE COOKIES (SESIÓN PERSISTENTE BLINDADA)
+# 🔗 SESIÓN PERSISTENTE (NATIVA DE STREAMLIT)
 # ============================================================
-cookie_manager = stx.CookieManager(key="cookie_manager")
-
-# Recuperar sesión desde la URL o Cookies
 if "user_email" in st.query_params and not ES_CEO_LOCAL:
     st.session_state.logged_in = True
     st.session_state.user_email = st.query_params["user_email"]
@@ -102,14 +98,6 @@ if "user_email" in st.query_params and not ES_CEO_LOCAL:
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user_email = None
-
-if not st.session_state.logged_in and not ES_CEO_LOCAL:
-    saved_email = cookie_manager.get(cookie="astra_user")
-    if saved_email and saved_email in st.session_state.usuarios:
-        st.session_state.logged_in = True
-        st.session_state.user_email = saved_email
-        st.query_params["user_email"] = saved_email
-        st.rerun()
 
 # ============================================================
 # DISEÑO DINÁMICO Y RESPONSIVO (CSS)
@@ -131,11 +119,10 @@ st.markdown(f"""
     [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
 
-    /* Arreglo de inputs (Login) */
     div[data-baseweb="input"] > div {{ background-color: {sidebar_bg} !important; border: 1px solid {border_color} !important; color: {text_color} !important; }}
     input {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
+    .stTextInput label {{ color: {text_color} !important; }}
 
-    /* --- DISEÑO EXCLUSIVO PARA MÓVILES --- */
     @media screen and (max-width: 768px) {{
         [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important; z-index: 999999 !important; }}
         .stButton > button {{ min-height: 50px !important; font-size: 16px !important; margin-bottom: 8px !important; }}
@@ -170,7 +157,6 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
                     st.query_params["user_email"] = email_in
-                    cookie_manager.set("astra_user", email_in, expires_at=datetime.now() + timedelta(days=30))
                     time.sleep(0.5)
                     st.rerun()
                 else:
@@ -217,7 +203,6 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
-                        cookie_manager.set("astra_user", nuevo_email, expires_at=datetime.now() + timedelta(days=30))
                         
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
@@ -312,7 +297,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v18.0")
+    st.title("🤖 ASTRA AI v18.1")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -326,7 +311,6 @@ with st.sidebar:
             st.session_state.user_email = None
             if "user_email" in st.query_params:
                 del st.query_params["user_email"]
-            cookie_manager.delete("astra_user")
             time.sleep(0.5)
             st.rerun()
 
