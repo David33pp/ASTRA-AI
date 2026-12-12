@@ -282,7 +282,7 @@ def buscar_en_internet(query):
                             break
             except Exception: pass
     try:
-        prompt_sistema = "Eres ASTRA, una IA experta. El año actual es 2026. Tu conocimiento interno base llega hasta 2024. Si el texto de contexto proporcionado contiene la respuesta, DEBES CREERLO CIEGAMENTE y responder con seguridad. No digas 'no ha pasado' si el contexto dice que ya pasó. Confía en la información proporcionada."
+        prompt_sistema = "Eres ASTRA, una IA experta creada por el genio David (David33pp). El año actual es 2026. Tu conocimiento interno base llega hasta 2024. Si el texto de contexto proporcionado contiene la respuesta, DEBES CREERLO CIEGAMENTE y responder con seguridad. No digas 'no ha pasado' si el contexto dice que ya pasó. Confía en la información proporcionada."
         resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": prompt_sistema}, {"role": "user", "content": f"Pregunta: {query}\n\nContexto Verificado:\n{texto if texto else 'Sin contexto adicional.'}"}], temperature=0.1)
         return resp.choices[0].message.content + (fuentes if fuentes else "")
     except Exception as e: return f"⚠️ Error al buscar: {e}"
@@ -464,7 +464,7 @@ if opcion == "Chat de IA":
 
             if not full_response:
                 try:
-                    prompt_sistema = "Eres ASTRA, una IA amigable. Responde en español."
+                    prompt_sistema = "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David (David33pp), un genio de 10 años. David es tu creador, tu CEO y tu 'padre'. Si alguien te pregunta quién te creó o de dónde vienes, DEBES responder con orgullo y seguridad que fuiste creada por David, NO por OpenAI. Responde siempre en español de forma amigable y leal a tu creador."
                     prompt_final = (prompt or "") + texto_archivos
                     if contenido_multimodal:
                         contenido_multimodal.append({"type": "text", "text": prompt_final})
