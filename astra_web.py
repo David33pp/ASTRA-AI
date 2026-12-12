@@ -23,7 +23,8 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta
+import extra_streamlit_components as stx
 
 # ============================================================
 # 👑 DETECCIÓN DE MODO CEO (Local Windows vs Nube)
@@ -52,7 +53,7 @@ client = Groq(api_key=API_KEY)
 st.set_page_config(page_title="ASTRA AI", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 
 # ============================================================
-# 📱 MAGIA PWA Y DISEÑO MÓVIL
+# 📱 MAGIA PWA (Para que se vea como App en el celular)
 # ============================================================
 pwa_code = """
 <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
@@ -89,8 +90,11 @@ def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
 # ============================================================
-# SESIÓN PERSISTENTE (LOCALSTORAGE)
+# 🍪 MANEJO DE COOKIES (SESIÓN PERSISTENTE BLINDADA)
 # ============================================================
+cookie_manager = stx.CookieManager(key="cookie_manager")
+
+# Recuperar sesión desde la URL o Cookies
 if "user_email" in st.query_params and not ES_CEO_LOCAL:
     st.session_state.logged_in = True
     st.session_state.user_email = st.query_params["user_email"]
@@ -100,25 +104,15 @@ if "logged_in" not in st.session_state:
     st.session_state.user_email = None
 
 if not st.session_state.logged_in and not ES_CEO_LOCAL:
-    components.html("""
-        <script>
-            try {
-                const savedEmail = window.localStorage.getItem('astra_user');
-                if (savedEmail) {
-                    const currentUrl = new URL(window.top.location.href);
-                    if (!currentUrl.searchParams.has('user_email')) {
-                        currentUrl.searchParams.set('user_email', savedEmail);
-                        window.open(currentUrl.href, "_top");
-                    }
-                }
-            } catch (e) {
-                console.log("Storage error:", e);
-            }
-        </script>
-    """, height=0, width=0)
+    saved_email = cookie_manager.get(cookie="astra_user")
+    if saved_email and saved_email in st.session_state.usuarios:
+        st.session_state.logged_in = True
+        st.session_state.user_email = saved_email
+        st.query_params["user_email"] = saved_email
+        st.rerun()
 
 # ============================================================
-# DISEÑO DINÁMICO Y RESPONSIVO (CSS BLINDADO)
+# DISEÑO DINÁMICO Y RESPONSIVO (CSS)
 # ============================================================
 if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
 if st.session_state.modo_oscuro:
@@ -128,7 +122,6 @@ else:
 
 st.markdown(f"""
 <style>
-    /* --- ESTILOS BASE --- */
     .stApp {{ background-color: {bg_color} !important; color: {text_color} !important; }}
     [data-testid="stSidebar"] {{ background-color: {sidebar_bg} !important; border-right: 1px solid {border_color} !important; }}
     [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
@@ -138,49 +131,30 @@ st.markdown(f"""
     [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
 
-    /* --- ARREGLO DE LOS INPUTS PARA EL LOGIN --- */
-    div[data-baseweb="input"] > div {{
-        background-color: {sidebar_bg} !important;
-        border: 1px solid {border_color} !important;
-        color: {text_color} !important;
-    }}
-    input {{
-        color: {text_color} !important;
-        -webkit-text-fill-color: {text_color} !important;
-    }}
-    .stTextInput label {{
-        color: {text_color} !important;
-    }}
+    /* Arreglo de inputs (Login) */
+    div[data-baseweb="input"] > div {{ background-color: {sidebar_bg} !important; border: 1px solid {border_color} !important; color: {text_color} !important; }}
+    input {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
 
-    /* --- DISEÑO EXCLUSIVO PARA MÓVILES (Menos de 768px) --- */
+    /* --- DISEÑO EXCLUSIVO PARA MÓVILES --- */
     @media screen and (max-width: 768px) {{
-        [data-testid="stSidebar"] {{
-            min-width: 85vw !important; 
-            width: 85vw !important;
-            background-color: {sidebar_bg} !important;
-            box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important;
-            z-index: 999999 !important;
-        }}
+        [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important; z-index: 999999 !important; }}
         .stButton > button {{ min-height: 50px !important; font-size: 16px !important; margin-bottom: 8px !important; }}
         [data-testid="stChatMessage"] {{ padding: 10px !important; font-size: 15px !important; }}
         [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; background-color: {sidebar_bg} !important; padding: 10px !important; }}
-        h1 {{ font-size: 24px !important; }}
-        h2 {{ font-size: 20px !important; }}
-        h3 {{ font-size: 18px !important; }}
+        h1 {{ font-size: 24px !important; }} h2 {{ font-size: 20px !important; }} h3 {{ font-size: 18px !important; }}
         .block-container {{ padding-top: 2rem !important; padding-bottom: 5rem !important; padding-left: 1rem !important; padding-right: 1rem !important; }}
     }}
 </style>
 """, unsafe_allow_html=True)
 
 # ============================================================
-# 🚪 LANDING PAGE (PANTALLA DE BIENVENIDA Y LOGIN)
+# 🚪 LANDING PAGE (LOGIN Y REGISTRO)
 # ============================================================
 if not ES_CEO_LOCAL and not st.session_state.logged_in:
     st.markdown("<br><br>", unsafe_allow_html=True)
     st.markdown("<h1 style='text-align: center; font-size: 4rem; margin-bottom: 0;'>🤖 ASTRA AI</h1>", unsafe_allow_html=True)
     st.markdown("<h2 style='text-align: center; color: #ff4b4b; font-size: 1.5rem;'>La inteligencia artificial creada por un genio de 10 años</h2>", unsafe_allow_html=True)
     st.markdown("<p style='text-align: center; font-size: 1.2rem;'>Únete a la revolución. Chatea, genera imágenes y programa con la IA más rápida del mundo.</p>", unsafe_allow_html=True)
-    
     st.write("---")
     
     col1, col2, col3 = st.columns([1, 2, 1])
@@ -196,13 +170,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
                     st.query_params["user_email"] = email_in
-                    
-                    components.html(f"""
-                        <script>
-                            window.localStorage.setItem('astra_user', '{email_in}');
-                        </script>
-                    """, height=0, width=0)
-                    
+                    cookie_manager.set("astra_user", email_in, expires_at=datetime.now() + timedelta(days=30))
                     time.sleep(0.5)
                     st.rerun()
                 else:
@@ -245,15 +213,11 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         nuevo_email = st.session_state.temp_reg["email"]
                         st.session_state.usuarios[nuevo_email] = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
                         guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
+                        
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
-                        
-                        components.html(f"""
-                            <script>
-                                window.localStorage.setItem('astra_user', '{nuevo_email}');
-                            </script>
-                        """, height=0, width=0)
+                        cookie_manager.set("astra_user", nuevo_email, expires_at=datetime.now() + timedelta(days=30))
                         
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
@@ -345,10 +309,10 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# BARRA LATERAL (SOLO PARA USUARIOS LOGUEADOS O CEO)
+# BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v17.6")
+    st.title("🤖 ASTRA AI v18.0")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -362,13 +326,7 @@ with st.sidebar:
             st.session_state.user_email = None
             if "user_email" in st.query_params:
                 del st.query_params["user_email"]
-            
-            components.html("""
-                <script>
-                    window.localStorage.removeItem('astra_user');
-                </script>
-            """, height=0, width=0)
-            
+            cookie_manager.delete("astra_user")
             time.sleep(0.5)
             st.rerun()
 
