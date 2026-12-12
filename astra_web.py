@@ -102,17 +102,22 @@ if "logged_in" not in st.session_state:
 if not st.session_state.logged_in and not ES_CEO_LOCAL:
     components.html("""
         <script>
-            const savedEmail = localStorage.getItem('astra_user');
-            if (savedEmail) {
-                const currentUrl = new URL(window.parent.location.href);
-                if (!currentUrl.searchParams.has('user_email')) {
-                    currentUrl.searchParams.set('user_email', savedEmail);
-                    window.parent.location.href = currentUrl.href;
+            try {
+                let storage = window.parent.localStorage || window.top.localStorage;
+                const savedEmail = storage.getItem('astra_user');
+                if (savedEmail) {
+                    const urlStr = window.parent.location.href || window.top.location.href;
+                    const currentUrl = new URL(urlStr);
+                    if (!currentUrl.searchParams.has('user_email')) {
+                        currentUrl.searchParams.set('user_email', savedEmail);
+                        window.parent.location.replace(currentUrl.href);
+                    }
                 }
+            } catch (e) {
+                console.log("Storage error:", e);
             }
         </script>
-    """, height=0)
-
+    """, height=0, width=0)
 # ============================================================
 # DISEÑO DINÁMICO Y RESPONSIVO (CSS BLINDADO)
 # ============================================================
@@ -186,12 +191,23 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
         with tab1:
             email_in = st.text_input("Correo Gmail", key="login_email")
             pass_in = st.text_input("Contraseña", type="password", key="login_pass")
-            if st.button("Entrar a ASTRA", use_container_width=True, type="primary"):
+                        if st.button("Entrar a ASTRA", use_container_width=True, type="primary"):
                 if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
                     st.query_params["user_email"] = email_in
-                    components.html(f"<script>localStorage.setItem('astra_user', '{email_in}');</script>", height=0)
+                    
+                    # Forzar el guardado en localStorage
+                    components.html(f"""
+                        <script>
+                            try {{
+                                let storage = window.parent.localStorage || window.top.localStorage;
+                                storage.setItem('astra_user', '{email_in}');
+                            }} catch(e) {{}}
+                        </script>
+                    """, height=0, width=0)
+                    
+                    time.sleep(0.5)
                     st.rerun()
                 else:
                     st.error("Credenciales incorrectas. Verifica tu correo y contraseña.")
@@ -227,7 +243,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
             if "temp_reg" in st.session_state:
                 st.write("---")
                 codigo_ingresado = st.text_input("Ingresa el código de 4 dígitos", key="reg_code")
-                if st.button("Verificar y Crear Cuenta", type="primary", use_container_width=True):
+                                if st.button("Verificar y Crear Cuenta", type="primary", use_container_width=True):
                     if codigo_ingresado == st.session_state.temp_reg["codigo"]:
                         nuevo_email = st.session_state.temp_reg["email"]
                         st.session_state.usuarios[nuevo_email] = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
@@ -235,14 +251,23 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
-                        components.html(f"<script>localStorage.setItem('astra_user', '{nuevo_email}');</script>", height=0)
+                        
+                        # Forzar el guardado en localStorage
+                        components.html(f"""
+                            <script>
+                                try {{
+                                    let storage = window.parent.localStorage || window.top.localStorage;
+                                    storage.setItem('astra_user', '{nuevo_email}');
+                                }} catch(e) {{}}
+                            </script>
+                        """, height=0, width=0)
+                        
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
-                        time.sleep(1)
+                        time.sleep(0.5)
                         st.rerun()
                     else:
-                        st.error("Código incorrecto.")
-    
+                        st.error("Código incorrecto.")    
     st.stop() 
 
 # ============================================================
@@ -338,12 +363,23 @@ with st.sidebar:
     else:
         plan_actual = st.session_state.usuarios[st.session_state.user_email].get("plan", "Gratis")
         st.info(f"👤 **{st.session_state.user_email}**\nPlan: **{plan_actual}**")
-        if st.button("Cerrar Sesión", use_container_width=True):
+                if st.button("Cerrar Sesión", use_container_width=True):
             st.session_state.logged_in = False
             st.session_state.user_email = None
             if "user_email" in st.query_params:
                 del st.query_params["user_email"]
-            components.html("<script>localStorage.removeItem('astra_user');</script>", height=0)
+            
+            # Borrar del localStorage
+            components.html("""
+                <script>
+                    try {
+                        let storage = window.parent.localStorage || window.top.localStorage;
+                        storage.removeItem('astra_user');
+                    } catch(e) {}
+                </script>
+            """, height=0, width=0)
+            
+            time.sleep(0.5)
             st.rerun()
 
     st.write("---")
