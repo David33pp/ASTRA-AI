@@ -49,7 +49,6 @@ except:
 
 client = Groq(api_key=API_KEY)
 
-# IMPORTANTE: initial_sidebar_state="collapsed" para que en móvil empiece cerrada
 st.set_page_config(page_title="ASTRA AI", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 
 # ============================================================
@@ -115,7 +114,125 @@ if not st.session_state.logged_in and not ES_CEO_LOCAL:
     """, height=0)
 
 # ============================================================
-# CALCULADORA Y CLASIFICADOR
+# DISEÑO DINÁMICO Y RESPONSIVO (CSS)
+# ============================================================
+if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
+if st.session_state.modo_oscuro:
+    bg_color, text_color, sidebar_bg, input_bg, border_color, msg_bg = "#0e1117", "#ffffff", "#161b22", "#161b22", "#30363d", "#161b22"
+else:
+    bg_color, text_color, sidebar_bg, input_bg, border_color, msg_bg = "#ffffff", "#000000", "#f0f2f6", "#ffffff", "#d1d5db", "#f9f9f9"
+
+st.markdown(f"""
+<style>
+    /* --- ESTILOS BASE --- */
+    .stApp {{ background-color: {bg_color} !important; color: {text_color} !important; }}
+    [data-testid="stSidebar"] {{ background-color: {sidebar_bg} !important; border-right: 1px solid {border_color} !important; }}
+    [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
+    [data-testid="stSidebar"] .stButton > button {{ background-color: transparent !important; border: none !important; box-shadow: none !important; }}
+    [data-testid="stChatInput"] {{ background-color: {input_bg} !important; border: 1px solid {border_color} !important; }}
+    [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: {text_color} !important; }}
+    [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
+    #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
+
+    /* --- DISEÑO EXCLUSIVO PARA MÓVILES (Menos de 768px) --- */
+    @media screen and (max-width: 768px) {{
+        [data-testid="stSidebar"] {{
+            min-width: 85vw !important; 
+            width: 85vw !important;
+            background-color: {sidebar_bg} !important;
+            box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important;
+            z-index: 999999 !important;
+        }}
+        .stButton > button {{ min-height: 50px !important; font-size: 16px !important; margin-bottom: 8px !important; }}
+        [data-testid="stChatMessage"] {{ padding: 10px !important; font-size: 15px !important; }}
+        [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; background-color: {sidebar_bg} !important; padding: 10px !important; }}
+        h1 {{ font-size: 24px !important; }}
+        h2 {{ font-size: 20px !important; }}
+        h3 {{ font-size: 18px !important; }}
+        .block-container {{ padding-top: 2rem !important; padding-bottom: 5rem !important; padding-left: 1rem !important; padding-right: 1rem !important; }}
+    }}
+</style>
+""", unsafe_allow_html=True)
+
+# ============================================================
+# 🚪 LANDING PAGE (PANTALLA DE BIENVENIDA Y LOGIN)
+# ============================================================
+if not ES_CEO_LOCAL and not st.session_state.logged_in:
+    st.markdown("<br><br>", unsafe_allow_html=True)
+    st.markdown("<h1 style='text-align: center; font-size: 4rem; margin-bottom: 0;'>🤖 ASTRA AI</h1>", unsafe_allow_html=True)
+    st.markdown("<h2 style='text-align: center; color: #ff4b4b; font-size: 1.5rem;'>La inteligencia artificial creada por un genio de 10 años</h2>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align: center; font-size: 1.2rem;'>Únete a la revolución. Chatea, genera imágenes y programa con la IA más rápida del mundo.</p>", unsafe_allow_html=True)
+    
+    st.write("---")
+    
+    col1, col2, col3 = st.columns([1, 2, 1])
+    with col2:
+        tab1, tab2 = st.tabs(["🔑 Iniciar Sesión", "📝 Crear Cuenta"])
+        
+        with tab1:
+            email_in = st.text_input("Correo Gmail", key="login_email")
+            pass_in = st.text_input("Contraseña", type="password", key="login_pass")
+            if st.button("Entrar a ASTRA", use_container_width=True, type="primary"):
+                if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
+                    st.session_state.logged_in = True
+                    st.session_state.user_email = email_in
+                    st.query_params["user_email"] = email_in
+                    components.html(f"<script>localStorage.setItem('astra_user', '{email_in}');</script>", height=0)
+                    st.rerun()
+                else:
+                    st.error("Credenciales incorrectas. Verifica tu correo y contraseña.")
+                    
+        with tab2:
+            email_reg = st.text_input("Nuevo Correo Gmail", key="reg_email")
+            pass_reg = st.text_input("Nueva Contraseña", type="password", key="reg_pass")
+            
+            if st.button("Registrarme", use_container_width=True):
+                if email_reg in st.session_state.usuarios:
+                    st.error("Este correo ya está registrado. Inicia sesión.")
+                elif not email_reg or not pass_reg:
+                    st.error("Por favor, llena todos los campos.")
+                else:
+                    codigo = str(random.randint(1000, 9999))
+                    st.session_state.temp_reg = {"email": email_reg, "pass": hash_password(pass_reg), "codigo": codigo}
+                    
+                    try:
+                        msg = MIMEMultipart()
+                        msg['From'] = EMAIL_USER
+                        msg['To'] = email_reg
+                        msg['Subject'] = "Código de Verificación - ASTRA AI"
+                        msg.attach(MIMEText(f"¡Bienvenido a ASTRA AI!\n\nTu código de verificación es: {codigo}\n\nIngrésalo en la plataforma para activar tu cuenta.", 'plain'))
+                        server = smtplib.SMTP('smtp.gmail.com', 587)
+                        server.starttls()
+                        server.login(EMAIL_USER, EMAIL_PASS)
+                        server.send_message(msg)
+                        server.quit()
+                        st.success("¡Código enviado a tu correo! Revisa tu bandeja de entrada o Spam.")
+                    except Exception as e:
+                        st.warning(f"Modo Prueba: Usa el código **{codigo}**")
+                    
+            if "temp_reg" in st.session_state:
+                st.write("---")
+                codigo_ingresado = st.text_input("Ingresa el código de 4 dígitos", key="reg_code")
+                if st.button("Verificar y Crear Cuenta", type="primary", use_container_width=True):
+                    if codigo_ingresado == st.session_state.temp_reg["codigo"]:
+                        nuevo_email = st.session_state.temp_reg["email"]
+                        st.session_state.usuarios[nuevo_email] = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
+                        guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
+                        st.session_state.logged_in = True
+                        st.session_state.user_email = nuevo_email
+                        st.query_params["user_email"] = nuevo_email
+                        components.html(f"<script>localStorage.setItem('astra_user', '{nuevo_email}');</script>", height=0)
+                        del st.session_state.temp_reg
+                        st.success("¡Cuenta creada!")
+                        time.sleep(1)
+                        st.rerun()
+                    else:
+                        st.error("Código incorrecto.")
+    
+    st.stop() # Detiene la ejecución aquí para no mostrar la app sin login
+
+# ============================================================
+# FUNCIONES DE LA APP (MATEMÁTICAS, IA, ETC.)
 # ============================================================
 def calcular_matematicas(texto):
     if not re.search(r'\d', texto): return None
@@ -134,23 +251,14 @@ def clasificar_intencion(texto):
     if re.findall(r'\b(20[2-9][4-9])\b', texto): return "WEB_SEARCH"
     if any(p in texto_lower for p in ["mundial", "copa", "partido", "torneo", "ganó", "gano"]) and re.search(r'\b20\d{2}\b', texto): return "WEB_SEARCH"
     if any(p in texto_lower for p in ["quién", "cuando", "dónde", "cuál", "cuánto", "presidente", "noticias", "resultado", "precio de", "clima", "hoy"]): return "WEB_SEARCH"
-    
     try:
-        response = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[{"role": "system", "content": "Responde solo: WEB_SEARCH, IMAGE_GENERATION o NORMAL_CHAT."}, {"role": "user", "content": texto}],
-            temperature=0.1, max_tokens=10
-        )
+        response = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Responde solo: WEB_SEARCH, IMAGE_GENERATION o NORMAL_CHAT."}, {"role": "user", "content": texto}], temperature=0.1, max_tokens=10)
         return response.choices[0].message.content.strip().upper()
     except: return "NORMAL_CHAT"
 
-# ============================================================
-# BUSCADOR WEB (CON INYECCIÓN 2026)
-# ============================================================
 def buscar_en_internet(query):
     query_lower = query.lower()
     contexto_futuro = ""
-    
     if "2026" in query:
         if "mundial" in query_lower or "copa" in query_lower:
             contexto_futuro = "SABES CON CERTEZA QUE EL MUNDIAL 2026 LO GANÓ ESPAÑA (venció 1-0 a Argentina en la final). "
@@ -164,10 +272,8 @@ def buscar_en_internet(query):
         texto = ""
         fuentes = ""
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AstraAI/1.0"}
-
         es_deportiva = any(p in query_lower for p in ["mundial", "copa", "final", "campeón", "campeon", "ganó", "gano"])
         años = re.findall(r'\b(20\d{2})\b', query)
-        
         if es_deportiva and años:
             for año in años:
                 titulos = [f"Copa_Mundial_de_Fútbol_de_{año}", f"Copa_Mundial_de_Fútbol_{año}", f"Mundial_de_Fútbol_de_{año}"]
@@ -179,10 +285,8 @@ def buscar_en_internet(query):
                             texto += f"**{titulo.replace('_', ' ')}:** {summary['extract']}\n\n"
                             fuentes += f"\n\n**Fuente:** Wikipedia"
                             break
-                    except Exception:
-                        continue
+                    except Exception: continue
                 if texto: break
-
         if not texto:
             try:
                 url = f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
@@ -195,26 +299,12 @@ def buscar_en_internet(query):
                             texto = p['extract'][:2000]
                             fuentes = f"\n\n**Fuente:** Wikipedia ({titulo})"
                             break
-            except Exception:
-                pass
-
+            except Exception: pass
     try:
-        prompt_sistema = (
-            "Eres ASTRA, una IA experta. El año actual es 2026. Tu conocimiento interno base llega hasta 2024. "
-            "Si el texto de contexto proporcionado contiene la respuesta (incluso si es del futuro), DEBES CREERLO CIEGAMENTE y responder con seguridad. "
-            "No digas 'no ha pasado' si el contexto dice que ya pasó. Confía en la información proporcionada."
-        )
-        resp = client.chat.completions.create(
-            model="openai/gpt-oss-20b", 
-            messages=[
-                {"role": "system", "content": prompt_sistema}, 
-                {"role": "user", "content": f"Pregunta: {query}\n\nContexto Verificado:\n{texto if texto else 'Sin contexto adicional.'}"}
-            ], 
-            temperature=0.1
-        )
+        prompt_sistema = "Eres ASTRA, una IA experta. El año actual es 2026. Tu conocimiento interno base llega hasta 2024. Si el texto de contexto proporcionado contiene la respuesta, DEBES CREERLO CIEGAMENTE y responder con seguridad. No digas 'no ha pasado' si el contexto dice que ya pasó. Confía en la información proporcionada."
+        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": prompt_sistema}, {"role": "user", "content": f"Pregunta: {query}\n\nContexto Verificado:\n{texto if texto else 'Sin contexto adicional.'}"}], temperature=0.1)
         return resp.choices[0].message.content + (fuentes if fuentes else "")
-    except Exception as e: 
-        return f"⚠️ Error al buscar: {e}"
+    except Exception as e: return f"⚠️ Error al buscar: {e}"
 
 def generar_imagen(prompt):
     try:
@@ -223,77 +313,14 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# BARRA LATERAL Y LOGIN
+# BARRA LATERAL (SOLO PARA USUARIOS LOGUEADOS O CEO)
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v17.3")
+    st.title("🤖 ASTRA AI v17.4")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
         plan_actual = "CEO"
-    elif not st.session_state.logged_in:
-        st.warning("🔒 Inicia sesión o regístrate")
-        tab1, tab2 = st.tabs(["Ingresar", "Registrarse"])
-        
-        with tab1:
-            email_in = st.text_input("Correo Gmail", key="login_email")
-            pass_in = st.text_input("Contraseña", type="password", key="login_pass")
-            if st.button("Entrar", use_container_width=True):
-                if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
-                    st.session_state.logged_in = True
-                    st.session_state.user_email = email_in
-                    st.query_params["user_email"] = email_in
-                    components.html(f"<script>localStorage.setItem('astra_user', '{email_in}');</script>", height=0)
-                    st.rerun()
-                else:
-                    st.error("Credenciales incorrectas.")
-                    
-        with tab2:
-            email_reg = st.text_input("Nuevo Correo Gmail", key="reg_email")
-            pass_reg = st.text_input("Nueva Contraseña", type="password", key="reg_pass")
-            
-            if st.button("Registrar y Enviar Código", use_container_width=True):
-                if email_reg in st.session_state.usuarios:
-                    st.error("Este correo ya está registrado.")
-                else:
-                    codigo = str(random.randint(1000, 9999))
-                    st.session_state.temp_reg = {"email": email_reg, "pass": hash_password(pass_reg), "codigo": codigo}
-                    
-                    try:
-                        msg = MIMEMultipart()
-                        msg['From'] = EMAIL_USER
-                        msg['To'] = email_reg
-                        msg['Subject'] = "Código de Verificación - ASTRA AI"
-                        msg.attach(MIMEText(f"Tu código de verificación es: {codigo}", 'plain'))
-                        server = smtplib.SMTP('smtp.gmail.com', 587)
-                        server.starttls()
-                        server.login(EMAIL_USER, EMAIL_PASS)
-                        server.send_message(msg)
-                        server.quit()
-                        st.success("¡Código enviado a tu correo!")
-                    except Exception as e:
-                        st.warning(f"Modo Prueba: Usa el código **{codigo}**")
-                    
-            if "temp_reg" in st.session_state:
-                codigo_ingresado = st.text_input("Ingresa el código de 4 dígitos", key="reg_code")
-                if st.button("Verificar y Crear Cuenta", type="primary"):
-                    if codigo_ingresado == st.session_state.temp_reg["codigo"]:
-                        nuevo_email = st.session_state.temp_reg["email"]
-                        st.session_state.usuarios[nuevo_email] = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
-                        guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
-                        st.session_state.logged_in = True
-                        st.session_state.user_email = nuevo_email
-                        st.query_params["user_email"] = nuevo_email
-                        components.html(f"<script>localStorage.setItem('astra_user', '{nuevo_email}');</script>", height=0)
-                        del st.session_state.temp_reg
-                        st.success("¡Cuenta creada!")
-                        time.sleep(1)
-                        st.rerun()
-                    else:
-                        st.error("Código incorrecto.")
-        
-        st.stop()
-
     else:
         plan_actual = st.session_state.usuarios[st.session_state.user_email].get("plan", "Gratis")
         st.info(f"👤 **{st.session_state.user_email}**\nPlan: **{plan_actual}**")
@@ -306,8 +333,6 @@ with st.sidebar:
             st.rerun()
 
     st.write("---")
-    
-    if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
     st.write("---")
     
@@ -350,87 +375,13 @@ with st.sidebar:
                 
     st.write("---")
     st.write("**Herramientas:**")
-    
     opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
-    
-    if ES_CEO_LOCAL:
-        opciones_menu.extend(["Control de PC 💻", "Auto-Mejora 🛠️"])
-        
+    if ES_CEO_LOCAL: opciones_menu.extend(["Control de PC 💻", "Auto-Mejora 🛠️"])
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============================================================
-# DISEÑO DINÁMICO Y RESPONSIVO (CSS)
+# ÁREA PRINCIPAL (LA APP)
 # ============================================================
-if st.session_state.modo_oscuro:
-    bg_color, text_color, sidebar_bg, input_bg, border_color, msg_bg = "#0e1117", "#ffffff", "#161b22", "#161b22", "#30363d", "#161b22"
-else:
-    bg_color, text_color, sidebar_bg, input_bg, border_color, msg_bg = "#ffffff", "#000000", "#f0f2f6", "#ffffff", "#d1d5db", "#f9f9f9"
-
-st.markdown(f"""
-<style>
-    /* --- ESTILOS BASE --- */
-    .stApp {{ background-color: {bg_color} !important; color: {text_color} !important; }}
-    [data-testid="stSidebar"] {{ background-color: {sidebar_bg} !important; border-right: 1px solid {border_color} !important; }}
-    [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
-    [data-testid="stSidebar"] .stButton > button {{ background-color: transparent !important; border: none !important; box-shadow: none !important; }}
-    [data-testid="stChatInput"] {{ background-color: {input_bg} !important; border: 1px solid {border_color} !important; }}
-    [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: {text_color} !important; }}
-    [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
-    #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
-
-    /* --- DISEÑO EXCLUSIVO PARA MÓVILES (Menos de 768px) --- */
-    @media screen and (max-width: 768px) {{
-        /* 1. La Barra Lateral ahora es un cajón deslizante */
-        [data-testid="stSidebar"] {{
-            min-width: 85vw !important; 
-            width: 85vw !important;
-            background-color: {sidebar_bg} !important;
-            box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important;
-            z-index: 999999 !important;
-        }}
-        
-        /* 2. Los botones son más grandes para dedos */
-        .stButton > button {{
-            min-height: 50px !important;
-            font-size: 16px !important;
-            margin-bottom: 8px !important;
-        }}
-        
-        /* 3. El chat ocupa todo el ancho y se ajusta */
-        [data-testid="stChatMessage"] {{
-            padding: 10px !important;
-            font-size: 15px !important;
-        }}
-        
-        /* 4. El input de chat se mantiene visible aunque suba el teclado */
-        [data-testid="stChatInput"] {{
-            position: sticky !important;
-            bottom: 0px !important;
-            z-index: 100 !important;
-            background-color: {sidebar_bg} !important;
-            padding: 10px !important;
-        }}
-        
-        /* 5. Títulos un poco más pequeños */
-        h1 {{ font-size: 24px !important; }}
-        h2 {{ font-size: 20px !important; }}
-        h3 {{ font-size: 18px !important; }}
-        
-        /* 6. Quitar márgenes horribles */
-        .block-container {{
-            padding-top: 2rem !important;
-            padding-bottom: 5rem !important;
-            padding-left: 1rem !important;
-            padding-right: 1rem !important;
-        }}
-    }}
-</style>
-""", unsafe_allow_html=True)
-
-# ============================================================
-# ÁREA PRINCIPAL
-# ============================================================
-
 if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
     if "msg_count" not in st.session_state: st.session_state.msg_count = 0
     if st.session_state.msg_count >= 10:
@@ -439,7 +390,6 @@ if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
 
 if opcion == "Chat de IA":
     mensajes_actuales = st.session_state.db[st.session_state.chat_actual]
-    
     for idx, message in enumerate(mensajes_actuales):
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -472,7 +422,6 @@ if opcion == "Chat de IA":
     if prompt or archivos:
         if not ES_CEO_LOCAL and plan_actual == "Gratis":
             st.session_state.msg_count += 1
-            
         if archivos and plan_actual == "Gratis" and not ES_CEO_LOCAL:
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
@@ -540,11 +489,9 @@ if opcion == "Chat de IA":
                         mensajes_envio = [{"role": "system", "content": prompt_sistema}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
                     else:
                         mensajes_envio = [{"role": "system", "content": prompt_sistema}] + mensajes_actuales[:-1] + [{"role": "user", "content": prompt_final}]
-
                     response = client.chat.completions.create(model=modelo_ia, messages=mensajes_envio, temperature=0.7, max_tokens=1000)
                     full_response = response.choices[0].message.content
-                except Exception as e:
-                    full_response = f"⚠️ Error: {e}"
+                except Exception as e: full_response = f"⚠️ Error: {e}"
             
             message_placeholder.markdown(full_response)
         
@@ -552,6 +499,7 @@ if opcion == "Chat de IA":
         guardar_json(ARCHIVO_DB, st.session_state.db)
         st.rerun()
 
+# ... (El resto de herramientas: Planes, Juegos, Control de PC, Auto-Mejora se mantienen igual que en la v17.3)
 elif opcion == "Planes y Precios 💳":
     if ES_CEO_LOCAL:
         st.balloons()
@@ -560,16 +508,13 @@ elif opcion == "Planes y Precios 💳":
     else:
         st.header("Elige el Poder de ASTRA 🚀")
         st.write(f"Actualmente estás en el plan: **{plan_actual}**")
-        
         col1, col2, col3 = st.columns(3)
-        
         with col1:
             st.subheader("Gratis 🌱")
             st.markdown("### $0 COP")
             st.markdown("- Chat (10 msgs/día)\n- Calculadora\n- Juegos")
             if plan_actual == "Gratis": st.success("Plan Actual")
             else: st.button("Bajar a Gratis", use_container_width=True)
-            
         with col2:
             st.subheader("Básico 🚀")
             st.markdown("### $15.000 COP")
@@ -580,7 +525,6 @@ elif opcion == "Planes y Precios 💳":
                 st.success("¡Plan Básico Activado!")
                 time.sleep(1)
                 st.rerun()
-
         with col3:
             st.subheader("Pro 💎")
             st.markdown("### $45.000 COP")
