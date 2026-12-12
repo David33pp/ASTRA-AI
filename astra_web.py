@@ -114,7 +114,7 @@ if not st.session_state.logged_in and not ES_CEO_LOCAL:
     """, height=0)
 
 # ============================================================
-# DISEÑO DINÁMICO Y RESPONSIVO (CSS)
+# DISEÑO DINÁMICO Y RESPONSIVO (CSS BLINDADO)
 # ============================================================
 if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
 if st.session_state.modo_oscuro:
@@ -133,6 +133,20 @@ st.markdown(f"""
     [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: {text_color} !important; }}
     [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
+
+    /* --- ARREGLO DE LOS INPUTS PARA EL LOGIN (Que no se vean blancos) --- */
+    div[data-baseweb="input"] > div {{
+        background-color: {sidebar_bg} !important;
+        border: 1px solid {border_color} !important;
+        color: {text_color} !important;
+    }}
+    input {{
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+    }}
+    .stTextInput label {{
+        color: {text_color} !important;
+    }}
 
     /* --- DISEÑO EXCLUSIVO PARA MÓVILES (Menos de 768px) --- */
     @media screen and (max-width: 768px) {{
@@ -186,7 +200,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
             email_reg = st.text_input("Nuevo Correo Gmail", key="reg_email")
             pass_reg = st.text_input("Nueva Contraseña", type="password", key="reg_pass")
             
-            if st.button("Registrarme", use_container_width=True):
+            if st.button("Registrarme", use_container_width=True, type="primary"):
                 if email_reg in st.session_state.usuarios:
                     st.error("Este correo ya está registrado. Inicia sesión.")
                 elif not email_reg or not pass_reg:
@@ -229,10 +243,10 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                     else:
                         st.error("Código incorrecto.")
     
-    st.stop() # Detiene la ejecución aquí para no mostrar la app sin login
+    st.stop() 
 
 # ============================================================
-# FUNCIONES DE LA APP (MATEMÁTICAS, IA, ETC.)
+# FUNCIONES DE LA APP
 # ============================================================
 def calcular_matematicas(texto):
     if not re.search(r'\d', texto): return None
@@ -316,7 +330,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL (SOLO PARA USUARIOS LOGUEADOS O CEO)
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v17.4")
+    st.title("🤖 ASTRA AI v17.5")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
