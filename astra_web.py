@@ -374,7 +374,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.4")
+    st.title("🤖 ASTRA AI v22.5")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -615,7 +615,7 @@ if opcion == "Chat de IA":
 
             if not full_response:
                 try:
-                                        if modo_chat == "Normal (Charlar)":
+                    if modo_chat == "Normal (Charlar)":
                         # 🧠 LÓGICA DEL CREADOR Y EL SÍMBOLO 33pp
                         es_33pp = "33pp" in str(st.session_state.user_email).lower()
                         
