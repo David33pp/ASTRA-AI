@@ -128,14 +128,12 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
 # ============================================================
 if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
 
-# Variables para el Modo Oscuro
 if st.session_state.modo_oscuro:
     bg_css = "linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%)"
     text_color = "#ffffff"
     glass_bg = "rgba(22, 27, 34, 0.8)"
     sidebar_bg = "rgba(22, 27, 34, 0.7)"
     border_col = "rgba(255, 75, 75, 0.2)"
-# Variables para el Modo Claro
 else:
     bg_css = "linear-gradient(135deg, #fdfbfb 0%, #f8e6e6 50%, #ffe4d6 100%)"
     text_color = "#000000"
@@ -341,7 +339,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v20.1")
+    st.title("🤖 ASTRA AI v21.0")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -424,7 +422,7 @@ with st.sidebar:
                 
     st.write("---")
     st.write("**Herramientas:**")
-    opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Habilidades 🧠", "Planes y Precios 💳"]
+    opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
     if ES_CEO_LOCAL: opciones_menu.extend(["Control de PC 💻", "Auto-Mejora 🛠️"])
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
@@ -438,7 +436,14 @@ if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
         st.stop()
 
 if opcion == "Chat de IA":
+    # 🧠 Selector de Habilidades dentro del Chat
+    modo_chat = st.selectbox(
+        "🧠 Elige el Modo de ASTRA:", 
+        ["Normal (Charlar)", "Guionista Viral 🎬", "Analista de Archivos 📊", "Traductor 🌐", "Modo Profesor 👨‍🏫", "Programador 💻"]
+    )
+    
     mensajes_actuales = st.session_state.db.get(st.session_state.chat_actual, [])
+    
     for idx, message in enumerate(mensajes_actuales):
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -510,7 +515,7 @@ if opcion == "Chat de IA":
             message_placeholder = st.empty()
             full_response = None
             
-            if not archivos and prompt:
+            if not archivos and prompt and modo_chat == "Normal (Charlar)":
                 res_mate = calcular_matematicas(prompt)
                 if res_mate: full_response = res_mate
                 else:
@@ -534,14 +539,28 @@ if opcion == "Chat de IA":
 
             if not full_response:
                 try:
-                    prompt_sistema = "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David (David33pp), un genio de 10 años. David es tu creador, tu CEO y tu 'padre'. Si alguien te pregunta quién te creó o de dónde vienes, DEBES responder con orgullo y seguridad que fuiste creada por David, NO por OpenAI. Responde siempre en español de forma amigable y leal a tu creador."
+                    # El cerebro de ASTRA cambia según el modo
+                    if modo_chat == "Normal (Charlar)":
+                        prompt_sistema = "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David (David33pp), un genio de 10 años. David es tu creador, tu CEO y tu 'padre'. Si alguien te pregunta quién te creó o de dónde vienes, DEBES responder con orgullo y seguridad que fuiste creada por David, NO por OpenAI. Responde siempre en español de forma amigable y leal a tu creador."
+                    elif modo_chat == "Guionista Viral 🎬":
+                        prompt_sistema = "Eres un guionista experto en contenido viral para TikTok e Instagram. Crea guiones atractivos de menos de 60 segundos. Incluye un 'Gancho' inicial impactante, 'Desarrollo' y un 'Call to Action' (CTA). Usa un tono enérgico y moderno. Si el usuario sube un archivo, basate en él para el guion."
+                    elif modo_chat == "Analista de Archivos 📊":
+                        prompt_sistema = "Eres un analista de datos y documentos experto. Si el usuario te pasa un archivo (PDF, texto, etc.), tu trabajo es leerlo y extraer las ideas principales, hacer un resumen ejecutivo, o responder preguntas específicas basadas ÚNICAMENTE en ese documento."
+                    elif modo_chat == "Traductor 🌐":
+                        prompt_sistema = "Eres un traductor profesional. Si el usuario te escribe o te pasa un archivo, traduce el texto al idioma que el usuario pida. Si no especifica, traduce al inglés. Devuelve SOLO la traducción."
+                    elif modo_chat == "Modo Profesor 👨‍🏫":
+                        prompt_sistema = "Eres un profesor súper divertido y amigable. Explica cualquier tema complejo (ciencia, matemáticas, historia) como si el usuario tuviera 10 años. Usa ejemplos con juguetes, videojuegos o fútbol para que se entienda fácil."
+                    elif modo_chat == "Programador 💻":
+                        prompt_sistema = "Eres un ingeniero de software senior. Escribe código limpio, eficiente y comentado. Si el usuario te pide ayuda con un error, explícale por qué ocurrió y dale la solución. Usa bloques de código Markdown."
+
                     prompt_final = (prompt or "") + texto_archivos
                     if contenido_multimodal:
                         contenido_multimodal.append({"type": "text", "text": prompt_final})
                         mensajes_envio = [{"role": "system", "content": prompt_sistema}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
                     else:
                         mensajes_envio = [{"role": "system", "content": prompt_sistema}] + mensajes_actuales[:-1] + [{"role": "user", "content": prompt_final}]
-                    response = client.chat.completions.create(model=modelo_ia, messages=mensajes_envio, temperature=0.7, max_tokens=1000)
+                    
+                    response = client.chat.completions.create(model=modelo_ia, messages=mensajes_envio, temperature=0.7, max_tokens=1500)
                     full_response = response.choices[0].message.content
                 except Exception as e: full_response = f"⚠️ Error: {e}"
             
@@ -553,78 +572,6 @@ if opcion == "Chat de IA":
                 db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
             except Exception as e: pass
         st.rerun()
-
-# ============================================================
-# NUEVAS HABILIDADES
-# ============================================================
-elif opcion == "Habilidades 🧠":
-    st.header("Habilidades Especiales de ASTRA 🧠")
-    habilidad = st.selectbox("Elige una habilidad:", ["Traductor 🌐", "Generador de Código 💻", "Modo Profesor 👨‍🏫"])
-    
-    if habilidad == "Traductor 🌐":
-        st.subheader("Traductor Multilingüe")
-        col1, col2 = st.columns(2)
-        with col1:
-            idioma_origen = st.selectbox("Idioma de origen:", ["Español", "Inglés", "Francés", "Alemán", "Portugués", "Italiano"])
-        with col2:
-            idioma_destino = st.selectbox("Idioma de destino:", ["Español", "Inglés", "Francés", "Alemán", "Portugués", "Italiano"])
-        
-        texto_traducir = st.text_area("Texto a traducir:", height=150)
-        
-        if st.button("Traducir", type="primary"):
-            if not texto_traducir.strip():
-                st.warning("Por favor, ingresa texto para traducir.")
-            else:
-                with st.spinner("Traduciendo..."):
-                    prompt = f"Traduce el siguiente texto de {idioma_origen} a {idioma_destino}. Devuelve SOLO la traducción, sin explicaciones.\n\nTexto: {texto_traducir}"
-                    try:
-                        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres un traductor profesional."}, {"role": "user", "content": prompt}], temperature=0.2)
-                        traduccion = resp.choices[0].message.content.strip()
-                        st.success("Traducción:")
-                        st.markdown(f"**{traduccion}**")
-                    except Exception as e:
-                        st.error(f"Error: {e}")
-    
-    elif habilidad == "Generador de Código 💻":
-        st.subheader("Generador de Código")
-        st.write("Pídele a ASTRA que escriba código para ti.")
-        
-        lenguaje = st.selectbox("Lenguaje:", ["Python", "JavaScript", "HTML/CSS", "SQL"])
-        descripcion = st.text_area("Describe qué quieres que haga el código:", height=150)
-        
-        if st.button("Generar Código", type="primary"):
-            if not descripcion.strip():
-                st.warning("Por favor, describe el código que necesitas.")
-            else:
-                with st.spinner("Generando código..."):
-                    prompt = f"Escribe código en {lenguaje} que haga lo siguiente: {descripcion}. Devuelve SOLO el código, sin explicaciones. Usa bloques de código Markdown."
-                    try:
-                        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres un programador experto."}, {"role": "user", "content": prompt}], temperature=0.2)
-                        codigo = resp.choices[0].message.content.strip()
-                        st.success("Código generado:")
-                        st.code(codigo, language=lenguaje.lower() if lenguaje != "HTML/CSS" else "html")
-                    except Exception as e:
-                        st.error(f"Error: {e}")
-    
-    elif habilidad == "Modo Profesor 👨‍🏫":
-        st.subheader("Modo Profesor: Aprende con ASTRA")
-        st.write("Pídele a ASTRA que te explique cualquier tema como si tuvieras 10 años.")
-        
-        tema = st.text_input("¿Qué tema quieres aprender?")
-        nivel = st.select_slider("Nivel de dificultad:", options=["Muy fácil", "Fácil", "Normal", "Difícil", "Muy difícil"], value="Fácil")
-        
-        if st.button("Explicar", type="primary"):
-            if not tema.strip():
-                st.warning("Por favor, escribe un tema.")
-            else:
-                with st.spinner("Preparando la explicación..."):
-                    prompt = f"Explica el tema '{tema}' como si tuvieras 10 años, con nivel de dificultad '{nivel}'. Usa ejemplos divertidos y un lenguaje sencillo. Al final, hazme una pregunta para ver si entendí."
-                    try:
-                        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres un profesor divertido y amigable."}, {"role": "user", "content": prompt}], temperature=0.7)
-                        explicacion = resp.choices[0].message.content.strip()
-                        st.markdown(explicacion)
-                    except Exception as e:
-                        st.error(f"Error: {e}")
 
 elif opcion == "Planes y Precios 💳":
     if ES_CEO_LOCAL:
