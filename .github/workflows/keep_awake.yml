@@ -1,0 +1,12 @@
+name: Keep Astra Awake
+on:
+  schedule:
+    - cron: '*/10 * * * *' # Se ejecuta cada 10 minutos
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Ping ASTRA
+      run: curl -s https://astra-ai-bksbzhsxvqjzyh4syjonso.streamlit.app/ > /dev/null
