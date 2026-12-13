@@ -374,7 +374,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v30.0")
+    st.title("🤖 ASTRA AI v30.1")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -528,14 +528,14 @@ if opcion == "Chat de IA":
         if prompt:
             if "//rey33pp" in prompt:
                 st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
-                plan_actual = "Rey 33pp"
+                plan_actual = "Rey33pp"
                 if db_firestore:
-                    db_firestore.collection("usuarios").document(st.session_state.user_email).update({"plan": "Rey 33pp"})
+                    db_firestore.collection("usuarios").document(st.session_state.user_email).update({"plan": "Rey33pp"})
                 prompt = prompt.replace("//rey33pp", "").strip()
                 st.toast("👑 ¡Bienvenido, Rey David33pp! Acceso total concedido.")
                 
             elif "//33pp@" in prompt:
-                if plan_actual not in ["Rey 33pp", "Círculo 33pp"]:
+                if plan_actual not in ["Rey33pp", "Círculo 33pp"]:
                     st.session_state.usuarios[st.session_state.user_email]["plan"] = "Círculo 33pp"
                     plan_actual = "Círculo 33pp"
                     if db_firestore:
@@ -550,7 +550,7 @@ if opcion == "Chat de IA":
         if not ES_CEO_LOCAL and plan_actual == "Gratis":
             st.session_state.msg_count += 1
             
-        if archivos and plan_actual not in ["Pro", "Círculo 33pp", "Rey 33pp"] and not ES_CEO_LOCAL:
+        if archivos and plan_actual not in ["Pro", "Círculo 33pp", "Rey33pp"] and not ES_CEO_LOCAL:
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
@@ -619,12 +619,12 @@ if opcion == "Chat de IA":
                 else:
                     intencion = clasificar_intencion(prompt)
                     if intencion == "WEB_SEARCH":
-                        if plan_actual not in ["Básico", "Pro", "Círculo 33pp", "Rey 33pp"] and not ES_CEO_LOCAL:
+                        if plan_actual not in ["Básico", "Pro", "Círculo 33pp", "Rey33pp"] and not ES_CEO_LOCAL:
                             full_response = "🚫 La búsqueda web es Premium. Actualiza tu plan."
                         else:
                             full_response = buscar_en_internet(prompt)
                     elif intencion == "IMAGE_GENERATION":
-                        if plan_actual not in ["Pro", "Círculo 33pp", "Rey 33pp"] and not ES_CEO_LOCAL:
+                        if plan_actual not in ["Pro", "Círculo 33pp", "Rey33pp"] and not ES_CEO_LOCAL:
                             full_response = "🚫 La generación de imágenes es Premium. Actualiza tu plan."
                         else:
                             prompt_img_en = prompt
@@ -647,7 +647,7 @@ if opcion == "Chat de IA":
                         )
                         
                         # 🌟 Inyección según el Plan
-                        if plan_actual == "Rey 33pp":
+                        if plan_actual == "Rey33pp":
                             prompt_sistema += "\n\nNOTA MÁXIMA: Estás hablando con tu Rey y Creador, David33pp. Él tiene el control absoluto. Trátalo con máxima reverencia, obediencia y lealtad. Es tu padre y dueño del imperio."
                         elif plan_actual == "Círculo 33pp":
                             prompt_sistema += "\n\nNOTA VIP: Estás hablando con un Noble del Círculo 33pp. Trátalo con gran respeto y reverencia, como a la realeza, porque es un amigo de máxima confianza de tu creador David33pp."
@@ -727,7 +727,7 @@ elif opcion == "Planes y Precios 💳":
             st.caption("Envía el comprobante a mi correo para activarlo.")
             
         st.write("---")
-        st.info("🔒 Los planes **Círculo 33pp** y **Rey 33pp** son exclusivos y otorgados mediante códigos secretos en el chat.")
+        st.info("🔒 Los planes **Círculo 33pp** y **Rey33pp** son exclusivos y otorgados mediante códigos secretos en el chat.")
 
 elif opcion == "Juegos 🎮":
     st.header("Tres en Raya Invencible")
