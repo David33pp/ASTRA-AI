@@ -342,41 +342,39 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS (INFALIBLE)
+# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS (REGEX INFALIBLE)
 # ============================================================
 def detectar_recuerdo_automatico(texto):
     texto_lower = texto.lower()
-    # 1. Fallback rápido para casos obvios (evita fallos de la IA)
-    triggers = ["mi favorit", "me llamo", "mi nombre es", "tengo un", "tengo una", "mi cumpleaños", "vivo en"]
-    if any(t in texto_lower for t in triggers) and len(texto) < 100:
-        return f"El usuario dijo: '{texto}'"
+    
+    # Patrones de expresiones regulares
+    patrones = [
+        r"(.*?) es mi (.*?) favorit[oa]",
+        r"mi (.*?) favorit[oa] es (.*?)(?:[\.\,\!]|$)",
+        r"me llamo (.*?)(?:[\.\,\!]|$)",
+        r"mi nombre es (.*?)(?:[\.\,\!]|$)",
+        r"tengo (.*?) años",
+        r"vivo en (.*?)(?:[\.\,\!]|$)",
+        r"mi cumpleaños es (.*?)(?:[\.\,\!]|$)"
+    ]
+    
+    for patron in patrones:
+        match = re.search(patron, texto_lower)
+        if match:
+            # Reconstruimos la frase para que se vea bonita en la memoria
+            return match.group(0).capitalize().strip() + "."
+            
+    # Si el usuario usa el trigger explícito
+    if "recuerda que" in texto_lower:
+        return texto.replace("recuerda que", "").replace("Recuerda que", "").strip().capitalize() + "."
         
-    # 2. Validación con IA
-    prompt_sistema = (
-        "Eres un extractor de datos. Lee el mensaje. "
-        "Si el usuario afirma un hecho personal (ej: 'mi comida favorita es la pizza'), devuelve una frase corta (ej: 'Comida favorita del usuario: pizza'). "
-        "Si es pregunta, saludo o comando, devuelve EXACTAMENTE 'NADA'. "
-        "No uses comillas ni puntos."
-    )
-    try:
-        resp = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[{"role": "system", "content": prompt_sistema}, {"role": "user", "content": texto}],
-            temperature=0.1,
-            max_tokens=50
-        )
-        resultado = resp.choices[0].message.content.strip()
-        if "NADA" in resultado.upper() or len(resultado) < 5:
-            return None
-        return resultado
-    except Exception:
-        return None
+    return None
 
 # ============================================================
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.2")
+    st.title("🤖 ASTRA AI v22.3")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -532,21 +530,12 @@ if opcion == "Chat de IA":
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
-        # 🧠 DETECCIÓN Y EXTRACCIÓN DE RECUERDOS AUTOMÁTICA
+        # 🧠 DETECCIÓN Y EXTRACCIÓN DE RECUERDOS AUTOMÁTICA (REGEX)
         recuerdo_guardado = None
         if prompt:
-            # 1. El trigger explícito rápido
-            if prompt.lower().startswith("recuerda que "):
-                recuerdo_guardado = prompt[13:].strip()
-                if recuerdo_guardado:
-                    st.session_state.memoria.append(f"El usuario pidió recordar: {recuerdo_guardado}")
-            # 2. La magia de detección automática
-            else:
-                with st.spinner("🧠 ASTRA está prestando atención..."):
-                    recuerdo_auto = detectar_recuerdo_automatico(prompt)
-                    if recuerdo_auto:
-                        st.session_state.memoria.append(recuerdo_auto)
-                        recuerdo_guardado = recuerdo_auto
+            recuerdo_guardado = detectar_recuerdo_automatico(prompt)
+            if recuerdo_guardado:
+                st.session_state.memoria.append(recuerdo_guardado)
 
         # Si se guardó un recuerdo, lo persistimos en Firebase y avisamos en el chat
         if recuerdo_guardado:
