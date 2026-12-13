@@ -124,33 +124,46 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
         pass
 
 # ============================================================
-# 🎨 DISEÑO DINÁMICO (CALIFORNIA SUNSET)
+# 🎨 DISEÑO DINÁMICO (CALIFORNIA SUNSET DUAL)
 # ============================================================
 if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
-if st.session_state.modo_oscuro: text_color = "#ffffff"
-else: text_color = "#000000"
+
+# Variables para el Modo Oscuro
+if st.session_state.modo_oscuro:
+    bg_css = "linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%)"
+    text_color = "#ffffff"
+    glass_bg = "rgba(22, 27, 34, 0.8)"
+    sidebar_bg = "rgba(22, 27, 34, 0.7)"
+    border_col = "rgba(255, 75, 75, 0.2)"
+# Variables para el Modo Claro
+else:
+    bg_css = "linear-gradient(135deg, #fdfbfb 0%, #f8e6e6 50%, #ffe4d6 100%)"
+    text_color = "#000000"
+    glass_bg = "rgba(255, 255, 255, 0.8)"
+    sidebar_bg = "rgba(255, 255, 255, 0.7)"
+    border_col = "rgba(255, 140, 0, 0.3)"
 
 st.markdown(f"""
 <style>
-    .stApp {{ background: linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%) !important; color: {text_color} !important; }}
-    [data-testid="stSidebar"] {{ background: rgba(22, 27, 34, 0.7) !important; backdrop-filter: blur(12px) !important; border-right: 1px solid rgba(255, 75, 75, 0.2) !important; }}
+    .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
+    [data-testid="stSidebar"] {{ background: {sidebar_bg} !important; backdrop-filter: blur(12px) !important; border-right: 1px solid {border_col} !important; }}
     [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
     .stButton > button {{ background: linear-gradient(90deg, #ff4b4b 0%, #ff8c00 100%) !important; color: white !important; border: none !important; border-radius: 12px !important; box-shadow: 0 4px 15px rgba(255, 75, 75, 0.4) !important; transition: all 0.3s ease !important; }}
     .stButton > button:hover {{ transform: translateY(-2px) !important; box-shadow: 0 6px 20px rgba(255, 75, 75, 0.6) !important; }}
     [data-testid="stSidebar"] .stButton > button {{ background: transparent !important; border: none !important; box-shadow: none !important; color: {text_color} !important; }}
-    [data-testid="stSidebar"] .stButton > button:hover {{ background: rgba(255, 75, 75, 0.1) !important; }}
-    [data-testid="stChatInput"] {{ background-color: rgba(22, 27, 34, 0.8) !important; border: 1px solid rgba(255, 140, 0, 0.3) !important; border-radius: 15px !important; }}
+    [data-testid="stSidebar"] .stButton > button:hover {{ background: {border_col} !important; }}
+    [data-testid="stChatInput"] {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; border-radius: 15px !important; }}
     [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: #ff8c00 !important; }}
-    [data-testid="stChatMessage"] {{ background-color: rgba(22, 27, 34, 0.8) !important; border: 1px solid rgba(255, 75, 75, 0.2) !important; border-radius: 15px !important; color: {text_color} !important; backdrop-filter: blur(8px) !important; }}
+    [data-testid="stChatMessage"] {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; border-radius: 15px !important; color: {text_color} !important; backdrop-filter: blur(8px) !important; }}
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
-    div[data-baseweb="input"] > div {{ background-color: rgba(22, 27, 34, 0.8) !important; border: 1px solid rgba(255, 140, 0, 0.3) !important; color: {text_color} !important; border-radius: 10px !important; }}
+    div[data-baseweb="input"] > div {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; color: {text_color} !important; border-radius: 10px !important; }}
     input {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
     .stTextInput label {{ color: {text_color} !important; }}
     @media screen and (max-width: 768px) {{
         [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important; z-index: 999999 !important; }}
         .stButton > button {{ min-height: 50px !important; font-size: 16px !important; margin-bottom: 8px !important; }}
         [data-testid="stChatMessage"] {{ padding: 10px !important; font-size: 15px !important; }}
-        [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; background-color: rgba(22, 27, 34, 0.9) !important; padding: 10px !important; }}
+        [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; background-color: {glass_bg} !important; padding: 10px !important; }}
         h1 {{ font-size: 24px !important; }} h2 {{ font-size: 20px !important; }} h3 {{ font-size: 18px !important; }}
         .block-container {{ padding-top: 2rem !important; padding-bottom: 5rem !important; padding-left: 1rem !important; padding-right: 1rem !important; }}
     }}
@@ -162,9 +175,9 @@ st.markdown(f"""
 # ============================================================
 if not ES_CEO_LOCAL and not st.session_state.logged_in:
     st.markdown("<br><br>", unsafe_allow_html=True)
-    st.markdown("<h1 style='text-align: center; font-size: 4rem; margin-bottom: 0;'>🤖 ASTRA AI</h1>", unsafe_allow_html=True)
+    st.markdown(f"<h1 style='text-align: center; font-size: 4rem; margin-bottom: 0; color: {text_color};'>🤖 ASTRA AI</h1>", unsafe_allow_html=True)
     st.markdown("<h2 style='text-align: center; color: #ff4b4b; font-size: 1.5rem;'>La inteligencia artificial creada por un genio de 10 años</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; font-size: 1.2rem;'>Únete a la revolución. Chatea, genera imágenes y programa con la IA más rápida del mundo.</p>", unsafe_allow_html=True)
+    st.markdown(f"<p style='text-align: center; font-size: 1.2rem; color: {text_color};'>Únete a la revolución. Chatea, genera imágenes y programa con la IA más rápida del mundo.</p>", unsafe_allow_html=True)
     st.write("---")
     
     col1, col2, col3 = st.columns([1, 2, 1])
@@ -328,7 +341,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v20.0")
+    st.title("🤖 ASTRA AI v20.1")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
