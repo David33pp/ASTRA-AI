@@ -342,14 +342,21 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS
+# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS (INFALIBLE)
 # ============================================================
 def detectar_recuerdo_automatico(texto):
+    texto_lower = texto.lower()
+    # 1. Fallback rápido para casos obvios (evita fallos de la IA)
+    triggers = ["mi favorit", "me llamo", "mi nombre es", "tengo un", "tengo una", "mi cumpleaños", "vivo en"]
+    if any(t in texto_lower for t in triggers) and len(texto) < 100:
+        return f"El usuario dijo: '{texto}'"
+        
+    # 2. Validación con IA
     prompt_sistema = (
-        "Eres un extractor de información. Lee el mensaje del usuario y determina si contiene algún dato personal, preferencia o hecho que valga la pena recordar a largo plazo. "
-        "Si contiene información valiosa (ej: 'mi comida favorita es la pizza', 'me llamo David', 'tengo un perro'), devuelve una frase corta en tercera persona que resuma el hecho (ej: 'La comida favorita del usuario es la pizza', 'El usuario se llama David'). "
-        "Si el mensaje es una pregunta, un saludo, una orden técnica (como 'abre la calculadora') o no contiene datos personales, devuelve ÚNICAMENTE la palabra 'NADA'. "
-        "No des explicaciones, solo la frase o 'NADA'."
+        "Eres un extractor de datos. Lee el mensaje. "
+        "Si el usuario afirma un hecho personal (ej: 'mi comida favorita es la pizza'), devuelve una frase corta (ej: 'Comida favorita del usuario: pizza'). "
+        "Si es pregunta, saludo o comando, devuelve EXACTAMENTE 'NADA'. "
+        "No uses comillas ni puntos."
     )
     try:
         resp = client.chat.completions.create(
@@ -369,7 +376,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.1")
+    st.title("🤖 ASTRA AI v22.2")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -541,13 +548,24 @@ if opcion == "Chat de IA":
                         st.session_state.memoria.append(recuerdo_auto)
                         recuerdo_guardado = recuerdo_auto
 
-        # Si se guardó un recuerdo, lo persistimos en Firebase
+        # Si se guardó un recuerdo, lo persistimos en Firebase y avisamos en el chat
         if recuerdo_guardado:
+            if st.session_state.user_email in st.session_state.usuarios:
+                st.session_state.usuarios[st.session_state.user_email]["memoria"] = st.session_state.memoria
+            
             if db_firestore and st.session_state.user_email:
                 try:
                     db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": st.session_state.memoria})
                 except Exception: pass
-            st.toast(f"🧠 Nuevo recuerdo guardado: {recuerdo_guardado}")
+            
+            # Mensaje de confirmación en el chat
+            aviso = f"*(🧠 He anotado esto en mi memoria a largo plazo: {recuerdo_guardado})*"
+            st.chat_message("assistant").markdown(aviso)
+            mensajes_actuales.append({"role": "assistant", "content": aviso})
+            if db_firestore:
+                try:
+                    db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
+                except Exception: pass
 
         modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
