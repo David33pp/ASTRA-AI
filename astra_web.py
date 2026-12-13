@@ -153,6 +153,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
             pass_in = st.text_input("Contraseña", type="password", key="login_pass")
             
             if st.button("Entrar a ASTRA", use_container_width=True, type="primary"):
+                # 🛡️ PARCHE: Verificamos que el usuario aún exista en la base de datos
                 if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
@@ -160,7 +161,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                     time.sleep(0.5)
                     st.rerun()
                 else:
-                    st.error("Credenciales incorrectas. Verifica tu correo y contraseña.")
+                    st.error("Credenciales incorrectas o cuenta expirada. Verifica tus datos.")
                     
         with tab2:
             email_reg = st.text_input("Nuevo Correo Gmail", key="reg_email")
@@ -294,24 +295,33 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# BARRA LATERAL
+# BARRA LATERAL (CON EL PARCHE DE SEGURIDAD)
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v18.1")
+    st.title("🤖 ASTRA AI v18.2")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
         plan_actual = "CEO"
     else:
-        plan_actual = st.session_state.usuarios[st.session_state.user_email].get("plan", "Gratis")
-        st.info(f"👤 **{st.session_state.user_email}**\nPlan: **{plan_actual}**")
-        
-        if st.button("Cerrar Sesión", use_container_width=True):
+        # 🛡️ EL PARCHE ANTI-CRASH
+        if st.session_state.user_email in st.session_state.usuarios:
+            plan_actual = st.session_state.usuarios[st.session_state.user_email].get("plan", "Gratis")
+            st.info(f"👤 **{st.session_state.user_email}**\nPlan: **{plan_actual}**")
+            
+            if st.button("Cerrar Sesión", use_container_width=True):
+                st.session_state.logged_in = False
+                st.session_state.user_email = None
+                if "user_email" in st.query_params:
+                    del st.query_params["user_email"]
+                time.sleep(0.5)
+                st.rerun()
+        else:
+            # Si el usuario se borró (por el reinicio de Streamlit), lo sacamos al Login limpiamente
             st.session_state.logged_in = False
             st.session_state.user_email = None
             if "user_email" in st.query_params:
                 del st.query_params["user_email"]
-            time.sleep(0.5)
             st.rerun()
 
     st.write("---")
@@ -500,22 +510,21 @@ elif opcion == "Planes y Precios 💳":
             st.subheader("Básico 🚀")
             st.markdown("### $15.000 COP")
             st.markdown("- Chat Ilimitado\n- **Búsqueda Web**\n- Red Neuronal")
-            if st.button("Simular Compra Básico", type="primary", use_container_width=True):
-                st.session_state.usuarios[st.session_state.user_email]["plan"] = "Básico"
-                guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
-                st.success("¡Plan Básico Activado!")
-                time.sleep(1)
-                st.rerun()
+            
+            # 👇 AQUÍ VAN LOS LINKS DE NEQUI (Pégalos el lunes)
+            LINK_PAGO_BASICO = "PEGA_AQUI_TU_LINK_DE_NEQUI_BASICO"
+            st.link_button("Pagar con Nequi", LINK_PAGO_BASICO, type="primary", use_container_width=True)
+            st.caption("Envía el comprobante a mi correo para activarlo.")
+            
         with col3:
             st.subheader("Pro 💎")
             st.markdown("### $45.000 COP")
             st.markdown("- Todo Básico\n- **Imágenes**\n- **Archivos/Voz**")
-            if st.button("Simular Compra Pro", type="primary", use_container_width=True):
-                st.session_state.usuarios[st.session_state.user_email]["plan"] = "Pro"
-                guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
-                st.success("¡Plan Pro Activado!")
-                time.sleep(1)
-                st.rerun()
+            
+            # 👇 AQUÍ VAN LOS LINKS DE NEQUI (Pégalos el lunes)
+            LINK_PAGO_PRO = "PEGA_AQUI_TU_LINK_DE_NEQUI_PRO"
+            st.link_button("Pagar con Nequi", LINK_PAGO_PRO, type="primary", use_container_width=True)
+            st.caption("Envía el comprobante a mi correo para activarlo.")
 
 elif opcion == "Juegos 🎮":
     st.header("Tres en Raya Invencible")
