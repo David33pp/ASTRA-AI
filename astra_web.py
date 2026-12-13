@@ -76,7 +76,7 @@ def init_firebase():
 db_firestore = init_firebase()
 
 # ============================================================
-# 📱 MAGIA PWA (Para que se vea como App en el celular)
+# 📱 MAGIA PWA
 # ============================================================
 pwa_code = """
 <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
@@ -87,7 +87,7 @@ pwa_code = """
 components.html(pwa_code, height=0)
 
 # ============================================================
-# SISTEMA DE USUARIOS Y CHATS (CON FIRESTORE)
+# SISTEMA DE USUARIOS Y CHATS (CON FIRESTORE Y MEMORIA)
 # ============================================================
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
@@ -113,7 +113,9 @@ if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user_email = None
 
+# Cargar chats y memoria del usuario
 if st.session_state.logged_in and st.session_state.user_email and db_firestore:
+    # Chats
     try:
         chats_ref = db_firestore.collection("chats").where("user_email", "==", st.session_state.user_email).stream()
         st.session_state.db = {}
@@ -122,6 +124,10 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
             st.session_state.db[doc.id] = data.get("mensajes", [])
     except Exception as e:
         pass
+    # Memoria
+    if "memoria" not in st.session_state:
+        user_data = st.session_state.usuarios.get(st.session_state.user_email, {})
+        st.session_state.memoria = user_data.get("memoria", [])
 
 # ============================================================
 # 🎨 DISEÑO DINÁMICO (CALIFORNIA SUNSET DUAL)
@@ -231,7 +237,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                 if st.button("Verificar y Crear Cuenta", type="primary", use_container_width=True):
                     if codigo_ingresado == st.session_state.temp_reg["codigo"]:
                         nuevo_email = st.session_state.temp_reg["email"]
-                        nuevo_usuario = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
+                        nuevo_usuario = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis", "memoria": []}
                         
                         if db_firestore:
                             try:
@@ -245,6 +251,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
                         st.query_params["user_email"] = nuevo_email
+                        st.session_state.memoria = []
                         
                         del st.session_state.temp_reg
                         st.success("¡Cuenta creada!")
@@ -339,7 +346,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v21.1")
+    st.title("🤖 ASTRA AI v22.0")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -365,6 +372,22 @@ with st.sidebar:
 
     st.write("---")
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
+    
+    # 🧠 Panel de Memoria a Largo Plazo
+    if not ES_CEO_LOCAL and st.session_state.logged_in:
+        with st.expander("🧠 Memoria de ASTRA"):
+            st.write("Esto es lo que ASTRA recuerda de ti:")
+            if not st.session_state.memoria:
+                st.caption("Aún no me has enseñado nada. Dile en el chat: *'Recuerda que...'*")
+            else:
+                for i, recuerdo in enumerate(st.session_state.memoria):
+                    st.write(f"- {recuerdo}")
+                if st.button("🧹 Borrar toda la memoria", use_container_width=True):
+                    st.session_state.memoria = []
+                    if db_firestore:
+                        db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": []})
+                    st.rerun()
+
     st.write("---")
     
     if st.button("➕ Nuevo Chat", use_container_width=True):
@@ -480,6 +503,32 @@ if opcion == "Chat de IA":
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
+        # 🧠 DETECCIÓN DE NUEVOS RECUERDOS
+        if prompt and prompt.lower().startswith("recuerda que "):
+            nuevo_recuerdo = prompt[13:].strip()
+            if nuevo_recuerdo:
+                st.session_state.memoria.append(nuevo_recuerdo)
+                if db_firestore and st.session_state.user_email:
+                    try:
+                        db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": st.session_state.memoria})
+                    except Exception: pass
+                
+                # Confirmar el recuerdo sin llamar a la IA
+                with st.chat_message("user"):
+                    st.markdown(prompt)
+                with st.chat_message("assistant"):
+                    st.markdown(f"🧠 **¡Anotado en mi memoria a largo plazo!**<br>Recordaré que: *{nuevo_recuerdo}*", unsafe_allow_html=True)
+                
+                mensajes_actuales.append({"role": "user", "content": prompt})
+                mensajes_actuales.append({"role": "assistant", "content": f"🧠 **¡Anotado en mi memoria a largo plazo!**\nRecordaré que: *{nuevo_recuerdo}*"})
+                
+                if db_firestore:
+                    try:
+                        db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
+                    except Exception: pass
+                st.rerun()
+                st.stop()
+
         modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
         texto_archivos = ""
@@ -558,6 +607,11 @@ if opcion == "Chat de IA":
                         prompt_sistema = "Eres un profesor súper divertido y amigable. Explica cualquier tema complejo (ciencia, matemáticas, historia) como si el usuario tuviera 10 años. Usa ejemplos con juguetes, videojuegos o fútbol para que se entienda fácil."
                     elif modo_chat == "Programador 💻":
                         prompt_sistema = "Eres un ingeniero de software senior. Escribe código limpio, eficiente y comentado. Si el usuario te pide ayuda con un error, explícale por qué ocurrió y dale la solución. Usa bloques de código Markdown."
+
+                    # 🧠 INYECCIÓN DE MEMORIA A LARGO PLAZO
+                    if st.session_state.memoria:
+                        memoria_str = "\n".join([f"- {recuerdo}" for recuerdo in st.session_state.memoria])
+                        prompt_sistema += f"\n\nINFORMACIÓN QUE RECUERDAS SOBRE EL USUARIO (Úsala para personalizar tus respuestas, no la menciones a menos que sea relevante):\n{memoria_str}"
 
                     prompt_final = (prompt or "") + texto_archivos
                     if contenido_multimodal:
