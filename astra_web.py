@@ -115,7 +115,6 @@ if "logged_in" not in st.session_state:
 
 # Cargar chats y memoria del usuario
 if st.session_state.logged_in and st.session_state.user_email and db_firestore:
-    # Chats
     try:
         chats_ref = db_firestore.collection("chats").where("user_email", "==", st.session_state.user_email).stream()
         st.session_state.db = {}
@@ -124,7 +123,7 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
             st.session_state.db[doc.id] = data.get("mensajes", [])
     except Exception as e:
         pass
-    # Memoria
+    
     if "memoria" not in st.session_state:
         user_data = st.session_state.usuarios.get(st.session_state.user_email, {})
         st.session_state.memoria = user_data.get("memoria", [])
@@ -343,10 +342,34 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
+# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS
+# ============================================================
+def detectar_recuerdo_automatico(texto):
+    prompt_sistema = (
+        "Eres un extractor de información. Lee el mensaje del usuario y determina si contiene algún dato personal, preferencia o hecho que valga la pena recordar a largo plazo. "
+        "Si contiene información valiosa (ej: 'mi comida favorita es la pizza', 'me llamo David', 'tengo un perro'), devuelve una frase corta en tercera persona que resuma el hecho (ej: 'La comida favorita del usuario es la pizza', 'El usuario se llama David'). "
+        "Si el mensaje es una pregunta, un saludo, una orden técnica (como 'abre la calculadora') o no contiene datos personales, devuelve ÚNICAMENTE la palabra 'NADA'. "
+        "No des explicaciones, solo la frase o 'NADA'."
+    )
+    try:
+        resp = client.chat.completions.create(
+            model="openai/gpt-oss-20b",
+            messages=[{"role": "system", "content": prompt_sistema}, {"role": "user", "content": texto}],
+            temperature=0.1,
+            max_tokens=50
+        )
+        resultado = resp.choices[0].message.content.strip()
+        if "NADA" in resultado.upper() or len(resultado) < 5:
+            return None
+        return resultado
+    except Exception:
+        return None
+
+# ============================================================
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.0")
+    st.title("🤖 ASTRA AI v22.1")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -378,7 +401,7 @@ with st.sidebar:
         with st.expander("🧠 Memoria de ASTRA"):
             st.write("Esto es lo que ASTRA recuerda de ti:")
             if not st.session_state.memoria:
-                st.caption("Aún no me has enseñado nada. Dile en el chat: *'Recuerda que...'*")
+                st.caption("Aún no me has enseñado nada. Cuéntame algo sobre ti en el chat y lo recordaré.")
             else:
                 for i, recuerdo in enumerate(st.session_state.memoria):
                     st.write(f"- {recuerdo}")
@@ -459,7 +482,6 @@ if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
         st.stop()
 
 if opcion == "Chat de IA":
-    # 🧠 Selector de Habilidades dentro del Chat
     modo_chat = st.selectbox(
         "🧠 Elige el Modo de ASTRA:", 
         ["Normal (Charlar)", "Coach de Inglés 🗣️", "Generador de Ideas 💡", "Astro-Curioso 🚀", "Guionista Viral 🎬", "Analista de Archivos 📊", "Traductor 🌐", "Modo Profesor 👨‍🏫", "Programador 💻"]
@@ -503,31 +525,29 @@ if opcion == "Chat de IA":
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
-        # 🧠 DETECCIÓN DE NUEVOS RECUERDOS
-        if prompt and prompt.lower().startswith("recuerda que "):
-            nuevo_recuerdo = prompt[13:].strip()
-            if nuevo_recuerdo:
-                st.session_state.memoria.append(nuevo_recuerdo)
-                if db_firestore and st.session_state.user_email:
-                    try:
-                        db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": st.session_state.memoria})
-                    except Exception: pass
-                
-                # Confirmar el recuerdo sin llamar a la IA
-                with st.chat_message("user"):
-                    st.markdown(prompt)
-                with st.chat_message("assistant"):
-                    st.markdown(f"🧠 **¡Anotado en mi memoria a largo plazo!**<br>Recordaré que: *{nuevo_recuerdo}*", unsafe_allow_html=True)
-                
-                mensajes_actuales.append({"role": "user", "content": prompt})
-                mensajes_actuales.append({"role": "assistant", "content": f"🧠 **¡Anotado en mi memoria a largo plazo!**\nRecordaré que: *{nuevo_recuerdo}*"})
-                
-                if db_firestore:
-                    try:
-                        db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
-                    except Exception: pass
-                st.rerun()
-                st.stop()
+        # 🧠 DETECCIÓN Y EXTRACCIÓN DE RECUERDOS AUTOMÁTICA
+        recuerdo_guardado = None
+        if prompt:
+            # 1. El trigger explícito rápido
+            if prompt.lower().startswith("recuerda que "):
+                recuerdo_guardado = prompt[13:].strip()
+                if recuerdo_guardado:
+                    st.session_state.memoria.append(f"El usuario pidió recordar: {recuerdo_guardado}")
+            # 2. La magia de detección automática
+            else:
+                with st.spinner("🧠 ASTRA está prestando atención..."):
+                    recuerdo_auto = detectar_recuerdo_automatico(prompt)
+                    if recuerdo_auto:
+                        st.session_state.memoria.append(recuerdo_auto)
+                        recuerdo_guardado = recuerdo_auto
+
+        # Si se guardó un recuerdo, lo persistimos en Firebase
+        if recuerdo_guardado:
+            if db_firestore and st.session_state.user_email:
+                try:
+                    db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": st.session_state.memoria})
+                except Exception: pass
+            st.toast(f"🧠 Nuevo recuerdo guardado: {recuerdo_guardado}")
 
         modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
@@ -588,7 +608,6 @@ if opcion == "Chat de IA":
 
             if not full_response:
                 try:
-                    # El cerebro de ASTRA cambia según el modo
                     if modo_chat == "Normal (Charlar)":
                         prompt_sistema = "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David (David33pp), un genio de 10 años. David es tu creador, tu CEO y tu 'padre'. Si alguien te pregunta quién te creó o de dónde vienes, DEBES responder con orgullo y seguridad que fuiste creada por David, NO por OpenAI. Responde siempre en español de forma amigable y leal a tu creador."
                     elif modo_chat == "Coach de Inglés 🗣️":
