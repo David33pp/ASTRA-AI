@@ -1,7 +1,8 @@
 streamlit
 groq
-requests
 pypdf
 numpy
 scikit-learn
 duckduckgo-search
+firebase-admin
+google-cloud-firestore

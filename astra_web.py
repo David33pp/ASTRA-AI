@@ -24,6 +24,8 @@ from sklearn.model_selection import train_test_split
 from duckduckgo_search import DDGS
 import subprocess
 from datetime import datetime
+import firebase_admin
+from firebase_admin import credentials, firestore
 
 # ============================================================
 # 👑 DETECCIÓN DE MODO CEO (Local Windows vs Nube)
@@ -52,7 +54,29 @@ client = Groq(api_key=API_KEY)
 st.set_page_config(page_title="ASTRA AI", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 
 # ============================================================
-# 📱 MAGIA PWA (Para que se vea como App en el celular)
+# 🔥 INICIALIZACIÓN DE FIREBASE
+# ============================================================
+@st.cache_resource
+def init_firebase():
+    try:
+        if "firebase" in st.secrets:
+            cred_dict = dict(st.secrets["firebase"])
+            if "private_key" in cred_dict:
+                cred_dict["private_key"] = cred_dict["private_key"].replace("\\n", "\n")
+            cred = credentials.Certificate(cred_dict)
+        else:
+            return None
+        
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app(cred)
+        return firestore.client()
+    except Exception as e:
+        return None
+
+db_firestore = init_firebase()
+
+# ============================================================
+# 📱 MAGIA PWA
 # ============================================================
 pwa_code = """
 <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
@@ -63,34 +87,24 @@ pwa_code = """
 components.html(pwa_code, height=0)
 
 # ============================================================
-# SISTEMA DE GUARDADO MULTI-CHAT Y USUARIOS
+# SISTEMA DE USUARIOS Y CHATS (CON FIRESTORE)
 # ============================================================
-ARCHIVO_DB = "chats_db.json"
-ARCHIVO_USUARIOS = "usuarios_db.json"
-
-def cargar_json(archivo):
-    if os.path.exists(archivo):
-        try:
-            with open(archivo, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except: return {}
-    return {}
-
-def guardar_json(archivo, data):
-    with open(archivo, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=4)
-
-if "db" not in st.session_state:
-    st.session_state.db = cargar_json(ARCHIVO_DB)
-if "usuarios" not in st.session_state:
-    st.session_state.usuarios = cargar_json(ARCHIVO_USUARIOS)
-
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
-# ============================================================
-# 🔗 SESIÓN PERSISTENTE (NATIVA DE STREAMLIT)
-# ============================================================
+if "usuarios" not in st.session_state:
+    st.session_state.usuarios = {}
+    if db_firestore:
+        try:
+            users_ref = db_firestore.collection("usuarios").stream()
+            for doc in users_ref:
+                st.session_state.usuarios[doc.id] = doc.to_dict()
+        except Exception as e:
+            pass
+
+if "db" not in st.session_state:
+    st.session_state.db = {} 
+
 if "user_email" in st.query_params and not ES_CEO_LOCAL:
     st.session_state.logged_in = True
     st.session_state.user_email = st.query_params["user_email"]
@@ -99,35 +113,44 @@ if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user_email = None
 
+if st.session_state.logged_in and st.session_state.user_email and db_firestore:
+    try:
+        chats_ref = db_firestore.collection("chats").where("user_email", "==", st.session_state.user_email).stream()
+        st.session_state.db = {}
+        for doc in chats_ref:
+            data = doc.to_dict()
+            st.session_state.db[doc.id] = data.get("mensajes", [])
+    except Exception as e:
+        pass
+
 # ============================================================
-# DISEÑO DINÁMICO Y RESPONSIVO (CSS)
+# 🎨 DISEÑO DINÁMICO (CALIFORNIA SUNSET)
 # ============================================================
 if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
-if st.session_state.modo_oscuro:
-    bg_color, text_color, sidebar_bg, input_bg, border_color, msg_bg = "#0e1117", "#ffffff", "#161b22", "#161b22", "#30363d", "#161b22"
-else:
-    bg_color, text_color, sidebar_bg, input_bg, border_color, msg_bg = "#ffffff", "#000000", "#f0f2f6", "#ffffff", "#d1d5db", "#f9f9f9"
+if st.session_state.modo_oscuro: text_color = "#ffffff"
+else: text_color = "#000000"
 
 st.markdown(f"""
 <style>
-    .stApp {{ background-color: {bg_color} !important; color: {text_color} !important; }}
-    [data-testid="stSidebar"] {{ background-color: {sidebar_bg} !important; border-right: 1px solid {border_color} !important; }}
+    .stApp {{ background: linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%) !important; color: {text_color} !important; }}
+    [data-testid="stSidebar"] {{ background: rgba(22, 27, 34, 0.7) !important; backdrop-filter: blur(12px) !important; border-right: 1px solid rgba(255, 75, 75, 0.2) !important; }}
     [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
-    [data-testid="stSidebar"] .stButton > button {{ background-color: transparent !important; border: none !important; box-shadow: none !important; }}
-    [data-testid="stChatInput"] {{ background-color: {input_bg} !important; border: 1px solid {border_color} !important; }}
-    [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: {text_color} !important; }}
-    [data-testid="stChatMessage"] {{ background-color: {msg_bg} !important; border: 1px solid {border_color} !important; border-radius: 10px; color: {text_color} !important; }}
+    .stButton > button {{ background: linear-gradient(90deg, #ff4b4b 0%, #ff8c00 100%) !important; color: white !important; border: none !important; border-radius: 12px !important; box-shadow: 0 4px 15px rgba(255, 75, 75, 0.4) !important; transition: all 0.3s ease !important; }}
+    .stButton > button:hover {{ transform: translateY(-2px) !important; box-shadow: 0 6px 20px rgba(255, 75, 75, 0.6) !important; }}
+    [data-testid="stSidebar"] .stButton > button {{ background: transparent !important; border: none !important; box-shadow: none !important; color: {text_color} !important; }}
+    [data-testid="stSidebar"] .stButton > button:hover {{ background: rgba(255, 75, 75, 0.1) !important; }}
+    [data-testid="stChatInput"] {{ background-color: rgba(22, 27, 34, 0.8) !important; border: 1px solid rgba(255, 140, 0, 0.3) !important; border-radius: 15px !important; }}
+    [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; caret-color: #ff8c00 !important; }}
+    [data-testid="stChatMessage"] {{ background-color: rgba(22, 27, 34, 0.8) !important; border: 1px solid rgba(255, 75, 75, 0.2) !important; border-radius: 15px !important; color: {text_color} !important; backdrop-filter: blur(8px) !important; }}
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
-
-    div[data-baseweb="input"] > div {{ background-color: {sidebar_bg} !important; border: 1px solid {border_color} !important; color: {text_color} !important; }}
+    div[data-baseweb="input"] > div {{ background-color: rgba(22, 27, 34, 0.8) !important; border: 1px solid rgba(255, 140, 0, 0.3) !important; color: {text_color} !important; border-radius: 10px !important; }}
     input {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
     .stTextInput label {{ color: {text_color} !important; }}
-
     @media screen and (max-width: 768px) {{
         [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; box-shadow: 5px 0px 15px rgba(0,0,0,0.5) !important; z-index: 999999 !important; }}
         .stButton > button {{ min-height: 50px !important; font-size: 16px !important; margin-bottom: 8px !important; }}
         [data-testid="stChatMessage"] {{ padding: 10px !important; font-size: 15px !important; }}
-        [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; background-color: {sidebar_bg} !important; padding: 10px !important; }}
+        [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; background-color: rgba(22, 27, 34, 0.9) !important; padding: 10px !important; }}
         h1 {{ font-size: 24px !important; }} h2 {{ font-size: 20px !important; }} h3 {{ font-size: 18px !important; }}
         .block-container {{ padding-top: 2rem !important; padding-bottom: 5rem !important; padding-left: 1rem !important; padding-right: 1rem !important; }}
     }}
@@ -153,7 +176,6 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
             pass_in = st.text_input("Contraseña", type="password", key="login_pass")
             
             if st.button("Entrar a ASTRA", use_container_width=True, type="primary"):
-                # 🛡️ PARCHE: Verificamos que el usuario aún exista en la base de datos
                 if email_in in st.session_state.usuarios and st.session_state.usuarios[email_in]["pass"] == hash_password(pass_in):
                     st.session_state.logged_in = True
                     st.session_state.user_email = email_in
@@ -161,7 +183,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                     time.sleep(0.5)
                     st.rerun()
                 else:
-                    st.error("Credenciales incorrectas o cuenta expirada. Verifica tus datos.")
+                    st.error("Credenciales incorrectas o cuenta expirada.")
                     
         with tab2:
             email_reg = st.text_input("Nuevo Correo Gmail", key="reg_email")
@@ -198,8 +220,16 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                 if st.button("Verificar y Crear Cuenta", type="primary", use_container_width=True):
                     if codigo_ingresado == st.session_state.temp_reg["codigo"]:
                         nuevo_email = st.session_state.temp_reg["email"]
-                        st.session_state.usuarios[nuevo_email] = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
-                        guardar_json(ARCHIVO_USUARIOS, st.session_state.usuarios)
+                        nuevo_usuario = {"pass": st.session_state.temp_reg["pass"], "plan": "Gratis"}
+                        
+                        if db_firestore:
+                            try:
+                                db_firestore.collection("usuarios").document(nuevo_email).set(nuevo_usuario)
+                                st.session_state.usuarios[nuevo_email] = nuevo_usuario
+                            except Exception as e:
+                                st.error(f"Error guardando usuario: {e}")
+                        else:
+                            st.session_state.usuarios[nuevo_email] = nuevo_usuario
                         
                         st.session_state.logged_in = True
                         st.session_state.user_email = nuevo_email
@@ -295,16 +325,15 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# BARRA LATERAL (CON EL PARCHE DE SEGURIDAD)
+# BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v18.2")
+    st.title("🤖 ASTRA AI v20.0")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
         plan_actual = "CEO"
     else:
-        # 🛡️ EL PARCHE ANTI-CRASH
         if st.session_state.user_email in st.session_state.usuarios:
             plan_actual = st.session_state.usuarios[st.session_state.user_email].get("plan", "Gratis")
             st.info(f"👤 **{st.session_state.user_email}**\nPlan: **{plan_actual}**")
@@ -317,7 +346,6 @@ with st.sidebar:
                 time.sleep(0.5)
                 st.rerun()
         else:
-            # Si el usuario se borró (por el reinicio de Streamlit), lo sacamos al Login limpiamente
             st.session_state.logged_in = False
             st.session_state.user_email = None
             if "user_email" in st.query_params:
@@ -331,8 +359,15 @@ with st.sidebar:
     if st.button("➕ Nuevo Chat", use_container_width=True):
         nuevo_id = str(time.time())
         st.session_state.db[nuevo_id] = []
+        if db_firestore and st.session_state.user_email:
+            try:
+                db_firestore.collection("chats").document(nuevo_id).set({
+                    "user_email": st.session_state.user_email,
+                    "mensajes": []
+                })
+            except Exception as e:
+                pass
         st.session_state.chat_actual = nuevo_id
-        guardar_json(ARCHIVO_DB, st.session_state.db)
         st.rerun()
         
     st.write("**Tus conversaciones:**")
@@ -340,7 +375,13 @@ with st.sidebar:
         if not st.session_state.db:
             nuevo_id = str(time.time())
             st.session_state.db[nuevo_id] = []
-            guardar_json(ARCHIVO_DB, st.session_state.db)
+            if db_firestore and st.session_state.user_email:
+                try:
+                    db_firestore.collection("chats").document(nuevo_id).set({
+                        "user_email": st.session_state.user_email,
+                        "mensajes": []
+                    })
+                except Exception: pass
             st.session_state.chat_actual = nuevo_id
         else:
             st.session_state.chat_actual = list(st.session_state.db.keys())[-1]
@@ -359,7 +400,10 @@ with st.sidebar:
         with col_del:
             if st.button("🗑️", key=f"del_{chat_id}", use_container_width=True):
                 del st.session_state.db[chat_id]
-                guardar_json(ARCHIVO_DB, st.session_state.db)
+                if db_firestore:
+                    try:
+                        db_firestore.collection("chats").document(chat_id).delete()
+                    except Exception: pass
                 if st.session_state.chat_actual == chat_id:
                     if st.session_state.db: st.session_state.chat_actual = list(st.session_state.db.keys())[-1]
                     else: st.session_state.chat_actual = None
@@ -367,7 +411,7 @@ with st.sidebar:
                 
     st.write("---")
     st.write("**Herramientas:**")
-    opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
+    opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Habilidades 🧠", "Planes y Precios 💳"]
     if ES_CEO_LOCAL: opciones_menu.extend(["Control de PC 💻", "Auto-Mejora 🛠️"])
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
@@ -381,7 +425,7 @@ if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
         st.stop()
 
 if opcion == "Chat de IA":
-    mensajes_actuales = st.session_state.db[st.session_state.chat_actual]
+    mensajes_actuales = st.session_state.db.get(st.session_state.chat_actual, [])
     for idx, message in enumerate(mensajes_actuales):
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -444,7 +488,10 @@ if opcion == "Chat de IA":
             if archivos: st.caption(f"📎 {len(archivos)} archivo(s)")
         
         mensajes_actuales.append({"role": "user", "content": (prompt or "") + (f" (Adjuntos)" if archivos else "")})
-        guardar_json(ARCHIVO_DB, st.session_state.db)
+        if db_firestore:
+            try:
+                db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
+            except Exception as e: pass
 
         with st.chat_message("assistant"):
             message_placeholder = st.empty()
@@ -488,8 +535,83 @@ if opcion == "Chat de IA":
             message_placeholder.markdown(full_response)
         
         mensajes_actuales.append({"role": "assistant", "content": full_response})
-        guardar_json(ARCHIVO_DB, st.session_state.db)
+        if db_firestore:
+            try:
+                db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
+            except Exception as e: pass
         st.rerun()
+
+# ============================================================
+# NUEVAS HABILIDADES
+# ============================================================
+elif opcion == "Habilidades 🧠":
+    st.header("Habilidades Especiales de ASTRA 🧠")
+    habilidad = st.selectbox("Elige una habilidad:", ["Traductor 🌐", "Generador de Código 💻", "Modo Profesor 👨‍🏫"])
+    
+    if habilidad == "Traductor 🌐":
+        st.subheader("Traductor Multilingüe")
+        col1, col2 = st.columns(2)
+        with col1:
+            idioma_origen = st.selectbox("Idioma de origen:", ["Español", "Inglés", "Francés", "Alemán", "Portugués", "Italiano"])
+        with col2:
+            idioma_destino = st.selectbox("Idioma de destino:", ["Español", "Inglés", "Francés", "Alemán", "Portugués", "Italiano"])
+        
+        texto_traducir = st.text_area("Texto a traducir:", height=150)
+        
+        if st.button("Traducir", type="primary"):
+            if not texto_traducir.strip():
+                st.warning("Por favor, ingresa texto para traducir.")
+            else:
+                with st.spinner("Traduciendo..."):
+                    prompt = f"Traduce el siguiente texto de {idioma_origen} a {idioma_destino}. Devuelve SOLO la traducción, sin explicaciones.\n\nTexto: {texto_traducir}"
+                    try:
+                        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres un traductor profesional."}, {"role": "user", "content": prompt}], temperature=0.2)
+                        traduccion = resp.choices[0].message.content.strip()
+                        st.success("Traducción:")
+                        st.markdown(f"**{traduccion}**")
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+    
+    elif habilidad == "Generador de Código 💻":
+        st.subheader("Generador de Código")
+        st.write("Pídele a ASTRA que escriba código para ti.")
+        
+        lenguaje = st.selectbox("Lenguaje:", ["Python", "JavaScript", "HTML/CSS", "SQL"])
+        descripcion = st.text_area("Describe qué quieres que haga el código:", height=150)
+        
+        if st.button("Generar Código", type="primary"):
+            if not descripcion.strip():
+                st.warning("Por favor, describe el código que necesitas.")
+            else:
+                with st.spinner("Generando código..."):
+                    prompt = f"Escribe código en {lenguaje} que haga lo siguiente: {descripcion}. Devuelve SOLO el código, sin explicaciones. Usa bloques de código Markdown."
+                    try:
+                        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres un programador experto."}, {"role": "user", "content": prompt}], temperature=0.2)
+                        codigo = resp.choices[0].message.content.strip()
+                        st.success("Código generado:")
+                        st.code(codigo, language=lenguaje.lower() if lenguaje != "HTML/CSS" else "html")
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+    
+    elif habilidad == "Modo Profesor 👨‍🏫":
+        st.subheader("Modo Profesor: Aprende con ASTRA")
+        st.write("Pídele a ASTRA que te explique cualquier tema como si tuvieras 10 años.")
+        
+        tema = st.text_input("¿Qué tema quieres aprender?")
+        nivel = st.select_slider("Nivel de dificultad:", options=["Muy fácil", "Fácil", "Normal", "Difícil", "Muy difícil"], value="Fácil")
+        
+        if st.button("Explicar", type="primary"):
+            if not tema.strip():
+                st.warning("Por favor, escribe un tema.")
+            else:
+                with st.spinner("Preparando la explicación..."):
+                    prompt = f"Explica el tema '{tema}' como si tuvieras 10 años, con nivel de dificultad '{nivel}'. Usa ejemplos divertidos y un lenguaje sencillo. Al final, hazme una pregunta para ver si entendí."
+                    try:
+                        resp = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Eres un profesor divertido y amigable."}, {"role": "user", "content": prompt}], temperature=0.7)
+                        explicacion = resp.choices[0].message.content.strip()
+                        st.markdown(explicacion)
+                    except Exception as e:
+                        st.error(f"Error: {e}")
 
 elif opcion == "Planes y Precios 💳":
     if ES_CEO_LOCAL:
@@ -510,18 +632,13 @@ elif opcion == "Planes y Precios 💳":
             st.subheader("Básico 🚀")
             st.markdown("### $15.000 COP")
             st.markdown("- Chat Ilimitado\n- **Búsqueda Web**\n- Red Neuronal")
-            
-            # 👇 AQUÍ VAN LOS LINKS DE NEQUI (Pégalos el lunes)
             LINK_PAGO_BASICO = "PEGA_AQUI_TU_LINK_DE_NEQUI_BASICO"
             st.link_button("Pagar con Nequi", LINK_PAGO_BASICO, type="primary", use_container_width=True)
             st.caption("Envía el comprobante a mi correo para activarlo.")
-            
         with col3:
             st.subheader("Pro 💎")
             st.markdown("### $45.000 COP")
             st.markdown("- Todo Básico\n- **Imágenes**\n- **Archivos/Voz**")
-            
-            # 👇 AQUÍ VAN LOS LINKS DE NEQUI (Pégalos el lunes)
             LINK_PAGO_PRO = "PEGA_AQUI_TU_LINK_DE_NEQUI_PRO"
             st.link_button("Pagar con Nequi", LINK_PAGO_PRO, type="primary", use_container_width=True)
             st.caption("Envía el comprobante a mi correo para activarlo.")
