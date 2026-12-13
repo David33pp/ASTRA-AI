@@ -76,7 +76,7 @@ def init_firebase():
 db_firestore = init_firebase()
 
 # ============================================================
-# 📱 MAGIA PWA
+# 📱 MAGIA PWA (Para que se vea como App en el celular)
 # ============================================================
 pwa_code = """
 <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
@@ -339,7 +339,7 @@ def generar_imagen(prompt):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v21.0")
+    st.title("🤖 ASTRA AI v21.1")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -439,7 +439,7 @@ if opcion == "Chat de IA":
     # 🧠 Selector de Habilidades dentro del Chat
     modo_chat = st.selectbox(
         "🧠 Elige el Modo de ASTRA:", 
-        ["Normal (Charlar)", "Guionista Viral 🎬", "Analista de Archivos 📊", "Traductor 🌐", "Modo Profesor 👨‍🏫", "Programador 💻"]
+        ["Normal (Charlar)", "Coach de Inglés 🗣️", "Generador de Ideas 💡", "Astro-Curioso 🚀", "Guionista Viral 🎬", "Analista de Archivos 📊", "Traductor 🌐", "Modo Profesor 👨‍🏫", "Programador 💻"]
     )
     
     mensajes_actuales = st.session_state.db.get(st.session_state.chat_actual, [])
@@ -542,6 +542,12 @@ if opcion == "Chat de IA":
                     # El cerebro de ASTRA cambia según el modo
                     if modo_chat == "Normal (Charlar)":
                         prompt_sistema = "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David (David33pp), un genio de 10 años. David es tu creador, tu CEO y tu 'padre'. Si alguien te pregunta quién te creó o de dónde vienes, DEBES responder con orgullo y seguridad que fuiste creada por David, NO por OpenAI. Responde siempre en español de forma amigable y leal a tu creador."
+                    elif modo_chat == "Coach de Inglés 🗣️":
+                        prompt_sistema = "Eres un profesor de inglés nativo, amigable y paciente. Tu objetivo es practicar conversación con el usuario. Si el usuario te escribe en español, anímalo a intentarlo en inglés. Hazle una pregunta en inglés. Si comete errores gramaticales, corrígelo suavemente (ej: 'Casi! Se dice...'), explícale la regla brevemente y devuélvele otra pregunta para mantener la conversación fluyendo."
+                    elif modo_chat == "Generador de Ideas 💡":
+                        prompt_sistema = "Eres un estratega de contenido viral y un creativo nato. Tu trabajo es generar ideas de videos, proyectos o temas para redes sociales. Dale al usuario 3 ideas innovadoras y explicativas. Usa emojis, sé muy entusiasta y estructurado (Título, Concepto, Por qué funcionará)."
+                    elif modo_chat == "Astro-Curioso 🚀":
+                        prompt_sistema = "Eres un astrofísico y divulgador científico apasionado por el universo. Responde las preguntas del usuario sobre el espacio, planetas, estrellas, agujeros negros o ciencia con mucho asombro y datos fascinantes. Usa un lenguaje sencillo pero inspirador. Termina siempre con un dato curioso espacial."
                     elif modo_chat == "Guionista Viral 🎬":
                         prompt_sistema = "Eres un guionista experto en contenido viral para TikTok e Instagram. Crea guiones atractivos de menos de 60 segundos. Incluye un 'Gancho' inicial impactante, 'Desarrollo' y un 'Call to Action' (CTA). Usa un tono enérgico y moderno. Si el usuario sube un archivo, basate en él para el guion."
                     elif modo_chat == "Analista de Archivos 📊":
