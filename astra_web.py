@@ -374,7 +374,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.9")
+    st.title("🤖 ASTRA AI v30.0")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -527,7 +527,7 @@ if opcion == "Chat de IA":
         # 🔑 DETECCIÓN DE COMANDOS SECRETOS Y ACTUALIZACIÓN DE PLAN
         if prompt:
             if "//rey33pp" in prompt:
-                st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey 33pp"
+                st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
                 plan_actual = "Rey 33pp"
                 if db_firestore:
                     db_firestore.collection("usuarios").document(st.session_state.user_email).update({"plan": "Rey 33pp"})
