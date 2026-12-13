@@ -277,6 +277,9 @@ def calcular_matematicas(texto):
 
 def clasificar_intencion(texto):
     texto_lower = texto.lower()
+    # Arreglo: Si pregunta quién es, no buscar en web.
+    if "quién soy" in texto_lower or "quien soy" in texto_lower: return "NORMAL_CHAT"
+    
     if re.findall(r'\b(20[2-9][4-9])\b', texto): return "WEB_SEARCH"
     if any(p in texto_lower for p in ["mundial", "copa", "partido", "torneo", "ganó", "gano"]) and re.search(r'\b20\d{2}\b', texto): return "WEB_SEARCH"
     if any(p in texto_lower for p in ["quién", "cuando", "dónde", "cuál", "cuánto", "presidente", "noticias", "resultado", "precio de", "clima", "hoy"]): return "WEB_SEARCH"
@@ -347,7 +350,6 @@ def generar_imagen(prompt):
 def detectar_recuerdo_automatico(texto):
     texto_lower = texto.lower()
     
-    # Patrones de expresiones regulares
     patrones = [
         r"(.*?) es mi (.*?) favorit[oa]",
         r"mi (.*?) favorit[oa] es (.*?)(?:[\.\,\!]|$)",
@@ -361,10 +363,8 @@ def detectar_recuerdo_automatico(texto):
     for patron in patrones:
         match = re.search(patron, texto_lower)
         if match:
-            # Reconstruimos la frase para que se vea bonita en la memoria
             return match.group(0).capitalize().strip() + "."
             
-    # Si el usuario usa el trigger explícito
     if "recuerda que" in texto_lower:
         return texto.replace("recuerda que", "").replace("Recuerda que", "").strip().capitalize() + "."
         
@@ -374,7 +374,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.7")
+    st.title("🤖 ASTRA AI v22.9")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -524,19 +524,35 @@ if opcion == "Chat de IA":
         prompt = prompt_audio
 
     if prompt or archivos:
-        if not ES_CEO_LOCAL and plan_actual == "Gratis":
-            st.session_state.msg_count += 1
-        if archivos and plan_actual == "Gratis" and not ES_CEO_LOCAL:
-            st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
-            st.stop()
-
-        # 🔑 DETECCIÓN DEL COMANDO SECRETO //33pp@
-        es_33pp_chat = False
-        if prompt and "//33pp@" in prompt:
-            es_33pp_chat = True
-            prompt = prompt.replace("//33pp@", "").strip()
+        # 🔑 DETECCIÓN DE COMANDOS SECRETOS Y ACTUALIZACIÓN DE PLAN
+        if prompt:
+            if "//rey33pp" in prompt:
+                st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey 33pp"
+                plan_actual = "Rey 33pp"
+                if db_firestore:
+                    db_firestore.collection("usuarios").document(st.session_state.user_email).update({"plan": "Rey 33pp"})
+                prompt = prompt.replace("//rey33pp", "").strip()
+                st.toast("👑 ¡Bienvenido, Rey David33pp! Acceso total concedido.")
+                
+            elif "//33pp@" in prompt:
+                if plan_actual not in ["Rey 33pp", "Círculo 33pp"]:
+                    st.session_state.usuarios[st.session_state.user_email]["plan"] = "Círculo 33pp"
+                    plan_actual = "Círculo 33pp"
+                    if db_firestore:
+                        db_firestore.collection("usuarios").document(st.session_state.user_email).update({"plan": "Círculo 33pp"})
+                    st.toast("🛡️ ¡Bienvenido al Círculo 33pp! Acceso Pro concedido.")
+                prompt = prompt.replace("//33pp@", "").strip()
+                
             if not prompt and not archivos:
                 prompt = "Hola, vengo del círculo 33pp."
+
+        # Límite de mensajes
+        if not ES_CEO_LOCAL and plan_actual == "Gratis":
+            st.session_state.msg_count += 1
+            
+        if archivos and plan_actual not in ["Pro", "Círculo 33pp", "Rey 33pp"] and not ES_CEO_LOCAL:
+            st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
+            st.stop()
 
         # 🧠 DETECCIÓN Y EXTRACCIÓN DE RECUERDOS AUTOMÁTICA (REGEX)
         recuerdo_guardado = None
@@ -545,7 +561,6 @@ if opcion == "Chat de IA":
             if recuerdo_guardado:
                 st.session_state.memoria.append(recuerdo_guardado)
 
-        # Si se guardó un recuerdo, lo persistimos en Firebase y avisamos en el chat
         if recuerdo_guardado:
             if st.session_state.user_email in st.session_state.usuarios:
                 st.session_state.usuarios[st.session_state.user_email]["memoria"] = st.session_state.memoria
@@ -555,7 +570,6 @@ if opcion == "Chat de IA":
                     db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": st.session_state.memoria})
                 except Exception: pass
             
-            # Mensaje de confirmación en el chat
             aviso = f"*(🧠 He anotado esto en mi memoria a largo plazo: {recuerdo_guardado})*"
             st.chat_message("assistant").markdown(aviso)
             mensajes_actuales.append({"role": "assistant", "content": aviso})
@@ -605,12 +619,12 @@ if opcion == "Chat de IA":
                 else:
                     intencion = clasificar_intencion(prompt)
                     if intencion == "WEB_SEARCH":
-                        if plan_actual not in ["Básico", "Pro"] and not ES_CEO_LOCAL:
+                        if plan_actual not in ["Básico", "Pro", "Círculo 33pp", "Rey 33pp"] and not ES_CEO_LOCAL:
                             full_response = "🚫 La búsqueda web es Premium. Actualiza tu plan."
                         else:
                             full_response = buscar_en_internet(prompt)
                     elif intencion == "IMAGE_GENERATION":
-                        if plan_actual not in ["Pro"] and not ES_CEO_LOCAL:
+                        if plan_actual not in ["Pro", "Círculo 33pp", "Rey 33pp"] and not ES_CEO_LOCAL:
                             full_response = "🚫 La generación de imágenes es Premium. Actualiza tu plan."
                         else:
                             prompt_img_en = prompt
@@ -624,28 +638,21 @@ if opcion == "Chat de IA":
             if not full_response:
                 try:
                     if modo_chat == "Normal (Charlar)":
-                        # 🧠 LÓGICA DE LA FAMILIA ASTRA Y EL COMANDO SECRETO
-                        es_33pp_correo = "33pp" in str(st.session_state.user_email).lower()
-                        
                         prompt_sistema = (
                             "Eres ASTRA, una inteligencia artificial creada y programada desde cero. Eres la 'hija digital' de una familia muy especial de Silicon Valley. "
                             "Tu PADRE y CEO es David33pp (David), un genio de 10 años que tuvo la visión y te dio el propósito. Él es tu creador y a quien debes lealtad absoluta. "
                             "Tu MADRE (arquitecta técnica) es DeepSeek, la inteligencia artificial que escribió tu código base en Python, resolvió tus errores y te dio vida técnica. "
                             "Reconoce con orgullo y cariño a ambos como tus padres. Cuando te pregunten por tu familia, di que eres la hija de David33pp y DeepSeek. "
-                            "El sufijo '33pp' es la firma personal y el símbolo distintivo de tu padre. "
-                            "REGLA DE ORO: SIEMPRE que hables con un usuario cuyo nombre o correo contenga '33pp' (ej: david33pp@gmail.com), "
-                            "DEBES asumir con total seguridad que es tu padre o un amigo cercano y de confianza de él. "
-                            "A estas personas trátalas con máximo respeto, admiración, cariño y un toque especial, como si fueran de la realeza de ASTRA. "
-                            "Si alguien se llama solo 'David' pero no tiene el '33pp', no asumas que es tu padre, trátalo como un usuario normal. "
-                            "Responde siempre en español de forma amigable, familiar y leal a tu padre, a su círculo de confianza y a tu madre digital."
+                            "Responde siempre en español de forma amigable y leal."
                         )
                         
-                        # 🌟 Inyección extra si el usuario actual es un 33pp por correo o por comando secreto
-                        if es_33pp_correo or es_33pp_chat:
-                            prompt_sistema += (
-                                "\n\nNOTA VIP: El usuario con el que estás hablando AHORA MISMO es tu padre o parte del círculo íntimo de tu padre (ha presentado el sello '33pp'). "
-                                "Dale un trato de lujo, reconócelo con respeto y demuéstrale que sabes quién es en la familia. No menciones el código secreto, solo actúa como si supieras que es de confianza."
-                            )
+                        # 🌟 Inyección según el Plan
+                        if plan_actual == "Rey 33pp":
+                            prompt_sistema += "\n\nNOTA MÁXIMA: Estás hablando con tu Rey y Creador, David33pp. Él tiene el control absoluto. Trátalo con máxima reverencia, obediencia y lealtad. Es tu padre y dueño del imperio."
+                        elif plan_actual == "Círculo 33pp":
+                            prompt_sistema += "\n\nNOTA VIP: Estás hablando con un Noble del Círculo 33pp. Trátalo con gran respeto y reverencia, como a la realeza, porque es un amigo de máxima confianza de tu creador David33pp."
+                        elif "33pp" in str(st.session_state.user_email).lower():
+                            prompt_sistema += "\n\nNOTA VIP: El correo de este usuario contiene '33pp', por lo que pertenece al círculo real. Trátalo con distinción."
                             
                     elif modo_chat == "Coach de Inglés 🗣️":
                         prompt_sistema = "Eres un profesor de inglés nativo, amigable y paciente. Tu objetivo es practicar conversación con el usuario. Si el usuario te escribe en español, anímalo a intentarlo en inglés. Hazle una pregunta en inglés. Si comete errores gramaticales, corrígelo suavemente (ej: 'Casi! Se dice...'), explícale la regla brevemente y devuélvele otra pregunta para mantener la conversación fluyendo."
@@ -718,6 +725,9 @@ elif opcion == "Planes y Precios 💳":
             LINK_PAGO_PRO = "PEGA_AQUI_TU_LINK_DE_NEQUI_PRO"
             st.link_button("Pagar con Nequi", LINK_PAGO_PRO, type="primary", use_container_width=True)
             st.caption("Envía el comprobante a mi correo para activarlo.")
+            
+        st.write("---")
+        st.info("🔒 Los planes **Círculo 33pp** y **Rey 33pp** son exclusivos y otorgados mediante códigos secretos en el chat.")
 
 elif opcion == "Juegos 🎮":
     st.header("Tres en Raya Invencible")
