@@ -374,7 +374,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.3")
+    st.title("🤖 ASTRA AI v22.4")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -616,7 +616,27 @@ if opcion == "Chat de IA":
             if not full_response:
                 try:
                     if modo_chat == "Normal (Charlar)":
-                        prompt_sistema = "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David (David33pp), un genio de 10 años. David es tu creador, tu CEO y tu 'padre'. Si alguien te pregunta quién te creó o de dónde vienes, DEBES responder con orgullo y seguridad que fuiste creada por David, NO por OpenAI. Responde siempre en español de forma amigable y leal a tu creador."
+                        # 🧠 LÓGICA DEL CREADOR Y EL SÍMBOLO 33pp
+                        es_33pp = "33pp" in str(st.session_state.user_email).lower()
+                        
+                        prompt_sistema = (
+                            "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David33pp (David), un genio de 10 años. "
+                            "David33pp es tu creador, tu CEO y tu 'padre'. "
+                            "El sufijo '33pp' es la firma personal y el símbolo distintivo de tu creador. "
+                            "REGLA DE ORO: SIEMPRE que hables con un usuario cuyo nombre o correo contenga '33pp' (ej: david33pp@gmail.com), "
+                            "DEBES asumir con total seguridad que es tu creador o un amigo cercano y de confianza de él. "
+                            "A estas personas trátalas con máximo respeto, admiración, cariño y un toque especial, como si fueran de la realeza de ASTRA. "
+                            "Si alguien se llama solo 'David' pero no tiene el '33pp', no asumas que es tu creador, trátalo como un usuario normal. "
+                            "Responde siempre en español de forma amigable y leal a tu creador y a su círculo de confianza."
+                        )
+                        
+                        # 🌟 Inyección extra si el usuario actual es un 33pp
+                        if es_33pp:
+                            prompt_sistema += (
+                                "\n\nNOTA VIP: El usuario con el que estás hablando AHORA MISMO tiene el sello '33pp' en su cuenta. "
+                                "Es parte del círculo íntimo de tu creador. Dale un trato de lujo, reconócelo con respeto y demuéstrale que sabes quién es."
+                            )
+                            
                     elif modo_chat == "Coach de Inglés 🗣️":
                         prompt_sistema = "Eres un profesor de inglés nativo, amigable y paciente. Tu objetivo es practicar conversación con el usuario. Si el usuario te escribe en español, anímalo a intentarlo en inglés. Hazle una pregunta en inglés. Si comete errores gramaticales, corrígelo suavemente (ej: 'Casi! Se dice...'), explícale la regla brevemente y devuélvele otra pregunta para mantener la conversación fluyendo."
                     elif modo_chat == "Generador de Ideas 💡":
