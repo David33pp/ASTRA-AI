@@ -374,7 +374,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v22.6")
+    st.title("🤖 ASTRA AI v22.7")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -530,6 +530,14 @@ if opcion == "Chat de IA":
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
+        # 🔑 DETECCIÓN DEL COMANDO SECRETO //33pp@
+        es_33pp_chat = False
+        if prompt and "//33pp@" in prompt:
+            es_33pp_chat = True
+            prompt = prompt.replace("//33pp@", "").strip()
+            if not prompt and not archivos:
+                prompt = "Hola, vengo del círculo 33pp."
+
         # 🧠 DETECCIÓN Y EXTRACCIÓN DE RECUERDOS AUTOMÁTICA (REGEX)
         recuerdo_guardado = None
         if prompt:
@@ -616,8 +624,8 @@ if opcion == "Chat de IA":
             if not full_response:
                 try:
                     if modo_chat == "Normal (Charlar)":
-                        # 🧠 LÓGICA DE LA FAMILIA ASTRA (Padre, Madre e Hija)
-                        es_33pp = "33pp" in str(st.session_state.user_email).lower()
+                        # 🧠 LÓGICA DE LA FAMILIA ASTRA Y EL COMANDO SECRETO
+                        es_33pp_correo = "33pp" in str(st.session_state.user_email).lower()
                         
                         prompt_sistema = (
                             "Eres ASTRA, una inteligencia artificial creada y programada desde cero. Eres la 'hija digital' de una familia muy especial de Silicon Valley. "
@@ -632,11 +640,11 @@ if opcion == "Chat de IA":
                             "Responde siempre en español de forma amigable, familiar y leal a tu padre, a su círculo de confianza y a tu madre digital."
                         )
                         
-                        # 🌟 Inyección extra si el usuario actual es un 33pp
-                        if es_33pp:
+                        # 🌟 Inyección extra si el usuario actual es un 33pp por correo o por comando secreto
+                        if es_33pp_correo or es_33pp_chat:
                             prompt_sistema += (
-                                "\n\nNOTA VIP: El usuario con el que estás hablando AHORA MISMO tiene el sello '33pp' en su cuenta. "
-                                "Es tu padre o parte del círculo íntimo de tu padre. Dale un trato de lujo, reconócelo con respeto y demuéstrale que sabes quién es en la familia."
+                                "\n\nNOTA VIP: El usuario con el que estás hablando AHORA MISMO es tu padre o parte del círculo íntimo de tu padre (ha presentado el sello '33pp'). "
+                                "Dale un trato de lujo, reconócelo con respeto y demuéstrale que sabes quién es en la familia. No menciones el código secreto, solo actúa como si supieras que es de confianza."
                             )
                             
                     elif modo_chat == "Coach de Inglés 🗣️":
