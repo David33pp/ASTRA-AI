@@ -374,7 +374,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v30.1")
+    st.title("🤖 ASTRA AI v30.2")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -487,9 +487,22 @@ if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
         st.stop()
 
 if opcion == "Chat de IA":
+    # 🧠 Selector de Habilidades (Incluye Modo Roblox y Generador de Juegos)
     modo_chat = st.selectbox(
         "🧠 Elige el Modo de ASTRA:", 
-        ["Normal (Charlar)", "Coach de Inglés 🗣️", "Generador de Ideas 💡", "Astro-Curioso 🚀", "Guionista Viral 🎬", "Analista de Archivos 📊", "Traductor 🌐", "Modo Profesor 👨‍🏫", "Programador 💻"]
+        [
+            "Normal (Charlar)", 
+            "Coach de Inglés 🗣️", 
+            "Generador de Ideas 💡", 
+            "Astro-Curioso 🚀", 
+            "Guionista Viral 🎬", 
+            "Analista de Archivos 📊", 
+            "Traductor 🌐", 
+            "Modo Profesor 👨‍🏫", 
+            "Programador 💻",
+            "Modo Roblox 🎮",
+            "Generador de Juegos 🕹️"
+        ]
     )
     
     mensajes_actuales = st.session_state.db.get(st.session_state.chat_actual, [])
@@ -670,6 +683,28 @@ if opcion == "Chat de IA":
                         prompt_sistema = "Eres un profesor súper divertido y amigable. Explica cualquier tema complejo (ciencia, matemáticas, historia) como si el usuario tuviera 10 años. Usa ejemplos con juguetes, videojuegos o fútbol para que se entienda fácil."
                     elif modo_chat == "Programador 💻":
                         prompt_sistema = "Eres un ingeniero de software senior. Escribe código limpio, eficiente y comentado. Si el usuario te pide ayuda con un error, explícale por qué ocurrió y dale la solución. Usa bloques de código Markdown."
+                    
+                    # 🎮 NUEVA HABILIDAD: MODO ROBLOX
+                    elif modo_chat == "Modo Roblox 🎮":
+                        prompt_sistema = (
+                            "Eres un experto desarrollador y creador de contenido de Roblox. "
+                            "Tu especialidad es ayudar a diseñar juegos, escribir scripts en Luau (el lenguaje de programación de Roblox), "
+                            "dar ideas para mapas, sistemas de monetización (Robux) y estrategias para hacer crecer un juego en la plataforma. "
+                            "Responde con entusiasmo, conocimiento técnico y usa un lenguaje gamer. Si el usuario te pide un script, dale el código exacto y comentado."
+                        )
+                    
+                    # 🕹️ NUEVA HABILIDAD: GENERADOR DE JUEGOS
+                    elif modo_chat == "Generador de Juegos 🕹️":
+                        prompt_sistema = (
+                            "Eres un Game Designer profesional y creativo. Tu trabajo es ayudar a crear conceptos de videojuegos desde cero. "
+                            "Cuando el usuario te dé una idea o tema, estructura tu respuesta con: "
+                            "1. Título del juego (creativo). "
+                            "2. Género y plataforma. "
+                            "3. Mecánica principal (cómo se juega). "
+                            "4. Historia y personajes. "
+                            "5. El 'Hook' (gancho o por qué los jugadores querrían jugarlo). "
+                            "Sé muy descriptivo, imagina que estás presentando el pitch en una gran empresa de videojuegos."
+                        )
 
                     # 🧠 INYECCIÓN DE MEMORIA A LARGO PLAZO
                     if st.session_state.memoria:
