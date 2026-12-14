@@ -386,7 +386,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v30.4")
+    st.title("🤖 ASTRA AI v30.5")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
