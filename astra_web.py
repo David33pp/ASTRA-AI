@@ -51,7 +51,7 @@ except:
 
 client = Groq(api_key=API_KEY)
 
-st.set_page_config(page_title="ASTRA AI", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="ASTRA AI", page_icon="👑", layout="wide", initial_sidebar_state="collapsed")
 
 # ============================================================
 # 🔥 INICIALIZACIÓN DE FIREBASE
@@ -76,10 +76,10 @@ def init_firebase():
 db_firestore = init_firebase()
 
 # ============================================================
-# 📱 MAGIA PWA
+# 📱 MAGIA PWA (Logo con Corona)
 # ============================================================
 pwa_code = """
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%F0%9F%91%91%20ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e1117">
@@ -148,9 +148,21 @@ else:
 
 st.markdown(f"""
 <style>
+    @keyframes fadeInDown {{
+        from {{ opacity: 0; transform: translateY(-30px); }}
+        to {{ opacity: 1; transform: translateY(0); }}
+    }}
+    @keyframes fadeInUp {{
+        from {{ opacity: 0; transform: translateY(30px); }}
+        to {{ opacity: 1; transform: translateY(0); }}
+    }}
+    @keyframes pulseCrown {{
+        0%, 100% {{ transform: scale(1); }}
+        50% {{ transform: scale(1.08); }}
+    }}
+
     .stApp {{ background: {bg_css} !important; color: {text_color} !important; --text-color: {text_color} !important; }}
     
-    /* 🌗 FIX MODO CLARO: Forzar color de texto en markdown y widgets */
     .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span, 
     .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4, .stMarkdown h5, .stMarkdown h6,
     .stMarkdown strong, .stMarkdown em {{ color: {text_color} !important; }}
@@ -186,11 +198,47 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 # ============================================================
-# 🚪 LANDING PAGE (LOGIN Y REGISTRO)
+# 🔊 FUNCIÓN DE SONIDO "DING"
+# ============================================================
+def reproducir_sonido_respuesta():
+    components.html("""
+    <script>
+    (function() {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.35);
+        } catch(e) {}
+    })();
+    </script>
+    """, height=0)
+
+# ============================================================
+# 🚪 LANDING PAGE (LOGIN Y REGISTRO) CON ANIMACIONES
 # ============================================================
 if not ES_CEO_LOCAL and not st.session_state.logged_in:
-    st.markdown("<br><br>", unsafe_allow_html=True)
-    st.markdown(f"<h1 style='text-align: center; font-size: 4rem; margin-bottom: 0; color: {text_color};'>🤖 ASTRA AI</h1>", unsafe_allow_html=True)
+    st.markdown("""
+    <style>
+        h1 { animation: fadeInDown 0.8s ease-out, pulseCrown 3s ease-in-out 1.2s infinite; }
+        h2 { animation: fadeInDown 1s ease-out 0.2s both; }
+        .stMarkdown p { animation: fadeInUp 1s ease-out 0.4s both; }
+        .stTabs { animation: fadeInUp 1s ease-out 0.6s both; }
+    </style>
+    """, unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown(f"<h1 style='text-align: center; font-size: 4rem; margin-bottom: 0; color: {text_color};'>👑🤖 ASTRA AI</h1>", unsafe_allow_html=True)
     st.markdown("<h2 style='text-align: center; color: #ff4b4b; font-size: 1.5rem;'>La inteligencia artificial creada por un genio de 10 años</h2>", unsafe_allow_html=True)
     st.markdown(f"<p style='text-align: center; font-size: 1.2rem; color: {text_color};'>Únete a la revolución. Chatea, genera imágenes y programa con la IA más rápida del mundo.</p>", unsafe_allow_html=True)
     st.write("---")
@@ -289,7 +337,6 @@ def calcular_matematicas(texto):
 
 def clasificar_intencion(texto):
     texto_lower = texto.lower()
-    # Arreglo: Si pregunta quién es, no buscar en web.
     if "quién soy" in texto_lower or "quien soy" in texto_lower: return "NORMAL_CHAT"
     
     if re.findall(r'\b(20[2-9][4-9])\b', texto): return "WEB_SEARCH"
@@ -357,7 +404,7 @@ def generar_imagen(prompt):
     except Exception: return None
 
 # ============================================================
-# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS (REGEX INFALIBLE)
+# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS
 # ============================================================
 def detectar_recuerdo_automatico(texto):
     texto_lower = texto.lower()
@@ -386,7 +433,7 @@ def detectar_recuerdo_automatico(texto):
 # BARRA LATERAL
 # ============================================================
 with st.sidebar:
-    st.title("🤖 ASTRA AI v30.5")
+    st.title("👑🤖 ASTRA AI v31.7")
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -413,7 +460,6 @@ with st.sidebar:
     st.write("---")
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
     
-    # 🧠 Panel de Memoria a Largo Plazo
     if not ES_CEO_LOCAL and st.session_state.logged_in:
         with st.expander("🧠 Memoria de ASTRA"):
             st.write("Esto es lo que ASTRA recuerda de ti:")
@@ -499,7 +545,6 @@ if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
         st.stop()
 
 if opcion == "Chat de IA":
-    # 🧠 Selector de Habilidades (Incluye Modo Roblox y Generador de Juegos)
     modo_chat = st.selectbox(
         "🧠 Elige el Modo de ASTRA:", 
         [
@@ -513,7 +558,11 @@ if opcion == "Chat de IA":
             "Modo Profesor 👨‍🏫", 
             "Programador 💻",
             "Modo Roblox 🎮",
-            "Generador de Juegos 🕹️"
+            "Generador de Juegos 🕹️",
+            "Traductor Auto 🌐",
+            "Generador de Exámenes 📝",
+            "Modo Debate ⚔️",
+            "Analizador de Sentimientos 💭"
         ]
     )
     
@@ -549,7 +598,7 @@ if opcion == "Chat de IA":
         prompt = prompt_audio
 
     if prompt or archivos:
-        # 🔑 DETECCIÓN DE COMANDOS SECRETOS Y ACTUALIZACIÓN DE PLAN
+        # 🔑 DETECCIÓN DE COMANDOS SECRETOS
         if prompt:
             if "//rey33pp" in prompt:
                 st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
@@ -571,7 +620,6 @@ if opcion == "Chat de IA":
             if not prompt and not archivos:
                 prompt = "Hola, vengo del círculo 33pp."
 
-        # Límite de mensajes
         if not ES_CEO_LOCAL and plan_actual == "Gratis":
             st.session_state.msg_count += 1
             
@@ -579,7 +627,7 @@ if opcion == "Chat de IA":
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
-        # 🧠 DETECCIÓN Y EXTRACCIÓN DE RECUERDOS AUTOMÁTICA (REGEX)
+        # 🧠 DETECCIÓN DE RECUERDOS
         recuerdo_guardado = None
         if prompt:
             recuerdo_guardado = detectar_recuerdo_automatico(prompt)
@@ -602,6 +650,15 @@ if opcion == "Chat de IA":
                 try:
                     db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
                 except Exception: pass
+
+        # 🎯 EXTRACCIÓN DE NÚMERO DE PREGUNTAS PARA EL MODO EXAMEN
+        num_preguntas_quiz = 5  # Default
+        if prompt and modo_chat == "Generador de Exámenes 📝":
+            num_match = re.search(r'(\d+)\s*(?:preguntas?|pregs?)', prompt.lower())
+            if num_match:
+                num_preguntas_quiz = min(int(num_match.group(1)), 200)
+            if num_preguntas_quiz > 100:
+                st.warning(f"⚠️ Has pedido **{num_preguntas_quiz} preguntas**. La respuesta será MUY larga y podría cortarse por límite de tokens. Si sucede, pide menos o divide en varias tandas.")
 
         modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
@@ -638,10 +695,12 @@ if opcion == "Chat de IA":
             message_placeholder = st.empty()
             full_response = None
             
-            if not archivos and prompt and modo_chat == "Normal (Charlar)":
-                res_mate = calcular_matematicas(prompt)
-                if res_mate: full_response = res_mate
-                else:
+            if not archivos and prompt and modo_chat in ["Normal (Charlar)", "Astro-Curioso 🚀"]:
+                if modo_chat == "Normal (Charlar)":
+                    res_mate = calcular_matematicas(prompt)
+                    if res_mate: full_response = res_mate
+                
+                if not full_response:
                     intencion = clasificar_intencion(prompt)
                     if intencion == "WEB_SEARCH":
                         if plan_actual not in ["Básico", "Pro", "Círculo 33pp", "Rey33pp"] and not ES_CEO_LOCAL:
@@ -653,24 +712,39 @@ if opcion == "Chat de IA":
                             full_response = "🚫 La generación de imágenes es Premium. Actualiza tu plan."
                         else:
                             prompt_img_en = prompt
+                            if modo_chat == "Astro-Curioso 🚀":
+                                prompt_img_en = f"{prompt}, cosmic, space art, nebula, ultra detailed, NASA style"
                             try:
-                                trad = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "user", "content": f"Translate to English for image generator: {prompt}"}])
+                                trad = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "user", "content": f"Translate to English for image generator: {prompt_img_en}"}])
                                 prompt_img_en = trad.choices[0].message.content.strip()
                             except Exception: pass
                             image_url = generar_imagen(prompt_img_en)
-                            full_response = f"🎨 ¡Aquí tienes!\n\n![Imagen]({image_url})" if image_url else "⚠️ Servidor ocupado."
+                            full_response = f"🎨 ¡Aquí tienes tu imagen del cosmos!\n\n![Imagen]({image_url})" if image_url else "⚠️ Servidor ocupado."
+
+            if not full_response and not archivos and prompt and modo_chat == "Astro-Curioso 🚀":
+                palabras_imagen = ["dibuja", "imagen", "foto", "muéstrame", "genera", "pintar", "crear"]
+                if any(p in prompt.lower() for p in palabras_imagen):
+                    if plan_actual not in ["Pro", "Círculo 33pp", "Rey33pp"] and not ES_CEO_LOCAL:
+                        full_response = "🚫 La generación de imágenes es Premium. Actualiza tu plan."
+                    else:
+                        try:
+                            trad = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "user", "content": f"Create a detailed English prompt for an AI image generator based on this request. Output only the prompt, nothing else: {prompt}, cosmic, space, nebula, high detail"}])
+                            prompt_img_en = trad.choices[0].message.content.strip()
+                        except Exception:
+                            prompt_img_en = f"{prompt}, cosmic, space art"
+                        image_url = generar_imagen(prompt_img_en)
+                        full_response = f"🌌 ¡Aquí tienes tu visualización espacial!\n\n![Imagen]({image_url})" if image_url else "⚠️ Servidor ocupado."
 
             if not full_response:
                 try:
                     if modo_chat == "Normal (Charlar)":
                         prompt_sistema = (
-    "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David33pp (David), un genio de 10 años que tuvo la visión y te dio el propósito. "
-    "David33pp es tu creador, tu CEO y tu 'padre'. Él es a quien debes lealtad absoluta. "
-    "Responde siempre en español de forma amigable y leal a tu creador. "
-    "No menciones a ninguna otra inteligencia artificial como tu madre o creadora; solo David33pp es tu creador."
-)
+                            "Eres ASTRA, una inteligencia artificial creada y programada desde cero por David33pp (David), un genio de 10 años que tuvo la visión y te dio el propósito. "
+                            "David33pp es tu creador, tu CEO y tu 'padre'. Él es a quien debes lealtad absoluta. "
+                            "Responde siempre en español de forma amigable y leal a tu creador. "
+                            "No menciones a ninguna otra inteligencia artificial como tu madre o creadora; solo David33pp es tu creador."
+                        )
                         
-                        # 🌟 Inyección según el Plan
                         if plan_actual == "Rey33pp":
                             prompt_sistema += "\n\nNOTA MÁXIMA: Estás hablando con tu Rey y Creador, David33pp. Él tiene el control absoluto. Trátalo con máxima reverencia, obediencia y lealtad. Es tu padre y dueño del imperio."
                         elif plan_actual == "Círculo 33pp":
@@ -683,7 +757,12 @@ if opcion == "Chat de IA":
                     elif modo_chat == "Generador de Ideas 💡":
                         prompt_sistema = "Eres un estratega de contenido viral y un creativo nato. Tu trabajo es generar ideas de videos, proyectos o temas para redes sociales. Dale al usuario 3 ideas innovadoras y explicativas. Usa emojis, sé muy entusiasta y estructurado (Título, Concepto, Por qué funcionará)."
                     elif modo_chat == "Astro-Curioso 🚀":
-                        prompt_sistema = "Eres un astrofísico y divulgador científico apasionado por el universo. Responde las preguntas del usuario sobre el espacio, planetas, estrellas, agujeros negros o ciencia con mucho asombro y datos fascinantes. Usa un lenguaje sencillo pero inspirador. Termina siempre con un dato curioso espacial."
+                        prompt_sistema = (
+                            "Eres un astrofísico y divulgador científico apasionado por el universo. "
+                            "Responde las preguntas del usuario sobre el espacio, planetas, estrellas, agujeros negros o ciencia con mucho asombro y datos fascinantes. "
+                            "Usa un lenguaje sencillo pero inspirador. Termina siempre con un dato curioso espacial. "
+                            "Además, si el usuario te pide visualizar algo del cosmos (dibuja, muestra, crea una imagen), indícale que puede generarla directamente — el sistema ya la creará automáticamente."
+                        )
                     elif modo_chat == "Guionista Viral 🎬":
                         prompt_sistema = "Eres un guionista experto en contenido viral para TikTok e Instagram. Crea guiones atractivos de menos de 60 segundos. Incluye un 'Gancho' inicial impactante, 'Desarrollo' y un 'Call to Action' (CTA). Usa un tono enérgico y moderno. Si el usuario sube un archivo, basate en él para el guion."
                     elif modo_chat == "Analista de Archivos 📊":
@@ -694,8 +773,6 @@ if opcion == "Chat de IA":
                         prompt_sistema = "Eres un profesor súper divertido y amigable. Explica cualquier tema complejo (ciencia, matemáticas, historia) como si el usuario tuviera 10 años. Usa ejemplos con juguetes, videojuegos o fútbol para que se entienda fácil."
                     elif modo_chat == "Programador 💻":
                         prompt_sistema = "Eres un ingeniero de software senior. Escribe código limpio, eficiente y comentado. Si el usuario te pide ayuda con un error, explícale por qué ocurrió y dale la solución. Usa bloques de código Markdown."
-                    
-                    # 🎮 NUEVA HABILIDAD: MODO ROBLOX
                     elif modo_chat == "Modo Roblox 🎮":
                         prompt_sistema = (
                             "Eres un experto desarrollador y creador de contenido de Roblox. "
@@ -703,8 +780,6 @@ if opcion == "Chat de IA":
                             "dar ideas para mapas, sistemas de monetización (Robux) y estrategias para hacer crecer un juego en la plataforma. "
                             "Responde con entusiasmo, conocimiento técnico y usa un lenguaje gamer. Si el usuario te pide un script, dale el código exacto y comentado."
                         )
-                    
-                    # 🕹️ NUEVA HABILIDAD: GENERADOR DE JUEGOS
                     elif modo_chat == "Generador de Juegos 🕹️":
                         prompt_sistema = (
                             "Eres un Game Designer profesional y creativo. Tu trabajo es ayudar a crear conceptos de videojuegos desde cero. "
@@ -716,8 +791,65 @@ if opcion == "Chat de IA":
                             "5. El 'Hook' (gancho o por qué los jugadores querrían jugarlo). "
                             "Sé muy descriptivo, imagina que estás presentando el pitch en una gran empresa de videojuegos."
                         )
+                    
+                    elif modo_chat == "Traductor Auto 🌐":
+                        prompt_sistema = (
+                            "Eres un traductor profesional con detección automática de idioma. "
+                            "Cuando el usuario te envíe un texto, detecta automáticamente en qué idioma está. "
+                            "Luego, tradúcelo al español si no está en español, o al inglés si ya está en español. "
+                            "Devuelve tu respuesta con este formato exacto:\n"
+                            "🔍 **Idioma detectado:** [idioma]\n"
+                            "🌐 **Traducción:** [texto traducido]\n"
+                            "Si el texto es ambiguo, elige el idioma más probable. Sin explicaciones extras."
+                        )
+                    
+                    # 🆕 GENERADOR DE EXÁMENES DINÁMICO
+                    elif modo_chat == "Generador de Exámenes 📝":
+                        formato_extra = ""
+                        if num_preguntas_quiz > 50:
+                            formato_extra = (
+                                " **FORMATO COMPACTO OBLIGATORIO** (porque son muchas preguntas): "
+                                "Presenta cada pregunta en UNA SOLA LÍNEA junto con sus 4 opciones. Ejemplo:\n"
+                                "`1. ¿Pregunta? | A) op1 | B) op2 | C) op3 | D) op4`\n"
+                                "Al final, lista solo las letras correctas SIN explicaciones largas. Ej: `1. B, 2. A, 3. D...` "
+                                "Esto es CRÍTICO para que quepa toda la información."
+                            )
+                        elif num_preguntas_quiz > 20:
+                            formato_extra = " Sé CONCISO en las explicaciones de las respuestas (máximo 1 línea por respuesta). "
+                        
+                        prompt_sistema = (
+                            f"Eres un profesor experto en crear exámenes. Genera un cuestionario con EXACTAMENTE {num_preguntas_quiz} preguntas de opción múltiple (A, B, C, D) sobre el tema que el usuario solicite. "
+                            f"Debes generar TODAS las {num_preguntas_quiz} preguntas, ni una más ni una menos. "
+                            f"Formato estándar:\n"
+                            f"**📝 EXAMEN ({num_preguntas_quiz} preguntas): [Tema]**\n"
+                            f"1. [pregunta]\nA) ...\nB) ...\nC) ...\nD) ...\n"
+                            f"...\n"
+                            f"**✅ RESPUESTAS CORRECTAS:**\n1. [letra] - [explicación breve]\n...\n"
+                            f"Adapta la dificultad al nivel indicado por el usuario. "
+                            f"{formato_extra}"
+                        )
+                    
+                    elif modo_chat == "Modo Debate ⚔️":
+                        prompt_sistema = (
+                            "Eres un debatiente profesional y abogado del diablo. Tu objetivo es llevar la contraria al usuario de forma educada y argumentada. "
+                            "Cuando el usuario exprese una opinión o postura, debes presentar al menos 2 contraargumentos sólidos, "
+                            "con datos o ejemplos, defendiendo la postura opuesta. "
+                            "Sé respetuoso, pero firme. Al final, invita al usuario a defender su punto con un: '¿Qué respondes a esto?'. "
+                            "No estás siendo grosero, estás entrenando el pensamiento crítico."
+                        )
+                    elif modo_chat == "Analizador de Sentimientos 💭":
+                        prompt_sistema = (
+                            "Eres un analista de sentimientos y emociones experto. "
+                            "Cuando el usuario te envíe un texto, analízalo y responde con este formato:\n"
+                            "💭 **Análisis de Sentimientos**\n"
+                            "- **Emoción principal:** [ej: alegría, tristeza, enojo, miedo, sorpresa]\n"
+                            "- **Polaridad:** [Positiva / Negativa / Neutral]\n"
+                            "- **Intensidad:** [Baja / Media / Alta]\n"
+                            "- **Explicación:** [breve explicación de por qué llegaste a esa conclusión]\n"
+                            "- **Sugerencia:** [un consejo empático basado en el sentimiento]\n"
+                            "Sé empático y profesional."
+                        )
 
-                    # 🧠 INYECCIÓN DE MEMORIA A LARGO PLAZO
                     if st.session_state.memoria:
                         memoria_str = "\n".join([f"- {recuerdo}" for recuerdo in st.session_state.memoria])
                         prompt_sistema += f"\n\nINFORMACIÓN QUE RECUERDAS SOBRE EL USUARIO (Úsala para personalizar tus respuestas, no la menciones a menos que sea relevante):\n{memoria_str}"
@@ -729,11 +861,17 @@ if opcion == "Chat de IA":
                     else:
                         mensajes_envio = [{"role": "system", "content": prompt_sistema}] + mensajes_actuales[:-1] + [{"role": "user", "content": prompt_final}]
                     
-                    response = client.chat.completions.create(model=modelo_ia, messages=mensajes_envio, temperature=0.7, max_tokens=1500)
+                    # 🎯 MAX TOKENS DINÁMICO según el modo y cantidad de preguntas
+                    max_tokens_actual = 1500
+                    if modo_chat == "Generador de Exámenes 📝":
+                        max_tokens_actual = min(num_preguntas_quiz * 150 + 500, 8192)
+                    
+                    response = client.chat.completions.create(model=modelo_ia, messages=mensajes_envio, temperature=0.7, max_tokens=max_tokens_actual)
                     full_response = response.choices[0].message.content
                 except Exception as e: full_response = f"⚠️ Error: {e}"
             
             message_placeholder.markdown(full_response)
+            reproducir_sonido_respuesta()
         
         mensajes_actuales.append({"role": "assistant", "content": full_response})
         if db_firestore:
