@@ -148,7 +148,19 @@ else:
 
 st.markdown(f"""
 <style>
-    .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
+    .stApp {{ background: {bg_css} !important; color: {text_color} !important; --text-color: {text_color} !important; }}
+    
+    /* 🌗 FIX MODO CLARO: Forzar color de texto en markdown y widgets */
+    .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span, 
+    .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4, .stMarkdown h5, .stMarkdown h6,
+    .stMarkdown strong, .stMarkdown em {{ color: {text_color} !important; }}
+    [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] *, [data-testid="stWidgetLabel"] p {{ color: {text_color} !important; }}
+    [data-baseweb="select"] * {{ color: {text_color} !important; }}
+    [data-baseweb="select"] > div {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; }}
+    [data-baseweb="popover"], [data-baseweb="popover"] *, [data-baseweb="menu"] *, [role="option"] {{ background-color: {glass_bg} !important; color: {text_color} !important; }}
+    [data-testid="stRadio"] *, [data-testid="stRadio"] label p {{ color: {text_color} !important; }}
+    .stAudioInput label, [data-testid="stAudioInput"] label {{ color: {text_color} !important; }}
+    
     [data-testid="stSidebar"] {{ background: {sidebar_bg} !important; backdrop-filter: blur(12px) !important; border-right: 1px solid {border_col} !important; }}
     [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
     .stButton > button {{ background: linear-gradient(90deg, #ff4b4b 0%, #ff8c00 100%) !important; color: white !important; border: none !important; border-radius: 12px !important; box-shadow: 0 4px 15px rgba(255, 75, 75, 0.4) !important; transition: all 0.3s ease !important; }}
