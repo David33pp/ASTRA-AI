@@ -1548,4 +1548,94 @@ elif opcion == "Red Neuronal 🧠":
         def forward(self, x): self.x = x; return x@self.W + self.b
         def backward(self, g, lr): dW = self.x.T@g; db = g.sum(0); self.W -= lr*dW; self.b -= lr*db; return g@self.W.T
     class ReLU:
-        def forward
+        def forward(self, x): self.m = x>0; return x*self.m
+        def backward(self, g, lr): return g*self.m
+    class SoftmaxCE:
+        def forward(self, z, y):
+            z = z - z.max(1, keepdims=True); e = np.exp(z)
+            self.p = e/e.sum(1, keepdims=True); return -np.log(self.p[np.arange(len(y)), y]+1e-9).mean()
+        def backward(self, y): g = self.p.copy(); g[np.arange(len(y)), y] -= 1; return g/len(y)
+    class MLP:
+        def __init__(self, sizes):
+            self.L = []
+            for i in range(len(sizes)-1):
+                self.L.append(Dense(sizes[i], sizes[i+1]))
+                if i < len(sizes)-2: self.L.append(ReLU())
+            self.loss = SoftmaxCE()
+        def forward(self, x, y=None):
+            for l in self.L: x = l.forward(x)
+            if y is not None: return self.loss.forward(x, y)
+            return x
+        def backward(self, y, lr):
+            g = self.loss.backward(y)
+            for l in reversed(self.L): g = l.backward(g, lr)
+    if "net" not in st.session_state: st.session_state.net = None
+    if st.button("1. Entrenar Red Neuronal"):
+        with st.spinner("Entrenando..."):
+            d = load_digits(); X = d.data/16.0; y = d.target
+            Xtr,Xte,ytr,yte = train_test_split(X, y, test_size=0.2)
+            net = MLP([64,128,64,10]); lr = 0.1
+            for _ in range(20):
+                for i in range(0, len(Xtr), 32):
+                    net.forward(Xtr[i:i+32], ytr[i:i+32]); net.backward(ytr[i:i+32], lr)
+            st.session_state.net = net; st.session_state.Xte = Xte; st.session_state.yte = yte
+            st.success("¡Entrenada!")
+    if st.session_state.net is not None:
+        if st.button("2. Probar"):
+            i = random.randrange(len(st.session_state.Xte)); img = st.session_state.Xte[i].reshape(8,8)
+            pred = int(st.session_state.net.forward(st.session_state.Xte[i:i+1]).argmax(1)[0])
+            st.text("".join("".join([" .:+#"[min(int(v*4.99),4)] for v in row])+"\n" for row in img))
+            st.success(f"Predije: {pred}")
+
+# ============= CONTROL PC =============
+elif opcion == "Control de PC 💻":
+    if os.name != 'nt' or pyautogui is None: st.error("Solo en Windows local.")
+    else:
+        st.header("Control de Hardware 💻🤖")
+        if "control_historial" not in st.session_state: st.session_state.control_historial = []
+        for msg in st.session_state.control_historial:
+            with st.chat_message(msg["role"]):
+                if msg["role"] == "assistant": st.code(msg["content"], language="python")
+                else: st.markdown(msg["content"])
+        if prompt := st.chat_input("Ej: Abre el bloc de notas"):
+            with st.chat_message("user"): st.markdown(prompt)
+            st.session_state.control_historial.append({"role": "user", "content": prompt})
+            with st.chat_message("assistant"):
+                with st.spinner("Generando código..."):
+                    r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Escribe SOLO código Python usando os, pyautogui y time. Sin markdown."}, {"role": "user", "content": prompt}])
+                    cod = r.choices[0].message.content.strip().replace("```python", "").replace("```", "")
+                    st.code(cod, language="python"); st.session_state.codigo_pc = cod
+                    st.session_state.control_historial.append({"role": "assistant", "content": cod})
+        if "codigo_pc" in st.session_state:
+            if st.button("🚀 EJECUTAR", type="primary"):
+                pyautogui.FAILSAFE = True
+                exec(st.session_state.codigo_pc, {"pyautogui": pyautogui, "os": os, "time": time, "subprocess": subprocess})
+                st.success("Ejecutado."); del st.session_state.codigo_pc; st.rerun()
+
+# ============= AUTO-MEJORA =============
+elif opcion == "Auto-Mejora 🛠️":
+    st.header("Auto-Mejora 🧬")
+    if os.path.exists("astra_web_backup.py"):
+        if st.button("🔄 Restaurar Backup"):
+            shutil.copy("astra_web_backup.py", "astra_web.py")
+            st.success("Restaurado."); time.sleep(2); st.rerun()
+    if "auto_historial" not in st.session_state: st.session_state.auto_historial = []
+    for msg in st.session_state.auto_historial:
+        with st.chat_message(msg["role"]): st.markdown(msg["content"])
+    if prompt := st.chat_input("Ej: Agrega un botón..."):
+        with st.chat_message("user"): st.markdown(prompt)
+        st.session_state.auto_historial.append({"role": "user", "content": prompt})
+        with st.chat_message("assistant"):
+            with st.spinner("Reescribiendo..."):
+                with open("astra_web.py", "r", encoding="utf-8") as f: ca = f.read()
+                r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Devuelve el código completo. Usa ```python ... ```."}, {"role": "user", "content": f"Código:\n{ca}\n\nPetición: {prompt}"}], temperature=0.1, max_tokens=8192)
+                cn = r.choices[0].message.content.replace("```python", "").replace("```", "").strip()
+                try:
+                    ast.parse(cn); st.session_state.codigo_pendiente = cn
+                    st.session_state.auto_historial.append({"role": "assistant", "content": "Código válido."}); st.rerun()
+                except SyntaxError as e: st.error(f"Error: {e}")
+    if "codigo_pendiente" in st.session_state:
+        if st.button("🚀 APLICAR", type="primary"):
+            shutil.copy("astra_web.py", "astra_web_backup.py")
+            with open("astra_web.py", "w", encoding="utf-8") as f: f.write(st.session_state.codigo_pendiente)
+            st.success("¡Inyectado!"); del st.session_state.codigo_pendiente; time.sleep(2); st.rerun()
