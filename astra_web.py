@@ -970,531 +970,197 @@ elif opcion == "Juegos 🎮":
         if st.button("Reiniciar", key="reiniciar_tres"):
             st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-    # ---------- TAB 2: ADIVINA EL PERSONAJE (AKINATOR DINAMICO) ----------
+    # ---------- TAB 2: ADIVINA EL PERSONAJE (AKINATOR LOGICO) ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
-        st.caption("Piensa en un personaje (real, anime, juego, película) y ASTRA te hará preguntas distintas hasta adivinarlo.")
+        st.caption("Piensa en un personaje conocido y responde las preguntas de ASTRA. Las preguntas siguen la lógica de tus respuestas.")
 
-        BANCO_PREGUNTAS = [
-            "¿Tu personaje es de anime o manga?",
-            "¿Tu personaje es humano?",
-            "¿Tu personaje tiene poderes sobrenaturales o magia?",
-            "¿Tu personaje es de un videojuego?",
-            "¿Tu personaje aparece en una película de superhéroes?",
-            "¿Tu personaje es del mundo real (famoso/a)?",
-            "¿Tu personaje usa capa?",
-            "¿Tu personaje vive en el espacio o en otro planeta?",
-            "¿Tu personaje es un animal o criatura no humana?",
-            "¿Tu personaje es bueno (héroe)?",
-            "¿Tu personaje es un villano?",
-            "¿Tu personaje juega fútbol o algún deporte?",
-            "¿Tu personaje es de Disney, Pixar o DreamWorks?",
-            "¿Tu personaje usa armas o espadas?",
-            "¿Tu personaje es niño/a o adolescente?",
-            "¿Tu personaje es de la saga de Star Wars o Marvel?",
-            "¿Tu personaje vuela?",
-            "¿Tu personaje tiene un mejor amigo famoso?",
-            "¿Tu personaje canta o baila mucho?",
-            "¿Tu personaje es un robot o cyborg?",
-            "¿Tu personaje tiene una mascota o compañero inseparable?",
-            "¿Tu personaje viene de la mitología o leyenda?",
-            "¿Tu personaje es más rápido que una persona normal?",
-            "¿Tu personaje usa uniforme o traje especial?",
-            "¿Tu personaje es de una serie animada de televisión?",
-        ]
+        ATRIBUTOS_AKI = {
+            "famoso_real": "¿Tu personaje existe en la vida real (deportista, cantante, youtuber)?",
+            "anime": "¿Tu personaje es de anime o manga?",
+            "superheroe": "¿Tu personaje es un superhéroe de cómic o película?",
+            "videojuego": "¿Tu personaje es de un videojuego?",
+            "pelicula_animada": "¿Tu personaje es de una película animada de Disney, Pixar o DreamWorks?",
+            "dibujo_animado": "¿Tu personaje es de una serie animada o caricatura de TV?",
+            "mitologia_terror": "¿Tu personaje es de mitología, leyenda o terror clásico?",
+            "tiene_poderes": "¿Tu personaje tiene poderes sobrenaturales, magia o habilidades especiales?",
+            "es_villano": "¿Tu personaje es un villano o malo?",
+            "es_humano": "¿Tu personaje es humano (o de forma humana)?",
+            "es_animal_o_criatura": "¿Tu personaje es un animal o criatura no humana?",
+            "es_nino_o_adolescente": "¿Tu personaje es un niño o adolescente?",
+            "vuela": "¿Tu personaje puede volar?",
+            "usa_armas": "¿Tu personaje usa armas, espadas o dispara algo?",
+            "es_deportista": "¿Tu personaje practica algún deporte?",
+            "juega_futbol": "¿Tu personaje juega fútbol?",
+            "es_cantante": "¿Tu personaje es cantante o músico famoso?",
+            "es_creador_contenido": "¿Tu personaje es youtuber o creador de contenido?",
+            "es_del_espacio": "¿Tu personaje viene del espacio o de otro planeta?",
+            "es_robot_o_maquina": "¿Tu personaje es un robot, androide o máquina?",
+            "lleva_capa": "¿Tu personaje usa capa o traje especial?",
+            "usa_magia": "¿Tu personaje usa magia o poderes místicos?",
+            "es_de_mar_o_agua": "¿Tu personaje vive en el mar o bajo el agua?",
+            "es_rico_o_jefe": "¿Tu personaje es rico, millonario o líder de una gran empresa?",
+            "es_realeza": "¿Tu personaje es rey, princesa o tiene título de realeza?",
+            "super_velocidad": "¿Tu personaje corre más rápido que un auto o se teletransporta?",
+            "lucha_cuerpo_a_cuerpo": "¿Tu personaje pelea principalmente con puños o artes marciales?",
+            "tiene_mascota_o_grupo": "¿Tu personaje tiene una mascota o pertenece a un grupo famoso?",
+            "es_azul_o_color_llamativo": "¿Tu personaje es de color azul o tiene un color muy llamativo?",
+            "usa_sombrero_o_mascara": "¿Tu personaje usa máscara, casco o sombrero?",
+        }
+
+        def _p(d, **kwargs):
+            base = {k: False for k in ATRIBUTOS_AKI}
+            base.update(kwargs)
+            d.update(base)
+            return d
+
+        PERSONAJES_AKI = {
+            "Goku": _p({}, anime=True, tiene_poderes=True, es_del_espacio=True, vuela=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
+            "Vegeta": _p({}, anime=True, tiene_poderes=True, es_del_espacio=True, vuela=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
+            "Naruto": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, usa_armas=True, usa_magia=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
+            "Luffy": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True, es_de_mar_o_agua=True, usa_sombrero_o_mascara=True),
+            "Pikachu": _p({}, anime=True, videojuego=True, tiene_poderes=True, es_animal_o_criatura=True, super_velocidad=True, tiene_mascota_o_grupo=True, es_azul_o_color_llamativo=True),
+            "Doraemon": _p({}, anime=True, dibujo_animado=True, tiene_poderes=True, es_animal_o_criatura=True, es_robot_o_maquina=True, es_azul_o_color_llamativo=True),
+            "Tanjiro": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, usa_armas=True, usa_magia=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
+            "Anya Forger": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True),
+            "Spider-Man": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, usa_sombrero_o_mascara=True),
+            "Iron Man": _p({}, superheroe=True, es_humano=True, vuela=True, usa_armas=True, es_rico_o_jefe=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
+            "Batman": _p({}, superheroe=True, es_humano=True, usa_armas=True, lleva_capa=True, es_rico_o_jefe=True, usa_sombrero_o_mascara=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
+            "Superman": _p({}, superheroe=True, tiene_poderes=True, es_del_espacio=True, vuela=True, lleva_capa=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, es_azul_o_color_llamativo=True),
+            "Capitán América": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
+            "Hulk": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, lucha_cuerpo_a_cuerpo=True),
+            "Thor": _p({}, superheroe=True, tiene_poderes=True, es_del_espacio=True, vuela=True, usa_armas=True, lleva_capa=True, es_realeza=True, lucha_cuerpo_a_cuerpo=True),
+            "Flash": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, super_velocidad=True, usa_sombrero_o_mascara=True),
+            "Deadpool": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, usa_armas=True, usa_sombrero_o_mascara=True, lucha_cuerpo_a_cuerpo=True),
+            "Venom": _p({}, superheroe=True, es_animal_o_criatura=True, tiene_poderes=True, es_villano=True, lucha_cuerpo_a_cuerpo=True),
+            "Joker": _p({}, superheroe=True, es_humano=True, es_villano=True, usa_armas=True),
+            "Mario Bros": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, lleva_capa=True, usa_sombrero_o_mascara=True, tiene_mascota_o_grupo=True, es_azul_o_color_llamativo=True),
+            "Sonic": _p({}, videojuego=True, es_animal_o_criatura=True, tiene_poderes=True, super_velocidad=True, es_azul_o_color_llamativo=True),
+            "Steve (Minecraft)": _p({}, videojuego=True, es_humano=True, usa_armas=True, es_azul_o_color_llamativo=True),
+            "Freddy Fazbear": _p({}, videojuego=True, es_animal_o_criatura=True, es_robot_o_maquina=True, es_villano=True, usa_sombrero_o_mascara=True),
+            "Link (Zelda)": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, usa_armas=True, usa_sombrero_o_mascara=True),
+            "Kratos": _p({}, videojuego=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True),
+            "Pac-Man": _p({}, videojuego=True, tiene_poderes=True, es_azul_o_color_llamativo=True),
+            "Luigi": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, lleva_capa=True, usa_sombrero_o_mascara=True, tiene_mascota_o_grupo=True),
+            "Bowser": _p({}, videojuego=True, es_animal_o_criatura=True, tiene_poderes=True, es_villano=True, es_realeza=True),
+            "Mickey Mouse": _p({}, dibujo_animado=True, pelicula_animada=True, es_animal_o_criatura=True, es_rico_o_jefe=True),
+            "Elsa (Frozen)": _p({}, pelicula_animada=True, es_humano=True, tiene_poderes=True, usa_magia=True, es_realeza=True, lleva_capa=True, es_azul_o_color_llamativo=True),
+            "Buzz Lightyear": _p({}, pelicula_animada=True, tiene_poderes=True, es_del_espacio=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
+            "Woody": _p({}, pelicula_animada=True, usa_sombrero_o_mascara=True, tiene_mascota_o_grupo=True),
+            "Shrek": _p({}, pelicula_animada=True, es_animal_o_criatura=True, es_realeza=True),
+            "Stitch": _p({}, pelicula_animada=True, es_animal_o_criatura=True, es_del_espacio=True, tiene_poderes=True, es_azul_o_color_llamativo=True),
+            "Simba": _p({}, pelicula_animada=True, es_animal_o_criatura=True, es_realeza=True),
+            "Bart Simpson": _p({}, dibujo_animado=True, es_humano=True, es_nino_o_adolescente=True, es_azul_o_color_llamativo=True),
+            "Bob Esponja": _p({}, dibujo_animado=True, pelicula_animada=True, es_animal_o_criatura=True, es_de_mar_o_agua=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
+            "Patricio Estrella": _p({}, dibujo_animado=True, es_animal_o_criatura=True, es_de_mar_o_agua=True, es_azul_o_color_llamativo=True),
+            "Rick Sanchez": _p({}, dibujo_animado=True, es_humano=True, tiene_poderes=True, es_del_espacio=True, usa_armas=True),
+            "Finn (Hora de Aventura)": _p({}, dibujo_animado=True, es_humano=True, es_nino_o_adolescente=True, lleva_capa=True, usa_armas=True, tiene_mascota_o_grupo=True, usa_sombrero_o_mascara=True),
+            "Messi": _p({}, famoso_real=True, es_deportista=True, juega_futbol=True, es_humano=True, es_rico_o_jefe=True),
+            "Cristiano Ronaldo": _p({}, famoso_real=True, es_deportista=True, juega_futbol=True, es_humano=True, es_rico_o_jefe=True),
+            "Michael Jordan": _p({}, famoso_real=True, es_deportista=True, es_humano=True, es_rico_o_jefe=True),
+            "Taylor Swift": _p({}, famoso_real=True, es_cantante=True, es_humano=True, es_rico_o_jefe=True),
+            "MrBeast": _p({}, famoso_real=True, es_creador_contenido=True, es_humano=True, es_rico_o_jefe=True, es_azul_o_color_llamativo=True),
+            "Bad Bunny": _p({}, famoso_real=True, es_cantante=True, es_humano=True, es_rico_o_jefe=True),
+            "Zeus": _p({}, mitologia_terror=True, tiene_poderes=True, usa_magia=True, es_realeza=True),
+            "Drácula": _p({}, mitologia_terror=True, tiene_poderes=True, es_villano=True, lleva_capa=True, usa_magia=True),
+            "Hércules": _p({}, mitologia_terror=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True),
+            "Darth Vader": _p({}, usa_armas=True, usa_magia=True, usa_sombrero_o_mascara=True, lleva_capa=True, es_villano=True, es_del_espacio=True, es_humano=True),
+            "Harry Potter": _p({}, es_humano=True, tiene_poderes=True, usa_magia=True, es_nino_o_adolescente=True, vuela=True, tiene_mascota_o_grupo=True),
+        }
+
+        def obtener_candidatos(historial, descartados):
+            cands = []
+            for nombre, attrs in PERSONAJES_AKI.items():
+                if nombre in descartados:
+                    continue
+                ok = True
+                for item in historial:
+                    attr = item["attr"]
+                    r = item["r"]
+                    if r == "Sí" and not attrs[attr]:
+                        ok = False; break
+                    if r == "No" and attrs[attr]:
+                        ok = False; break
+                if ok:
+                    cands.append(nombre)
+            return cands
+
+        PRIORIDAD_CAT = {
+            "famoso_real": 0.40, "anime": 0.35, "superheroe": 0.30,
+            "videojuego": 0.28, "pelicula_animada": 0.25, "dibujo_animado": 0.25, "mitologia_terror": 0.25
+        }
+
+        def elegir_mejor_pregunta(candidatos, usados_attr, total_historial):
+            mejor_attr = None
+            mejor_score = -1.0
+            for attr in ATRIBUTOS_AKI:
+                if attr in usados_attr: continue
+                si = sum(1 for c in candidatos if PERSONAJES_AKI[c][attr])
+                no = len(candidatos) - si
+                if si == 0 or no == 0: continue
+                p = si / len(candidatos)
+                ent = -(p * math.log2(p) + (1 - p) * math.log2(1 - p))
+                bonus = 0.0
+                if total_historial < 2 and len(candidatos) > 20:
+                    bonus = PRIORIDAD_CAT.get(attr, 0.0)
+                score = ent + bonus
+                if score > mejor_score:
+                    mejor_score = score
+                    mejor_attr = attr
+            return mejor_attr
 
         if "aki_estado" not in st.session_state:
             st.session_state.aki_estado = {
-                "activo": False, "historial": [], "usados": [],
-                "pregunta_actual": None, "fase": "inicio", "candidato": None, "descartados": []
+                "activo": False, "historial": [], "usados_attr": [],
+                "pregunta_attr": None, "fase": "inicio", "candidato": None, "descartados": []
             }
 
         aki = st.session_state.aki_estado
 
-        def generar_pregunta_aki(historial, usados):
-            try:
-                r = client.chat.completions.create(
-                    model="openai/gpt-oss-20b",
-                    messages=[
-                        {"role": "system", "content": "Eres ASTRA jugando a adivinar un personaje (como Akinator). Debes hacer UNA pregunta corta de SÍ o NO para descubrir el personaje en el que piensa el usuario. La pregunta debe ser diferente a las ya usadas. Responde SOLO con la pregunta, sin comillas ni explicaciones."},
-                        {"role": "user", "content": f"Historial de respuestas:\n{json.dumps(historial)}\n\nPreguntas ya usadas (NO repetir):\n{json.dumps(usados)}"}
-                    ],
-                    temperature=0.9, max_tokens=40
-                )
-                preg = r.choices[0].message.content.strip().strip('"')
-                if preg and len(preg) > 4 and preg not in usados:
-                    return preg
-            except: pass
-            # Fallback local con preguntas no usadas
-            disponibles = [p for p in BANCO_PREGUNTAS if p not in usados]
-            if not disponibles:
-                return "¿Tu personaje es el protagonista principal de su historia?"
-            return random.choice(disponibles)
-
-        def adivinar_personaje_aki(historial, descartados):
-            try:
-                r = client.chat.completions.create(
-                    model="openai/gpt-oss-20b",
-                    messages=[
-                        {"role": "system", "content": "Eres ASTRA adivinando un personaje. Basado en el historial de Sí/No, di el nombre del personaje más probable. Si ya se descartaron personajes, NO elijas esos. Responde SOLO con el nombre del personaje."},
-                        {"role": "user", "content": f"Respuestas:\n{json.dumps(historial)}\n\nYa descartados: {descartados}"}
-                    ],
-                    temperature=0.4, max_tokens=20
-                )
-                cand = r.choices[0].message.content.strip().strip('.')
-                if cand and len(cand) > 1:
-                    return cand
-            except: pass
-            return random.choice(["Messi", "Goku", "Pikachu", "Spider-Man", "Harry Potter", "Mario Bros"])
-
         if not aki["activo"]:
-            st.write("🤔 **Piensa en un personaje** (real, anime, videojuego, película o cómic) y dale al botón cuando estés listo.")
+            st.write("🤔 **Piensa en un personaje** (anime, videojuego, superhéroe, película, deportista, caricatura...) y dale al botón.")
             if st.button("🎯 ¡Pensé mi personaje! Empezar", use_container_width=True):
-                aki = {"activo": True, "historial": [], "usados": [], "pregunta_actual": None, "fase": "preguntando", "candidato": None, "descartados": []}
-                aki["pregunta_actual"] = generar_pregunta_aki([], [])
-                aki["usados"].append(aki["pregunta_actual"])
+                aki = {
+                    "activo": True, "historial": [], "usados_attr": [],
+                    "pregunta_attr": "famoso_real", "fase": "preguntando",
+                    "candidato": None, "descartados": []
+                }
+                aki["usados_attr"].append("famoso_real")
                 st.session_state.aki_estado = aki
                 st.rerun()
         else:
-            # Mostrar historial
             if aki["historial"]:
                 st.write("**Respuestas hasta ahora:**")
                 for i, h in enumerate(aki["historial"]):
-                    st.caption(f"{i+1}. {h['p']} → **{h['r']}**")
+                    st.caption(f"{i+1}. {h['pregunta']} → **{h['r']}**")
 
             if aki["fase"] == "preguntando":
-                st.markdown(f"### ❓ {aki['pregunta_actual']}")
-                c1, c2, c3 = st.columns(3)
-                if c1.button("✅ Sí", key=f"aki_si_{len(aki['historial'])}", use_container_width=True):
-                    aki["historial"].append({"p": aki["pregunta_actual"], "r": "Sí"})
-                    # Cada 5 preguntas intenta adivinar
-                    if len(aki["historial"]) >= 5 and len(aki["historial"]) % 3 == 2:
+                attr = aki["pregunta_attr"]
+                if not attr:
+                    cands = obtener_candidatos(aki["historial"], aki["descartados"])
+                    if len(cands) == 1:
                         aki["fase"] = "adivinando"
-                        aki["candidato"] = adivinar_personaje_aki(aki["historial"], aki["descartados"])
-                    else:
-                        nueva = generar_pregunta_aki(aki["historial"], aki["usados"])
-                        aki["pregunta_actual"] = nueva
-                        aki["usados"].append(nueva)
-                    st.session_state.aki_estado = aki
-                    st.rerun()
-                if c2.button("❌ No", key=f"aki_no_{len(aki['historial'])}", use_container_width=True):
-                    aki["historial"].append({"p": aki["pregunta_actual"], "r": "No"})
-                    if len(aki["historial"]) >= 5 and len(aki["historial"]) % 3 == 2:
-                        aki["fase"] = "adivinando"
-                        aki["candidato"] = adivinar_personaje_aki(aki["historial"], aki["descartados"])
-                    else:
-                        nueva = generar_pregunta_aki(aki["historial"], aki["usados"])
-                        aki["pregunta_actual"] = nueva
-                        aki["usados"].append(nueva)
-                    st.session_state.aki_estado = aki
-                    st.rerun()
-                if c3.button("🤷 No sé", key=f"aki_nose_{len(aki['historial'])}", use_container_width=True):
-                    aki["historial"].append({"p": aki["pregunta_actual"], "r": "No sé"})
-                    nueva = generar_pregunta_aki(aki["historial"], aki["usados"])
-                    aki["pregunta_actual"] = nueva
-                    aki["usados"].append(nueva)
-                    st.session_state.aki_estado = aki
-                    st.rerun()
-
-                if st.button("🚪 Rendirse", key="aki_rendirse"):
-                    st.session_state.aki_estado = {"activo": False, "historial": [], "usados": [], "pregunta_actual": None, "fase": "inicio", "candidato": None, "descartados": []}
-                    st.rerun()
-
-            elif aki["fase"] == "adivinando":
-                st.markdown(f"### 🤔 Creo que tu personaje es... **{aki['candidato']}**")
-                st.write("¿Adiviné?")
-                c1, c2 = st.columns(2)
-                if c1.button("🎉 Adiviné tu personaje", key="aki_ok", use_container_width=True):
-                    st.balloons()
-                    if es_usuario(): otorgar_logro("adivino_mentalista")
-                    dar_monedas(15, "ASTRA adivinó tu personaje")
-                    st.success(f"🎉 ¡SÍ! Era **{aki['candidato']}**")
-                    if st.button("Jugar otra vez", key="aki_otra"):
-                        st.session_state.aki_estado = {"activo": False, "historial": [], "usados": [], "pregunta_actual": None, "fase": "inicio", "candidato": None, "descartados": []}
+                        aki["candidato"] = cands[0]
+                        st.session_state.aki_estado = aki
                         st.rerun()
-                if c2.button("🔄 No adiviné tu personaje, continuemos", key="aki_no_mas", use_container_width=True):
-                    aki["descartados"].append(aki["candidato"])
-                    aki["fase"] = "preguntando"
-                    nueva = generar_pregunta_aki(aki["historial"], aki["usados"])
-                    aki["pregunta_actual"] = nueva
-                    aki["usados"].append(nueva)
-                    st.session_state.aki_estado = aki
-                    st.rerun()
-
-    # ---------- TAB 3: PIEDRA-PAPEL-TIJERA ----------
-    with tabs[2]:
-        st.subheader("✊ Piedra, Papel o Tijera")
-        st.caption("¡Cuidado! Si le ganás mucho a ASTRA, ella hará TRAMPA 😈")
-        if "ppt_score" not in st.session_state:
-            st.session_state.ppt_score = {"ganadas": 0, "perdidas": 0, "empatadas": 0, "racha_ganadora": 0}
-        score = st.session_state.ppt_score
-        c1, c2, c3 = st.columns(3)
-        c1.metric("🏆 Ganadas", score["ganadas"])
-        c2.metric("💀 Perdidas", score["perdidas"])
-        c3.metric("🤝 Empates", score["empatadas"])
-
-        if score["racha_ganadora"] >= 3:
-            st.warning("⚠️ ¡ASTRA está TRAMPOSA porque le ganaste mucho! 😈")
-
-        opciones = ["piedra", "papel", "tijera"]
-        cols = st.columns(3)
-        for i, op in enumerate(opciones):
-            emoji = {"piedra": "✊", "papel": "🖐️", "tijera": "✌️"}[op]
-            if cols[i].button(f"{emoji} {op.capitalize()}", key=f"ppt_{op}", use_container_width=True):
-                if score["racha_ganadora"] >= 3 and random.random() < 0.7:
-                    astra_op = {"piedra": "papel", "papel": "tijera", "tijera": "piedra"}[op]
-                else:
-                    astra_op = random.choice(opciones)
-
-                if op == astra_op:
-                    resultado = "empate"; score["empatadas"] += 1; score["racha_ganadora"] = 0
-                elif (op == "piedra" and astra_op == "tijera") or (op == "papel" and astra_op == "piedra") or (op == "tijera" and astra_op == "papel"):
-                    resultado = "ganaste"; score["ganadas"] += 1; score["racha_ganadora"] += 1
-                    dar_monedas(3, "ganaste PPT")
-                    if score["ganadas"] >= 10 and es_usuario(): otorgar_logro("rey_ppt")
-                else:
-                    resultado = "perdiste"; score["perdidas"] += 1; score["racha_ganadora"] = 0
-
-                emoji_astra = {"piedra": "✊", "papel": "🖐️", "tijera": "✌️"}[astra_op]
-                st.markdown(f"### Tú: {emoji} {op}  ·  ASTRA: {emoji_astra} {astra_op}")
-                if resultado == "ganaste": st.success("🎉 ¡GANASTE!")
-                elif resultado == "perdiste": st.error("💀 Perdiste 😢")
-                else: st.info("🤝 Empate")
-                st.session_state.ppt_score = score
-                time.sleep(1.5); st.rerun()
-
-        if st.button("🔄 Reiniciar marcador", key="ppt_reset"):
-            st.session_state.ppt_score = {"ganadas": 0, "perdidas": 0, "empatadas": 0, "racha_ganadora": 0}
-            st.rerun()
-
-    # ---------- TAB 4: AHORCADO ----------
-    with tabs[3]:
-        st.subheader("📝 Ahorcado")
-        PALABRAS = ["ASTRA", "ESPACIO", "PLANETA", "ESTRELLA", "ROBOT", "COHETE", "UNIVERSO", "MESSI", "FUTBOL", "DRAGON", "GALAXIA", "NEBULOSA", "ASTRONAUTA", "SATELITE", "COMETA", "METEORITO"]
-        DIBUJO = [
-            "⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜",
-            "⬜⬜⬜⬜⬜\n⬜⬜😐⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜",
-            "⬜⬜⬜⬜⬜\n⬜⬜😐⬜⬜\n⬜⬜🫲⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜",
-            "⬜⬜⬜⬜⬜\n⬜⬜😐🫱⬜\n⬜⬜🫲⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜",
-            "⬜⬜⬜⬜⬜\n⬜⬜😐🫱⬜\n⬜⬜🫲⬜⬜\n⬜⬜👖⬜⬜\n⬜⬜⬜⬜⬜",
-            "⬜⬜⬜⬜⬜\n⬜⬜😐🫱⬜\n⬜⬜🫲⬜⬜\n⬜⬜👖⬜⬜\n⬜⬜🦵⬜⬜",
-            "⬜⬜⬜⬜⬜\n⬜⬜😐🫱⬜\n⬜⬜🫲⬜⬜\n⬜⬜👖⬜⬜\n⬜⬜🦵🦵⬜",
-        ]
-        if "ahorcado" not in st.session_state:
-            st.session_state.ahorcado = {"palabra": None, "adivinadas": [], "fallos": 0, "ganado": False}
-        if st.session_state.ahorcado["palabra"] is None:
-            if st.button("🎲 Nueva palabra", key="ahorcado_nueva"):
-                st.session_state.ahorcado = {"palabra": random.choice(PALABRAS), "adivinadas": [], "fallos": 0, "ganado": False}
-                st.rerun()
-        else:
-            a = st.session_state.ahorcado
-            st.text(DIBUJO[min(a["fallos"], 6)])
-            mostrada = " ".join([c if c in a["adivinadas"] else "_" for c in a["palabra"]])
-            st.markdown(f"### {mostrada}")
-            st.caption(f"Fallos: {a['fallos']}/6 · Te quedan {6 - a['fallos']} vidas")
-
-            if a["ganado"]:
-                st.success(f"🎉 ¡GANASTE! La palabra era **{a['palabra']}**")
-                if es_usuario(): otorgar_logro("ahorcado_ganador")
-                dar_monedas(10, "ahorcado ganado")
-                if st.button("Jugar otra vez", key="ahorcado_otra"):
-                    st.session_state.ahorcado["palabra"] = None; st.rerun()
-            elif a["fallos"] >= 6:
-                st.error(f"💀 ¡Perdiste! La palabra era **{a['palabra']}**")
-                if st.button("Jugar otra vez", key="ahorcado_otra2"):
-                    st.session_state.ahorcado["palabra"] = None; st.rerun()
-            else:
-                letra = st.text_input("Ingresa una letra", max_chars=1, key="ahorcado_letra").upper()
-                if st.button("Adivinar letra", key="ahorcado_btn") and letra.strip():
-                    if letra in a["adivinadas"]:
-                        st.warning("Ya usaste esa letra")
-                    elif letra in a["palabra"]:
-                        a["adivinadas"].append(letra)
-                        dar_monedas(1, "letra correcta")
-                        if all(c in a["adivinadas"] for c in a["palabra"]):
-                            a["ganado"] = True
-                    else:
-                        a["adivinadas"].append(letra)
-                        a["fallos"] += 1
-                    st.session_state.ahorcado = a
-                    st.rerun()
-                if st.button("🚪 Rendirse", key="ahorcado_rendirse"):
-                    st.session_state.ahorcado["palabra"] = None; st.rerun()
-
-    # ---------- TAB 5: TRIVIA MILLONARIA ----------
-    with tabs[4]:
-        st.subheader("💰 Trivia Millonaria")
-        st.caption("Responde 10 preguntas. Cada acierto sube el premio. ¡Si fallas, pierdes TODO!")
-
-        PREGUNTAS_TRIVIA = [
-            {"pregunta": "¿Cuál es el planeta más grande del sistema solar?", "opciones": ["A) Marte", "B) Júpiter", "C) Venus", "D) Saturno"], "correcta": "B"},
-            {"pregunta": "¿Quién pintó la Mona Lisa?", "opciones": ["A) Picasso", "B) Van Gogh", "C) Leonardo da Vinci", "D) Miguel Ángel"], "correcta": "C"},
-            {"pregunta": "¿Cuántos continentes hay en la Tierra?", "opciones": ["A) 5", "B) 6", "C) 7", "D) 8"], "correcta": "C"},
-            {"pregunta": "¿Cuál es el océano más grande?", "opciones": ["A) Atlántico", "B) Índico", "C) Ártico", "D) Pacífico"], "correcta": "D"},
-            {"pregunta": "¿En qué año llegó el hombre a la Luna?", "opciones": ["A) 1965", "B) 1969", "C) 1972", "D) 1980"], "correcta": "B"},
-            {"pregunta": "¿Cuál es el animal más rápido del mundo?", "opciones": ["A) León", "B) Guepardo", "C) Halcón peregrino", "D) Caballo"], "correcta": "C"},
-            {"pregunta": "¿Cuántos huesos tiene el cuerpo humano adulto?", "opciones": ["A) 106", "B) 206", "C) 306", "D) 406"], "correcta": "B"},
-            {"pregunta": "¿Cuál es el país más grande del mundo?", "opciones": ["A) China", "B) Canadá", "C) EE.UU.", "D) Rusia"], "correcta": "D"},
-            {"pregunta": "¿Qué gas respiramos para vivir?", "opciones": ["A) Nitrógeno", "B) Oxígeno", "C) Dióxido de carbono", "D) Hidrógeno"], "correcta": "B"},
-            {"pregunta": "¿Cuál es el río más largo del mundo?", "opciones": ["A) Amazonas", "B) Nilo", "C) Misisipi", "D) Yangtsé"], "correcta": "B"},
-        ]
-        PREMIOS = [100, 500, 1000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000]
-
-        if "trivia_estado" not in st.session_state:
-            st.session_state.trivia_estado = {"activa": False, "nivel": 0}
-
-        t = st.session_state.trivia_estado
-
-        if not t["activa"]:
-            if st.button("🎲 Empezar Trivia", use_container_width=True):
-                t["activa"] = True
-                t["nivel"] = 0
-                st.rerun()
-        else:
-            if t["nivel"] >= len(PREGUNTAS_TRIVIA):
-                st.success(f"🎉 ¡GANASTE LA TRIVIA! Premio: ${PREMIOS[-1]:,} COP")
-                dar_monedas(50, "trivia millonaria completada")
-                if es_usuario(): otorgar_logro("trivia_millonario")
-                t["activa"] = False
-                st.session_state.trivia_estado = t
-                if st.button("Jugar otra vez", key="trivia_otra"):
-                    st.rerun()
-            else:
-                p = PREGUNTAS_TRIVIA[t["nivel"]]
-                st.markdown(f"### 💰 Premio: ${PREMIOS[t['nivel']]:,} COP")
-                st.markdown(f"**Pregunta {t['nivel'] + 1}/10:** {p['pregunta']}")
-                for opcion in p["opciones"]:
-                    letra = opcion[0]
-                    if st.button(opcion, key=f"triv_{t['nivel']}_{letra}", use_container_width=True):
-                        if letra == p["correcta"]:
-                            dar_monedas(3, "respuesta correcta")
-                            t["nivel"] += 1
-                            st.session_state.trivia_estado = t
+                    elif len(cands) > 1:
+                        attr = elegir_mejor_pregunta(cands, aki["usados_attr"], len(aki["historial"]))
+                        if attr:
+                            aki["pregunta_attr"] = attr
+                            aki["usados_attr"].append(attr)
+                            st.session_state.aki_estado = aki
                             st.rerun()
                         else:
-                            st.error(f"💀 ¡Incorrecto! La respuesta era **{p['correcta']}**. Perdiste ${PREMIOS[t['nivel']]:,}")
-                            t["activa"] = False
-                            t["nivel"] = 0
-                            st.session_state.trivia_estado = t
-                            time.sleep(2); st.rerun()
-                if st.button("🚪 Retirarse con el premio actual", use_container_width=True):
-                    premio = PREMIOS[t["nivel"] - 1] if t["nivel"] > 0 else 0
-                    st.success(f"💰 Te retiraste con ${premio:,} COP")
-                    dar_monedas(int(premio / 100), "retiro trivia")
-                    t["activa"] = False; t["nivel"] = 0
-                    st.session_state.trivia_estado = t
-                    time.sleep(2); st.rerun()
-
-    # ---------- TAB 6: HISTORIA INTERACTIVA ----------
-    with tabs[5]:
-        st.subheader("📖 Historia Interactiva")
-        st.caption("Elige tu aventura. ASTRA narra y tú decides qué hacer.")
-
-        HISTORIAS = {
-            "Astronauta en Marte": {
-                "inicio": "Estás en Marte, solo, con oxígeno para 2 horas. Ves una cueva misteriosa y una nave rota.",
-                "opciones": [("Entrar a la cueva", "cueva"), ("Intentar reparar la nave", "nave")],
-                "cueva": "Dentro de la cueva hay cristales brillantes y un mensaje alienígena. ¿Qué haces?",
-                "nave": "La nave tiene un cable roto. Si lo conectas mal, explota. ¿Qué haces?",
-                "final_cueva": "¡Los cristales te teletransportan a casa! GANASTE.",
-                "final_nave": "¡Conectas bien el cable y la nave despega! GANASTE.",
-            },
-            "El Dragón Perdido": {
-                "inicio": "Encuentras un dragón bebé perdido en el bosque. Llora porque no encuentra a su mamá.",
-                "opciones": [("Ayudarlo a buscar a su mamá", "buscar"), ("Llevarlo a tu casa", "casa")],
-                "buscar": "Encuentras huellas grandes que llevan a una montaña. ¿Sigues las huellas?",
-                "casa": "Tu mamá no quiere un dragón en casa. ¿Qué haces?",
-                "final_buscar": "¡Encuentras a la mamá dragón y te da una escama mágica! GANASTE.",
-                "final_casa": "El dragón crece y se come el sofá. Perdiste. 😅",
-            },
-            "La Escuela Embrujada": {
-                "inicio": "Es de noche en tu escuela. Escuchas ruidos en el laboratorio. ¿Qué haces?",
-                "opciones": [("Entrar al laboratorio", "lab"), ("Llamar a un amigo", "amigo")],
-                "lab": "Ves un experimento que cobra vida. ¿Lo apagas o lo saludas?",
-                "amigo": "Tu amigo no contesta. El ruido se hace más fuerte. ¿Entras solo?",
-                "final_lab": "El experimento es un robot amigable. ¡Se hacen amigos! GANASTE.",
-                "final_amigo": "Entras solo y el robot te asusta. Perdiste. 😅",
-            },
-        }
-
-        if "historia_estado" not in st.session_state:
-            st.session_state.historia_estado = {"activa": False, "historia": None, "paso": None}
-
-        h = st.session_state.historia_estado
-
-        if not h["activa"]:
-            historia_elegida = st.selectbox("Elige una historia:", list(HISTORIAS.keys()))
-            if st.button("🚀 Empezar aventura", use_container_width=True):
-                h["activa"] = True
-                h["historia"] = historia_elegida
-                h["paso"] = "inicio"
-                st.session_state.historia_estado = h
-                st.rerun()
-        else:
-            hist = HISTORIAS[h["historia"]]
-            if h["paso"] == "inicio":
-                st.markdown(f"### 📖 {h['historia']}")
-                st.write(hist["inicio"])
-                for i, (texto, siguiente) in enumerate(hist["opciones"]):
-                    if st.button(texto, key=f"hist_{i}", use_container_width=True):
-                        h["paso"] = siguiente
-                        st.session_state.historia_estado = h
+                            aki["fase"] = "adivinando"
+                            aki["candidato"] = cands[0]
+                            st.session_state.aki_estado = aki
+                            st.rerun()
+                    else:
+                        aki["fase"] = "derrota"
+                        st.session_state.aki_estado = aki
                         st.rerun()
-            elif h["paso"] in ["cueva", "nave", "buscar", "casa", "lab", "amigo"]:
-                st.write(hist[h["paso"]])
-                final = f"final_{h['paso']}"
-                if st.button("Continuar", use_container_width=True):
-                    h["paso"] = final
-                    st.session_state.historia_estado = h
-                    st.rerun()
-            elif h["paso"].startswith("final_"):
-                st.success(hist[h["paso"]])
-                dar_monedas(20, "historia interactiva completada")
-                if st.button("Jugar otra historia", key="historia_otra"):
-                    h = {"activa": False, "historia": None, "paso": None}
-                    st.session_state.historia_estado = h
-                    st.rerun()
 
-# ============= APRENDIZAJE =============
-elif opcion == "Aprendizaje Rápido 🧬":
-    st.header("Q-Learning: El Laberinto")
-    gs, start, goal, trap = 5, 0, 24, 12
-    al, ga, ep = 0.1, 0.9, 0.1
-    if "q_table" not in st.session_state:
-        st.session_state.q_table = np.zeros((gs*gs, 4)); st.session_state.entrenado = False; st.session_state.ruta_optima = []
-    def nxt(s, a):
-        r, c = s // gs, s % gs
-        if a == 0 and r > 0: r -= 1
-        elif a == 1 and r < gs-1: r += 1
-        elif a == 2 and c > 0: c -= 1
-        elif a == 3 and c < gs-1: c += 1
-        return r*gs + c
-    def rew(s):
-        if s == goal: return 100
-        if s == trap: return -100
-        return -1
-    if st.button("Entrenar ASTRA (1000 partidas)", use_container_width=True):
-        with st.spinner("Aprendiendo..."):
-            q = st.session_state.q_table
-            for _ in range(1000):
-                s, d = start, False
-                while not d:
-                    a = random.randint(0,3) if random.uniform(0,1) < ep else np.argmax(q[s])
-                    ns = nxt(s, a)
-                    q[s, a] += al * (rew(ns) + ga * np.max(q[ns]) - q[s, a])
-                    s = ns
-                    if s in [goal, trap]: d = True
-            st.session_state.q_table = q; st.session_state.entrenado = True
-            s, path = start, [start]
-            for _ in range(20):
-                s = nxt(s, np.argmax(q[s])); path.append(s)
-                if s in [goal, trap]: break
-            st.session_state.ruta_optima = path
-            st.success("¡Aprendizaje completado!"); st.rerun()
-    if st.session_state.entrenado:
-        if st.button("▶️ Ver a ASTRA jugar", use_container_width=True):
-            ph = st.empty()
-            for p in st.session_state.ruta_optima:
-                g = "".join(["🤖" if i==p else "🎯" if i==goal else "🕳️" if i==trap else "⬜" for i in range(25)])
-                ph.text("\n".join([g[i:i+5] for i in range(0,25,5)])); time.sleep(0.5)
-
-# ============= RED NEURONAL =============
-elif opcion == "Red Neuronal 🧠":
-    st.header("Red Neuronal desde Cero")
-    class Dense:
-        def __init__(self, nin, nout):
-            self.W = np.random.randn(nin,nout)*np.sqrt(2.0/nin); self.b = np.zeros(nout)
-        def forward(self, x): self.x = x; return x@self.W + self.b
-        def backward(self, g, lr): dW = self.x.T@g; db = g.sum(0); self.W -= lr*dW; self.b -= lr*db; return g@self.W.T
-    class ReLU:
-        def forward(self, x): self.m = x>0; return x*self.m
-        def backward(self, g, lr): return g*self.m
-    class SoftmaxCE:
-        def forward(self, z, y):
-            z = z - z.max(1, keepdims=True); e = np.exp(z)
-            self.p = e/e.sum(1, keepdims=True); return -np.log(self.p[np.arange(len(y)), y]+1e-9).mean()
-        def backward(self, y): g = self.p.copy(); g[np.arange(len(y)), y] -= 1; return g/len(y)
-    class MLP:
-        def __init__(self, sizes):
-            self.L = []
-            for i in range(len(sizes)-1):
-                self.L.append(Dense(sizes[i], sizes[i+1]))
-                if i < len(sizes)-2: self.L.append(ReLU())
-            self.loss = SoftmaxCE()
-        def forward(self, x, y=None):
-            for l in self.L: x = l.forward(x)
-            if y is not None: return self.loss.forward(x, y)
-            return x
-        def backward(self, y, lr):
-            g = self.loss.backward(y)
-            for l in reversed(self.L): g = l.backward(g, lr)
-    if "net" not in st.session_state: st.session_state.net = None
-    if st.button("1. Entrenar Red Neuronal"):
-        with st.spinner("Entrenando..."):
-            d = load_digits(); X = d.data/16.0; y = d.target
-            Xtr,Xte,ytr,yte = train_test_split(X, y, test_size=0.2)
-            net = MLP([64,128,64,10]); lr = 0.1
-            for _ in range(20):
-                for i in range(0, len(Xtr), 32):
-                    net.forward(Xtr[i:i+32], ytr[i:i+32]); net.backward(ytr[i:i+32], lr)
-            st.session_state.net = net; st.session_state.Xte = Xte; st.session_state.yte = yte
-            st.success("¡Entrenada!")
-    if st.session_state.net is not None:
-        if st.button("2. Probar"):
-            i = random.randrange(len(st.session_state.Xte)); img = st.session_state.Xte[i].reshape(8,8)
-            pred = int(st.session_state.net.forward(st.session_state.Xte[i:i+1]).argmax(1)[0])
-            st.text("".join("".join([" .:+#"[min(int(v*4.99),4)] for v in row])+"\n" for row in img))
-            st.success(f"Predije: {pred}")
-
-# ============= CONTROL PC =============
-elif opcion == "Control de PC 💻":
-    if os.name != 'nt' or pyautogui is None: st.error("Solo en Windows local.")
-    else:
-        st.header("Control de Hardware 💻🤖")
-        if "control_historial" not in st.session_state: st.session_state.control_historial = []
-        for msg in st.session_state.control_historial:
-            with st.chat_message(msg["role"]):
-                if msg["role"] == "assistant": st.code(msg["content"], language="python")
-                else: st.markdown(msg["content"])
-        if prompt := st.chat_input("Ej: Abre el bloc de notas"):
-            with st.chat_message("user"): st.markdown(prompt)
-            st.session_state.control_historial.append({"role": "user", "content": prompt})
-            with st.chat_message("assistant"):
-                with st.spinner("Generando código..."):
-                    r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Escribe SOLO código Python usando os, pyautogui y time. Sin markdown."}, {"role": "user", "content": prompt}])
-                    cod = r.choices[0].message.content.strip().replace("```python", "").replace("```", "")
-                    st.code(cod, language="python"); st.session_state.codigo_pc = cod
-                    st.session_state.control_historial.append({"role": "assistant", "content": cod})
-        if "codigo_pc" in st.session_state:
-            if st.button("🚀 EJECUTAR", type="primary"):
-                pyautogui.FAILSAFE = True
-                exec(st.session_state.codigo_pc, {"pyautogui": pyautogui, "os": os, "time": time, "subprocess": subprocess})
-                st.success("Ejecutado."); del st.session_state.codigo_pc; st.rerun()
-
-# ============= AUTO-MEJORA =============
-elif opcion == "Auto-Mejora 🛠️":
-    st.header("Auto-Mejora 🧬")
-    if os.path.exists("astra_web_backup.py"):
-        if st.button("🔄 Restaurar Backup"):
-            shutil.copy("astra_web_backup.py", "astra_web.py")
-            st.success("Restaurado."); time.sleep(2); st.rerun()
-    if "auto_historial" not in st.session_state: st.session_state.auto_historial = []
-    for msg in st.session_state.auto_historial:
-        with st.chat_message(msg["role"]): st.markdown(msg["content"])
-    if prompt := st.chat_input("Ej: Agrega un botón..."):
-        with st.chat_message("user"): st.markdown(prompt)
-        st.session_state.auto_historial.append({"role": "user", "content": prompt})
-        with st.chat_message("assistant"):
-            with st.spinner("Reescribiendo..."):
-                with open("astra_web.py", "r", encoding="utf-8") as f: ca = f.read()
-                r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Devuelve el código completo. Usa ```python ... ```."}, {"role": "user", "content": f"Código:\n{ca}\n\nPetición: {prompt}"}], temperature=0.1, max_tokens=8192)
-                cn = r.choices[0].message.content.replace("```python", "").replace("```", "").strip()
-                try:
-                    ast.parse(cn); st.session_state.codigo_pendiente = cn
-                    st.session_state.auto_historial.append({"role": "assistant", "content": "Código válido."}); st.rerun()
-                except SyntaxError as e: st.error(f"Error: {e}")
-    if "codigo_pendiente" in st.session_state:
-        if st.button("🚀 APLICAR", type="primary"):
-            shutil.copy("astra_web.py", "astra_web_backup.py")
-            with open("astra_web.py", "w", encoding="utf-8") as f: f.write(st.session_state.codigo_pendiente)
-            st.success("¡Inyectado!"); del st.session_state.codigo_pendiente; time.sleep(2); st.rerun()
+                st.markdown(f"### ❓ {ATRIBUTOS_AKI[attr]}")
+                c1, c2, c3 = st.columns(3)
+                if c1.button("✅ Sí", key=f"aki_si_{len(aki['historial'])}", use_container_width=True):
+                    aki["historial"].append({"attr": attr
