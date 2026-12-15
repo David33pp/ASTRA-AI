@@ -440,7 +440,7 @@ if es_usuario():
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v31.0</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v31.1</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **REY DAVID33PP**\nModo CEO Local · Acceso Ilimitado")
@@ -970,124 +970,194 @@ elif opcion == "Juegos 🎮":
         if st.button("Reiniciar", key="reiniciar_tres"):
             st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-              # ---------- TAB 2: ADIVINA EL PERSONAJE (AKINATOR CON BUSQUEDA WEB) ----------
+                  # ---------- TAB 2: ADIVINA EL PERSONAJE (v31.1 - DETERMINISTA) ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
-        st.caption("Piensa en un personaje conocido. ASTRA te hará preguntas dinámicas, investigará en Wikipedia y sacará una conclusión.")
+        st.caption("Piensa en un personaje. ASTRA te hará preguntas claras hasta adivinarlo.")
 
-        PREGUNTAS_FALLBACK = [
-            "¿Tu personaje es de anime o manga?",
-            "¿Tu personaje es de un videojuego?",
-            "¿Tu personaje es un superhéroe?",
-            "¿Tu personaje aparece en una película animada?",
-            "¿Tu personaje existe en la vida real?",
-            "¿Tu personaje tiene poderes especiales?",
-            "¿Tu personaje es un villano?",
-            "¿Tu personaje es humano?",
-            "¿Tu personaje vuela?",
-            "¿Tu personaje usa armas?",
-            "¿Tu personaje es de una serie de televisión?",
-            "¿Tu personaje es un animal o criatura?",
-            "¿Tu personaje pertenece a una franquicia famosa?",
-            "¿Tu personaje es niño o adolescente?",
-            "¿Tu personaje viene del espacio?",
+        # ========== POOL DE PREGUNTAS ==========
+        CATEGORIAS_ORIGEN = [
+            ("anime", "¿Tu personaje es de anime o manga?"),
+            ("comic", "¿Tu personaje es de un cómic occidental (Marvel, DC)?"),
+            ("videojuego", "¿Tu personaje es de un videojuego?"),
+            ("pelicula_animada", "¿Tu personaje es de una película animada (Disney, Pixar, DreamWorks)?"),
+            ("caricatura_tv", "¿Tu personaje es de una caricatura de la TV?"),
+            ("vida_real", "¿Tu personaje existe en la vida real (persona famosa)?"),
+            ("mitologia", "¿Tu personaje es de mitología o leyenda?"),
         ]
 
-        def _aki_llamar_llm(prompt_user, temperature=0.8, max_tokens=350):
-            """Llama al LLM con tokens suficientes para gpt-oss (que razona)."""
+        FRANQUICIAS = {
+            "anime": [
+                ("dragon_ball", "¿Tu personaje es de Dragon Ball?"),
+                ("naruto", "¿Tu personaje es de Naruto?"),
+                ("one_piece", "¿Tu personaje es de One Piece?"),
+                ("pokemon", "¿Tu personaje es de Pokémon?"),
+                ("demon_slayer", "¿Tu personaje es de Demon Slayer?"),
+                ("my_hero_academia", "¿Tu personaje es de My Hero Academia?"),
+                ("attack_on_titan", "¿Tu personaje es de Attack on Titan?"),
+                ("doraemon", "¿Tu personaje es de Doraemon?"),
+            ],
+            "comic": [
+                ("marvel", "¿Tu personaje es de Marvel?"),
+                ("dc", "¿Tu personaje es de DC Comics?"),
+            ],
+            "videojuego": [
+                ("mario", "¿Tu personaje es de Mario Bros?"),
+                ("sonic", "¿Tu personaje es de Sonic?"),
+                ("minecraft", "¿Tu personaje es de Minecraft?"),
+                ("fnaf", "¿Tu personaje es de Five Nights at Freddy's?"),
+                ("zelda", "¿Tu personaje es de Zelda?"),
+                ("fortnite", "¿Tu personaje es de Fortnite?"),
+                ("roblox", "¿Tu personaje es de Roblox?"),
+                ("among_us", "¿Tu personaje es de Among Us?"),
+            ],
+            "vida_real": [
+                ("futbolista", "¿Tu personaje juega fútbol?"),
+                ("deportista", "¿Tu personaje es deportista famoso?"),
+                ("cantante", "¿Tu personaje es cantante o músico famoso?"),
+                ("youtuber", "¿Tu personaje es youtuber o creador de contenido?"),
+            ],
+            "pelicula_animada": [
+                ("disney", "¿Tu personaje es de Disney?"),
+                ("pixar", "¿Tu personaje es de Pixar?"),
+                ("dreamworks", "¿Tu personaje es de DreamWorks?"),
+            ],
+            "caricatura_tv": [
+                ("simpsons", "¿Tu personaje es de Los Simpson?"),
+                ("bob_esponja", "¿Tu personaje es de Bob Esponja?"),
+            ],
+        }
+
+        TRAITS_COMUNES = [
+            ("humano", "¿Tu personaje es humano?"),
+            ("poderes", "¿Tu personaje tiene poderes especiales?"),
+            ("vuela", "¿Tu personaje puede volar?"),
+            ("villano", "¿Tu personaje es malo o villano?"),
+            ("nino", "¿Tu personaje es niño o adolescente?"),
+            ("animal", "¿Tu personaje es un animal?"),
+            ("robot", "¿Tu personaje es un robot o máquina?"),
+            ("armas", "¿Tu personaje usa armas?"),
+            ("espacio", "¿Tu personaje viene del espacio?"),
+            ("magia", "¿Tu personaje usa magia?"),
+            ("superheroe", "¿Tu personaje es un superhéroe?"),
+            ("rey", "¿Tu personaje es rey, princesa o de la realeza?"),
+        ]
+
+        MAX_PREGUNTAS_TOTAL = 20
+        MAX_FRANQUICIAS_POR_CATEGORIA = 3
+
+        def _aki_llamar_llm(prompt_user, temperature=0.3, max_tokens=400):
             try:
                 r = client.chat.completions.create(
                     model="openai/gpt-oss-20b",
                     messages=[
-                        {"role": "system", "content": "Eres ASTRA jugando Adivina el Personaje (estilo Akinator). Respondes en español, en formato exacto pedido, sin explicaciones extra."},
+                        {"role": "system", "content": "Eres ASTRA (Akinator). Respondes en español, formato exacto."},
                         {"role": "user", "content": prompt_user}
                     ],
                     temperature=temperature,
                     max_tokens=max_tokens
                 )
-                content = r.choices[0].message.content
-                return (content or "").strip()
-            except Exception as e:
+                return (r.choices[0].message.content or "").strip()
+            except:
                 return ""
 
-        def _aki_generar_pregunta(historial):
-            """Genera una pregunta de sí/no relacionada con respuestas previas, sin repetir."""
-            preguntas_hechas = [h["p"] for h in historial]
-
-            if not historial:
-                prompt = """Genera UNA pregunta corta de SÍ o NO para empezar a adivinar un personaje (anime, videojuego, película, cómic, deportista, famoso, mitología, caricatura).
-Debe ser amplia, tipo categoría.
-Responde SOLO con la pregunta terminada en '?', sin comillas ni explicación. Máximo 15 palabras."""
-            else:
-                hist_txt = "\n".join([f"- {h['p']} → {h['r']}" for h in historial])
-                prompt = f"""Historial de preguntas y respuestas:
-{hist_txt}
-
-Genera UNA nueva pregunta de SÍ o NO que:
-1. Esté RELACIONADA con las respuestas anteriores (si es anime, pregunta de anime; si es fútbol, de fútbol; etc.).
-2. NO repita ninguna de estas preguntas ya hechas: {preguntas_hechas}
-3. Ayude a reducir candidatos.
-4. Máximo 15 palabras.
-Responde SOLO con la pregunta terminada en '?', sin comillas ni explicación."""
-
-            resp = _aki_llamar_llm(prompt, temperature=0.85, max_tokens=350)
-            resp = resp.strip().strip('"').strip("'").strip()
-
-            # Limpiar prefijos comunes tipo "PREGUNTA:" o numeración
-            resp = re.sub(r'^(pregunta\s*\d*\s*[:\-]\s*)', '', resp, flags=re.IGNORECASE).strip()
-
-            # Si quedó vacío o muy corto o repetido, usar fallback variado
-            if (not resp) or len(resp) < 6 or resp in preguntas_hechas:
-                disponibles = [p for p in PREGUNTAS_FALLBACK if p not in preguntas_hechas]
-                if disponibles:
-                    resp = random.choice(disponibles)
-                else:
-                    resp = "¿Tu personaje tiene algún color característico?"
-
-            if not resp.endswith("?"):
-                resp += "?"
-            return resp
-
         def _aki_buscar_wiki(nombre):
-            """Busca un personaje en Wikipedia (ES). Devuelve extracto o None."""
             try:
                 url = f"https://es.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(nombre)}"
                 resp = requests.get(url, timeout=5, headers={"User-Agent": "AstraAI/1.0"})
                 if resp.status_code == 200:
-                    data = resp.json()
-                    extract = data.get("extract", "")
+                    extract = resp.json().get("extract", "")
                     if extract and len(extract) > 20:
                         return extract[:300]
             except:
                 pass
             return None
 
-        def _aki_analizar(historial):
-            """Analiza historial y devuelve candidatos verificados en Wikipedia."""
-            if not historial:
-                return []
-            hist_txt = "\n".join([f"- {h['p']} → {h['r']}" for h in historial])
+        def _aki_qid_a_texto(qid, estado):
+            for cqid, txt in CATEGORIAS_ORIGEN:
+                if qid == cqid: return txt
+            origen = estado.get("origen")
+            if origen and origen in FRANQUICIAS:
+                for fqid, txt in FRANQUICIAS[origen]:
+                    if qid == f"{origen}__{fqid}": return txt
+            for tqid, txt in TRAITS_COMUNES:
+                if qid == tqid: return txt
+            return "?"
+
+        def _aki_siguiente_pregunta(estado):
+            hechas = estado["hechas"]
+            if estado["origen"] is None:
+                for qid, txt in CATEGORIAS_ORIGEN:
+                    if qid not in hechas:
+                        return qid, txt
+            if estado["origen"] and estado["franquicia"] is None and estado["origen"] in FRANQUICIAS:
+                franquicias_hechas = sum(1 for fqid, _ in FRANQUICIAS[estado["origen"]] if f"{estado['origen']}__{fqid}" in hechas)
+                if franquicias_hechas < MAX_FRANQUICIAS_POR_CATEGORIA:
+                    for fqid, txt in FRANQUICIAS[estado["origen"]]:
+                        fq = f"{estado['origen']}__{fqid}"
+                        if fq not in hechas:
+                            return fq, txt
+            for qid, txt in TRAITS_COMUNES:
+                if qid not in hechas:
+                    return qid, txt
+            return None
+
+        def _aki_procesar(estado, qid, respuesta):
+            texto = _aki_qid_a_texto(qid, estado)
+            estado["hechas"].append(qid)
+            estado["historial"].append({"p": texto, "r": respuesta, "qid": qid})
+            for oqid, _ in CATEGORIAS_ORIGEN:
+                if qid == oqid and respuesta == "Sí":
+                    estado["origen"] = oqid
+                    break
+            if estado["origen"] and estado["origen"] in FRANQUICIAS:
+                for fqid, _ in FRANQUICIAS[estado["origen"]]:
+                    if qid == f"{estado['origen']}__{fqid}" and respuesta == "Sí":
+                        estado["franquicia"] = fqid
+                        break
+
+        def _aki_debe_adivinar(estado):
+            n = len(estado["historial"])
+            if n >= MAX_PREGUNTAS_TOTAL:
+                return True
+            traits_hechos = [h for h in estado["hechas"] if h in [t[0] for t in TRAITS_COMUNES]]
+            if len(traits_hechos) < 3:
+                return False
+            if n < 6:
+                return False
+            if estado["origen"] is None:
+                all_origin = all(oqid in estado["hechas"] for oqid, _ in CATEGORIAS_ORIGEN)
+                if not all_origin:
+                    return False
+            if estado["origen"] and estado["origen"] in FRANQUICIAS and estado["franquicia"] is None:
+                franquicias_hechas = sum(1 for fqid, _ in FRANQUICIAS[estado["origen"]] if f"{estado['origen']}__{fqid}" in estado["hechas"])
+                if franquicias_hechas < MAX_FRANQUICIAS_POR_CATEGORIA:
+                    return False
+            return True
+
+        def _aki_adivinar(estado):
+            hist_txt = "\n".join([f"- {h['p']} → {h['r']}" for h in estado["historial"]])
+            desc_txt = ", ".join(estado["descartados"]) if estado["descartados"] else "(ninguno)"
             prompt = f"""Basado en estas respuestas sobre un personaje misterioso:
 {hist_txt}
 
-Devuelve los 5 personajes MÁS PROBABLES que encajen con TODAS las respuestas.
+Personajes ya descartados (NO repetir): {desc_txt}
+
+Devuelve los 5 personajes MÁS PROBABLES que encajen.
 Formato EXACTO (solo nombres, uno por línea, sin numerar, sin explicar):
 Nombre 1
 Nombre 2
 Nombre 3
 Nombre 4
 Nombre 5"""
-            resp = _aki_llamar_llm(prompt, temperature=0.4, max_tokens=500)
+            resp = _aki_llamar_llm(prompt, temperature=0.3, max_tokens=400)
             candidatos = []
             for line in resp.split("\n"):
                 c = line.strip()
-                c = re.sub(r'^[\d\-\*•\.\)\s]+', '', c)
-                c = c.strip().strip('"').strip("'")
-                # Descartar líneas basura
-                if c and 2 < len(c) < 60 and not c.lower().startswith("nombre") and c not in candidatos:
+                c = re.sub(r'^[\d\-\*•\.\)\s]+', '', c).strip().strip('"').strip("'")
+                if c and 2 < len(c) < 60 and c not in candidatos and c not in estado["descartados"]:
                     candidatos.append(c)
             candidatos = candidatos[:5]
-
             verificados = []
             for c in candidatos:
                 wiki = _aki_buscar_wiki(c)
@@ -1095,35 +1165,34 @@ Nombre 5"""
             verificados.sort(key=lambda x: 0 if x["verificado"] else 1)
             return verificados
 
-        MIN_PREGUNTAS_ADIVINAR = 5
+        def _aki_reset():
+            st.session_state.aki_estado = {
+                "activo": False, "historial": [], "hechas": [],
+                "origen": None, "franquicia": None,
+                "pregunta_actual": None, "pregunta_qid": None,
+                "fase": "inicio", "candidatos": [], "descartados": [],
+                "_forzar_guess_after": False
+            }
 
         if "aki_estado" not in st.session_state:
-            st.session_state.aki_estado = {
-                "activo": False, "historial": [], "pregunta_actual": None,
-                "fase": "inicio", "candidatos": [], "descartados": []
-            }
+            _aki_reset()
 
         aki = st.session_state.aki_estado
 
-        def _aki_reset():
-            st.session_state.aki_estado = {
-                "activo": False, "historial": [], "pregunta_actual": None,
-                "fase": "inicio", "candidatos": [], "descartados": []
-            }
-
         if not aki["activo"]:
-            st.write("🤔 **Piensa en un personaje** (anime, videojuego, superhéroe, película, deportista, caricatura, mitología, lo que sea) y dale al botón.")
+            st.write("🤔 **Piensa en un personaje** (anime, cómic, videojuego, película, caricatura, persona real, mitología) y dale al botón.")
             if st.button("🎯 ¡Pensé mi personaje! Empezar", use_container_width=True):
-                with st.spinner("Preparando la primera pregunta..."):
-                    primera = _aki_generar_pregunta([])
-                st.session_state.aki_estado = {
-                    "activo": True, "historial": [], "pregunta_actual": primera,
-                    "fase": "preguntando", "candidatos": [], "descartados": []
-                }
+                _aki_reset()
+                st.session_state.aki_estado["activo"] = True
+                st.session_state.aki_estado["fase"] = "preguntando"
+                sig = _aki_siguiente_pregunta(st.session_state.aki_estado)
+                if sig:
+                    st.session_state.aki_estado["pregunta_qid"] = sig[0]
+                    st.session_state.aki_estado["pregunta_actual"] = sig[1]
                 st.rerun()
         else:
             if aki["historial"]:
-                with st.expander(f"📋 Respuestas hasta ahora ({len(aki['historial'])})", expanded=False):
+                with st.expander(f"📋 Respuestas ({len(aki['historial'])})", expanded=False):
                     for i, h in enumerate(aki["historial"]):
                         st.caption(f"{i+1}. {h['p']} → **{h['r']}**")
 
@@ -1141,37 +1210,32 @@ Nombre 5"""
                     respuesta = "No sé"
 
                 if respuesta:
-                    aki["historial"].append({"p": aki["pregunta_actual"], "r": respuesta})
+                    _aki_procesar(aki, aki["pregunta_qid"], respuesta)
+                    forzar = aki.pop("_forzar_guess_after", False)
+                    if forzar or _aki_debe_adivinar(aki):
+                        with st.spinner("🔎 Investigando en Wikipedia..."):
+                            aki["candidatos"] = _aki_adivinar(aki)
+                        aki["fase"] = "adivinando"
+                    else:
+                        sig = _aki_siguiente_pregunta(aki)
+                        if sig:
+                            aki["pregunta_qid"] = sig[0]
+                            aki["pregunta_actual"] = sig[1]
+                        else:
+                            aki["fase"] = "derrota"
                     st.session_state.aki_estado = aki
-
-                    n = len(aki["historial"])
-                    if n >= 3 and n % 3 == 0:
-                        with st.spinner("🔎 Investigando en Wikipedia y analizando candidatos..."):
-                            cands = _aki_analizar(aki["historial"])
-                        cands = [c for c in cands if c["nombre"] not in aki["descartados"]]
-                        aki["candidatos"] = cands
-
-                        if n >= MIN_PREGUNTAS_ADIVINAR and len(cands) >= 1:
-                            if len(cands) == 1 or (n >= 8 and cands[0]["verificado"]):
-                                aki["fase"] = "adivinando"
-                                st.session_state.aki_estado = aki
-                                st.rerun()
-
-                    if aki["fase"] == "preguntando":
-                        with st.spinner("Pensando siguiente pregunta..."):
-                            aki["pregunta_actual"] = _aki_generar_pregunta(aki["historial"])
-                        st.session_state.aki_estado = aki
-                        st.rerun()
+                    st.rerun()
 
                 if st.button("🚪 Rendirse", key="aki_rendirse", use_container_width=True):
                     _aki_reset()
                     st.rerun()
 
             elif aki["fase"] == "adivinando":
+                aki["candidatos"] = [c for c in aki["candidatos"] if c["nombre"] not in aki["descartados"]]
                 top = aki["candidatos"][0] if aki["candidatos"] else None
                 if not top:
-                    st.warning("😅 No pude deducir el personaje. ¡Me rindo!")
-                    if st.button("🔄 Jugar otra vez", key="aki_reset_derrota", use_container_width=True):
+                    st.warning("😅 Me quedé sin candidatos. ¡Me rindo!")
+                    if st.button("🔄 Jugar otra vez", key="aki_derrota_1", use_container_width=True):
                         _aki_reset()
                         st.rerun()
                 else:
@@ -1181,14 +1245,13 @@ Nombre 5"""
                         with st.expander("📖 ¿Por qué creo que es este?"):
                             st.write(top["wiki"])
                     else:
-                        st.info("ℹ️ No lo pude verificar en Wikipedia, pero encaja con tus respuestas.")
+                        st.info("ℹ️ No verificado en Wikipedia, pero encaja.")
 
                     if len(aki["candidatos"]) > 1:
-                        with st.expander("🎲 Otros candidatos que barajé"):
+                        with st.expander("🎲 Otros candidatos"):
                             for c in aki["candidatos"][1:]:
                                 st.write(f"- {c['nombre']}")
 
-                    st.write("")
                     c1, c2 = st.columns(2)
                     if c1.button("🎉 Adiviné tu personaje", key="aki_ok", use_container_width=True):
                         st.balloons()
@@ -1200,17 +1263,20 @@ Nombre 5"""
                             st.rerun()
                     if c2.button("🔄 No adiviné tu personaje, continuemos", key="aki_no_mas", use_container_width=True):
                         aki["descartados"].append(top["nombre"])
-                        aki["fase"] = "preguntando"
-                        with st.spinner("Ok, sigamos investigando..."):
-                            aki["pregunta_actual"] = _aki_generar_pregunta(aki["historial"])
-                        st.session_state.aki_estado = aki
-                        st.rerun()
-
-            elif aki["fase"] == "derrota":
-                st.warning("😅 ¡Me rendí! No pude adivinar tu personaje.")
-                if st.button("🔄 Jugar otra vez", key="aki_derrota_reset", use_container_width=True):
-                    _aki_reset()
-                    st.rerun()    # ---------- TAB 3: PIEDRA-PAPEL-TIJERA ----------
+                        aki["candidatos"] = [c for c in aki["candidatos"] if c["nombre"] not in aki["descartados"]]
+                        if len(aki["historial"]) >= MAX_PREGUNTAS_TOTAL:
+                            aki["fase"] = "derrota"
+                        else:
+                            sig = _aki_siguiente_pregunta(aki)
+                            if sig:
+                                aki["fase"] = "preguntando"
+                                aki["pregunta_qid"] = sig[0]
+                                aki["pregunta_actual"] = sig[1]
+                                aki["_forzar_guess_after"] = True
+                            elif aki["candidatos"]:
+                                aki["fase"] = "adivinando"
+                            else:
+                                with st.spinner("Buscando más candid    # ---------- TAB 3: PIEDRA-PAPEL-TIJERA ----------
     with tabs[2]:
         st.subheader("✊ Piedra, Papel o Tijera")
         st.caption("¡Cuidado! Si le ganás mucho a ASTRA, ella hará TRAMPA 😈")
