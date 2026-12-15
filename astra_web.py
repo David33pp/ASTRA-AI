@@ -936,13 +936,14 @@ elif opcion == "Planes y Precios 💳":
         st.info("🔒 Círculo 33pp y Rey33pp son exclusivos por códigos secretos.")
 
 # ============= 🎮 JUEGOS (LA PARTE DIVERTIDA - DAVID) =============
+# ============= 🎮 JUEGOS CORREGIDOS (SIN LLM) =============
 elif opcion == "Juegos 🎮":
     st.header("🎮 Zona de Juegos de ASTRA")
     st.caption(f"🪙 Monedas actuales: **{st.session_state.monedas}** · Título: **{get_titulo()}**")
 
     tabs = st.tabs(["❌ Tres en Raya", "🔮 Adivina el Personaje", "✊ Piedra-Papel-Tijera", "📝 Ahorcado", "💰 Trivia Millonaria", "📖 Historia Interactiva"])
 
-    # ---------- TAB 1: TRES EN RAYA (el clasico de siempre) ----------
+    # ---------- TAB 1: TRES EN RAYA ----------
     with tabs[0]:
         st.subheader("Tres en Raya Invencible")
         H, IA, VAC = "X", "O", " "
@@ -986,10 +987,8 @@ elif opcion == "Juegos 🎮":
                             st.session_state.tablero[mejor(st.session_state.tablero)] = IA
                         st.session_state.ganador = gan(st.session_state.tablero)
                         if es_usuario(): otorgar_logro("jugador_tres_raya")
-                        if st.session_state.ganador == H:
-                            dar_monedas(5, "ganaste Tres en Raya")
-                        elif st.session_state.ganador == IA:
-                            dar_monedas(1, "perdiste pero jugaste")
+                        if st.session_state.ganador == H: dar_monedas(5, "ganaste Tres en Raya")
+                        elif st.session_state.ganador == IA: dar_monedas(1, "perdiste pero jugaste")
                         st.rerun()
         if st.session_state.ganador: st.success(f"¡Ganó {st.session_state.ganador}!")
         elif VAC not in st.session_state.tablero: st.info("¡Empate!")
@@ -997,19 +996,44 @@ elif opcion == "Juegos 🎮":
         if st.button("Reiniciar", key="reiniciar_tres"):
             st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-    # ---------- TAB 2: ADIVINA EL PERSONAJE ----------
+    # ---------- TAB 2: ADIVINA EL PERSONAJE (LOCAL) ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
         st.caption("ASTRA piensa en un personaje. Tú haces preguntas de SÍ o NO. ¡Tienes 15 preguntas para adivinar!")
 
-        PERSONAJES_SECRETOS = ["Messi", "Goku", "Harry Potter", "Spider-Man", "Batman", "Pikachu", "Elsa de Frozen", "Shrek", "Bart Simpson", "Iron Man", "Naruto", "Cristiano Ronaldo", "Mario Bros", "Sonic", "Taylor Swift"]
+        PERSONAJES = {
+            "Messi": {"anime": False, "humano": True, "poderes": False, "deporte": True},
+            "Goku": {"anime": True, "humano": False, "poderes": True, "deporte": False},
+            "Harry Potter": {"anime": False, "humano": True, "poderes": True, "deporte": False},
+            "Spider-Man": {"anime": False, "humano": True, "poderes": True, "deporte": False},
+            "Batman": {"anime": False, "humano": True, "poderes": False, "deporte": False},
+            "Pikachu": {"anime": True, "humano": False, "poderes": True, "deporte": False},
+            "Elsa de Frozen": {"anime": False, "humano": True, "poderes": True, "deporte": False},
+            "Shrek": {"anime": False, "humano": False, "poderes": False, "deporte": False},
+            "Bart Simpson": {"anime": False, "humano": True, "poderes": False, "deporte": False},
+            "Iron Man": {"anime": False, "humano": True, "poderes": False, "deporte": False},
+            "Naruto": {"anime": True, "humano": True, "poderes": True, "deporte": False},
+            "Cristiano Ronaldo": {"anime": False, "humano": True, "poderes": False, "deporte": True},
+            "Mario Bros": {"anime": False, "humano": False, "poderes": False, "deporte": False},
+            "Sonic": {"anime": False, "humano": False, "poderes": True, "deporte": False},
+            "Taylor Swift": {"anime": False, "humano": True, "poderes": False, "deporte": False},
+        }
+        PREGUNTAS = [
+            ("¿Es de anime?", "anime"),
+            ("¿Es humano?", "humano"),
+            ("¿Tiene poderes?", "poderes"),
+            ("¿Es deportista?", "deporte"),
+        ]
 
         if "personaje_secreto" not in st.session_state:
             st.session_state.personaje_secreto = None
+            st.session_state.personaje_preguntas = 0
+            st.session_state.personaje_pistas = []
+            st.session_state.personaje_adivinado = False
 
         if st.session_state.personaje_secreto is None:
             if st.button("🎲 Empezar juego", use_container_width=True):
-                st.session_state.personaje_secreto = random.choice(PERSONAJES_SECRETOS)
+                st.session_state.personaje_secreto = random.choice(list(PERSONAJES.keys()))
                 st.session_state.personaje_preguntas = 0
                 st.session_state.personaje_pistas = []
                 st.session_state.personaje_adivinado = False
@@ -1029,25 +1053,28 @@ elif opcion == "Juegos 🎮":
                 if st.button("Jugar otra vez", key="personaje_otra2"):
                     st.session_state.personaje_secreto = None; st.rerun()
             else:
-                pregunta = st.text_input("Haz una pregunta de SÍ o NO (o escribe el nombre para adivinar)", key="pregunta_personaje")
-                if st.button("Preguntar", use_container_width=True):
-                    if pregunta.strip():
-                        # ¿Está intentando adivinar?
-                        if pregunta.strip().lower() in [st.session_state.personaje_secreto.lower(), st.session_state.personaje_secreto.lower().replace(" ", "")]:
-                            st.session_state.personaje_adivinado = True
-                            st.rerun()
-                        else:
-                            # usar LLM para responder sí/no
-                            try:
-                                r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[
-                                    {"role": "system", "content": f"Estás jugando Adivina el Personaje. El personaje secreto es {st.session_state.personaje_secreto}. El usuario hace preguntas de SÍ o NO. Responde SOLO con 'SÍ' o 'NO' (nada más). Si la pregunta no se puede responder con sí/no, responde 'SÍ/NO' según tu mejor criterio."},
-                                    {"role": "user", "content": pregunta}
-                                ], temperature=0.1, max_tokens=10)
-                                resp = r.choices[0].message.content.strip().upper()
-                                st.session_state.personaje_preguntas += 1
-                                st.session_state.personaje_pistas.append(f"❓ {pregunta} → **{resp}**")
-                            except: st.error("Error al preguntar")
-                            st.rerun()
+                # Elegir pregunta de las predefinidas
+                pregunta_actual = PREGUNTAS[st.session_state.personaje_preguntas % len(PREGUNTAS)]
+                st.markdown(f"**Pregunta {st.session_state.personaje_preguntas + 1}:** {pregunta_actual[0]}")
+                c1, c2 = st.columns(2)
+                if c1.button("SÍ", key=f"preg_si_{st.session_state.personaje_preguntas}", use_container_width=True):
+                    atributo = PERSONAJES[st.session_state.personaje_secreto][pregunta_actual[1]]
+                    st.session_state.personaje_pistas.append(f"❓ {pregunta_actual[0]} → **{'SÍ' if atributo else 'NO'}**")
+                    st.session_state.personaje_preguntas += 1
+                    st.rerun()
+                if c2.button("NO", key=f"preg_no_{st.session_state.personaje_preguntas}", use_container_width=True):
+                    atributo = PERSONAJES[st.session_state.personaje_secreto][pregunta_actual[1]]
+                    st.session_state.personaje_pistas.append(f"❓ {pregunta_actual[0]} → **{'NO' if atributo else 'SÍ'}**")
+                    st.session_state.personaje_preguntas += 1
+                    st.rerun()
+                # Adivinar
+                intento = st.text_input("O escribe el nombre para adivinar:", key="intento_personaje")
+                if st.button("🎯 Adivinar", use_container_width=True) and intento.strip():
+                    if intento.strip().lower() == st.session_state.personaje_secreto.lower():
+                        st.session_state.personaje_adivinado = True
+                        st.rerun()
+                    else:
+                        st.warning("¡No es ese! Sigue preguntando.")
                 if st.button("🚪 Rendirse", use_container_width=True):
                     st.error(f"Te rendiste. Era **{st.session_state.personaje_secreto}** 😅")
                     st.session_state.personaje_secreto = None; st.rerun()
@@ -1072,14 +1099,11 @@ elif opcion == "Juegos 🎮":
         for i, op in enumerate(opciones):
             emoji = {"piedra": "✊", "papel": "🖐️", "tijera": "✌️"}[op]
             if cols[i].button(f"{emoji} {op.capitalize()}", key=f"ppt_{op}", use_container_width=True):
-                # ASTRA elige
                 if score["racha_ganadora"] >= 3 and random.random() < 0.7:
-                    # tramposa: elige lo que te gana
                     astra_op = {"piedra": "papel", "papel": "tijera", "tijera": "piedra"}[op]
                 else:
                     astra_op = random.choice(opciones)
 
-                # resultado
                 if op == astra_op:
                     resultado = "empate"; score["empatadas"] += 1; score["racha_ganadora"] = 0
                 elif (op == "piedra" and astra_op == "tijera") or (op == "papel" and astra_op == "piedra") or (op == "tijera" and astra_op == "papel"):
@@ -1155,13 +1179,27 @@ elif opcion == "Juegos 🎮":
                 if st.button("🚪 Rendirse", key="ahorcado_rendirse"):
                     st.session_state.ahorcado["palabra"] = None; st.rerun()
 
-    # ---------- TAB 5: TRIVIA MILLONARIA ----------
+    # ---------- TAB 5: TRIVIA MILLONARIA (LOCAL) ----------
     with tabs[4]:
         st.subheader("💰 Trivia Millonaria")
         st.caption("Responde 10 preguntas. Cada acierto sube el premio. ¡Si fallas, pierdes TODO!")
 
+        PREGUNTAS_TRIVIA = [
+            {"pregunta": "¿Cuál es el planeta más grande del sistema solar?", "opciones": ["A) Marte", "B) Júpiter", "C) Venus", "D) Saturno"], "correcta": "B"},
+            {"pregunta": "¿Quién pintó la Mona Lisa?", "opciones": ["A) Picasso", "B) Van Gogh", "C) Leonardo da Vinci", "D) Miguel Ángel"], "correcta": "C"},
+            {"pregunta": "¿Cuántos continentes hay en la Tierra?", "opciones": ["A) 5", "B) 6", "C) 7", "D) 8"], "correcta": "C"},
+            {"pregunta": "¿Cuál es el océano más grande?", "opciones": ["A) Atlántico", "B) Índico", "C) Ártico", "D) Pacífico"], "correcta": "D"},
+            {"pregunta": "¿En qué año llegó el hombre a la Luna?", "opciones": ["A) 1965", "B) 1969", "C) 1972", "D) 1980"], "correcta": "B"},
+            {"pregunta": "¿Cuál es el animal más rápido del mundo?", "opciones": ["A) León", "B) Guepardo", "C) Halcón peregrino", "D) Caballo"], "correcta": "C"},
+            {"pregunta": "¿Cuántos huesos tiene el cuerpo humano adulto?", "opciones": ["A) 106", "B) 206", "C) 306", "D) 406"], "correcta": "B"},
+            {"pregunta": "¿Cuál es el país más grande del mundo?", "opciones": ["A) China", "B) Canadá", "C) EE.UU.", "D) Rusia"], "correcta": "D"},
+            {"pregunta": "¿Qué gas respiramos para vivir?", "opciones": ["A) Nitrógeno", "B) Oxígeno", "C) Dióxido de carbono", "D) Hidrógeno"], "correcta": "B"},
+            {"pregunta": "¿Cuál es el río más largo del mundo?", "opciones": ["A) Amazonas", "B) Nilo", "C) Misisipi", "D) Yangtsé"], "correcta": "B"},
+        ]
+        PREMIOS = [100, 500, 1000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000]
+
         if "trivia_estado" not in st.session_state:
-            st.session_state.trivia_estado = {"activa": False, "pregunta_actual": None, "nivel": 0, "premios": [100, 500, 1000, 5000, 10000, 50000, 100000, 250000, 500000, 1000000]}
+            st.session_state.trivia_estado = {"activa": False, "nivel": 0}
 
         t = st.session_state.trivia_estado
 
@@ -1169,135 +1207,115 @@ elif opcion == "Juegos 🎮":
             if st.button("🎲 Empezar Trivia", use_container_width=True):
                 t["activa"] = True
                 t["nivel"] = 0
-                t["pregunta_actual"] = None
                 st.rerun()
         else:
-            if t["pregunta_actual"] is None:
-                # generar pregunta nueva
-                with st.spinner(f"Generando pregunta nivel {t['nivel'] + 1}..."):
-                    try:
-                        r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[
-                            {"role": "system", "content": "Genera UNA pregunta de trivia de opción múltiple (A, B, C, D). Formato EXACTO:\nPREGUNTA: [pregunta]\nA) [opción]\nB) [opción]\nC) [opción]\nD) [opción]\nCORRECTA: [A/B/C/D]"},
-                            {"role": "user", "content": f"Genera una pregunta de trivia nivel {t['nivel'] + 1} de dificultad media sobre ciencia, historia o cultura general. NO repitas."}
-                        ], temperature=0.7, max_tokens=200)
-                        resp = r.choices[0].message.content
-                        # parsear
-                        lineas = [l.strip() for l in resp.split("\n") if l.strip()]
-                        pregunta = ""; opciones = {}; correcta = "A"
-                        for l in lineas:
-                            if l.startswith("PREGUNTA:"): pregunta = l.replace("PREGUNTA:", "").strip()
-                            elif l.startswith("A)"): opciones["A"] = l[2:].strip()
-                            elif l.startswith("B)"): opciones["B"] = l[2:].strip()
-                            elif l.startswith("C)"): opciones["C"] = l[2:].strip()
-                            elif l.startswith("D)"): opciones["D"] = l[2:].strip()
-                            elif l.startswith("CORRECTA:"): correcta = l.replace("CORRECTA:", "").strip().upper()[:1]
-                        t["pregunta_actual"] = {"pregunta": pregunta, "opciones": opciones, "correcta": correcta}
-                        st.session_state.trivia_estado = t
-                    except Exception as e:
-                        st.error(f"Error: {e}")
-
-            p = t["pregunta_actual"]
-            if p:
-                st.markdown(f"### 💰 Premio: ${t['premios'][t['nivel']]:,} COP")
+            if t["nivel"] >= len(PREGUNTAS_TRIVIA):
+                st.success(f"🎉 ¡GANASTE LA TRIVIA! Premio: ${PREMIOS[-1]:,} COP")
+                dar_monedas(50, "trivia millonaria completada")
+                if es_usuario(): otorgar_logro("trivia_millonario")
+                t["activa"] = False
+                st.session_state.trivia_estado = t
+                if st.button("Jugar otra vez", key="trivia_otra"):
+                    st.rerun()
+            else:
+                p = PREGUNTAS_TRIVIA[t["nivel"]]
+                st.markdown(f"### 💰 Premio: ${PREMIOS[t['nivel']]:,} COP")
                 st.markdown(f"**Pregunta {t['nivel'] + 1}/10:** {p['pregunta']}")
-                for letra in ["A", "B", "C", "D"]:
-                    if letra in p["opciones"]:
-                        if st.button(f"**{letra})** {p['opciones'][letra]}", key=f"triv_{letra}", use_container_width=True):
-                            if letra == p["correcta"]:
-                                dar_monedas(3, "respuesta correcta")
-                                t["nivel"] += 1
-                                t["pregunta_actual"] = None
-                                if t["nivel"] >= 10:
-                                    st.success(f"🎉 ¡GANASTE LA TRIVIA! Premio: ${t['premios'][9]:,} COP")
-                                    dar_monedas(50, "trivia millonaria completada")
-                                    if es_usuario(): otorgar_logro("trivia_millonario")
-                                    t["activa"] = False
-                                    t["nivel"] = 0
-                                st.session_state.trivia_estado = t
-                                st.rerun()
-                            else:
-                                st.error(f"💀 ¡Incorrecto! La respuesta era **{p['correcta']}**. Perdiste ${t['premios'][t['nivel']]:,}")
-                                t["activa"] = False
-                                t["nivel"] = 0
-                                t["pregunta_actual"] = None
-                                st.session_state.trivia_estado = t
-                                time.sleep(2); st.rerun()
+                for opcion in p["opciones"]:
+                    letra = opcion[0]
+                    if st.button(opcion, key=f"triv_{t['nivel']}_{letra}", use_container_width=True):
+                        if letra == p["correcta"]:
+                            dar_monedas(3, "respuesta correcta")
+                            t["nivel"] += 1
+                            st.session_state.trivia_estado = t
+                            st.rerun()
+                        else:
+                            st.error(f"💀 ¡Incorrecto! La respuesta era **{p['correcta']}**. Perdiste ${PREMIOS[t['nivel']]:,}")
+                            t["activa"] = False
+                            t["nivel"] = 0
+                            st.session_state.trivia_estado = t
+                            time.sleep(2); st.rerun()
                 if st.button("🚪 Retirarse con el premio actual", use_container_width=True):
-                    premio = t["premios"][t["nivel"] - 1] if t["nivel"] > 0 else 0
+                    premio = PREMIOS[t["nivel"] - 1] if t["nivel"] > 0 else 0
                     st.success(f"💰 Te retiraste con ${premio:,} COP")
                     dar_monedas(int(premio / 100), "retiro trivia")
-                    t["activa"] = False; t["nivel"] = 0; t["pregunta_actual"] = None
+                    t["activa"] = False; t["nivel"] = 0
                     st.session_state.trivia_estado = t
                     time.sleep(2); st.rerun()
 
-    # ---------- TAB 6: HISTORIA INTERACTIVA ----------
+    # ---------- TAB 6: HISTORIA INTERACTIVA (LOCAL) ----------
     with tabs[5]:
         st.subheader("📖 Historia Interactiva")
         st.caption("Elige tu aventura. ASTRA narra y tú decides qué hacer.")
 
-        if "historia" not in st.session_state:
-            st.session_state.historia = {"activa": False, "texto": "", "opciones": [], "turno": 0}
+        HISTORIAS = {
+            "Astronauta en Marte": {
+                "inicio": "Estás en Marte, solo, con oxígeno para 2 horas. Ves una cueva misteriosa y una nave rota.",
+                "opciones": [("Entrar a la cueva", "cueva"), ("Intentar reparar la nave", "nave")],
+                "cueva": "Dentro de la cueva hay cristales brillantes y un mensaje alienígena. ¿Qué haces?",
+                "nave": "La nave tiene un cable roto. Si lo conectas mal, explota. ¿Qué haces?",
+                "final_cueva": "¡Los cristales te teletransportan a casa! GANASTE.",
+                "final_nave": "¡Conectas bien el cable y la nave despega! GANASTE.",
+            },
+            "El Dragón Perdido": {
+                "inicio": "Encuentras un dragón bebé perdido en el bosque. Llora porque no encuentra a su mamá.",
+                "opciones": [("Ayudarlo a buscar a su mamá", "buscar"), ("Llevarlo a tu casa", "casa")],
+                "buscar": "Encuentras huellas grandes que llevan a una montaña. ¿Sigues las huellas?",
+                "casa": "Tu mamá no quiere un dragón en casa. ¿Qué haces?",
+                "final_buscar": "¡Encuentras a la mamá dragón y te da una escama mágica! GANASTE.",
+                "final_casa": "El dragón crece y se come el sofá. Perdiste. 😅",
+            },
+            "La Escuela Embrujada": {
+                "inicio": "Es de noche en tu escuela. Escuchas ruidos en el laboratorio. ¿Qué haces?",
+                "opciones": [("Entrar al laboratorio", "lab"), ("Llamar a un amigo", "amigo")],
+                "lab": "Ves un experimento que cobra vida. ¿Lo apagas o lo saludas?",
+                "amigo": "Tu amigo no contesta. El ruido se hace más fuerte. ¿Entras solo?",
+                "final_lab": "El experimento es un robot amigable. ¡Se hacen amigos! GANASTE.",
+                "final_amigo": "Entras solo y el robot te asusta. Perdiste. 😅",
+            },
+        }
 
-        h = st.session_state.historia
+        if "historia_estado" not in st.session_state:
+            st.session_state.historia_estado = {"activa": False, "historia": None, "paso": None}
+
+        h = st.session_state.historia_estado
 
         if not h["activa"]:
-            tema = st.text_input("¿Sobre qué quieres la historia?", placeholder="Ej: un astronauta perdido en Marte", key="historia_tema")
-            if st.button("🚀 Empezar aventura", use_container_width=True) and tema.strip():
-                with st.spinner("Creando tu historia..."):
-                    try:
-                        r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[
-                            {"role": "system", "content": "Eres un narrador de historias interactivas para niños de 10 años. Escribe un párrafo de apertura (máx 80 palabras) y luego DOS opciones (A y B) para continuar. Formato EXACTO:\nHISTORIA: [párrafo]\nA) [opción]\nB) [opción]"},
-                            {"role": "user", "content": f"Tema: {tema}"}
-                        ], temperature=0.9, max_tokens=250)
-                        resp = r.choices[0].message.content
-                        lineas = [l.strip() for l in resp.split("\n") if l.strip()]
-                        hist = ""; opA = ""; opB = ""
-                        for l in lineas:
-                            if l.startswith("HISTORIA:"): hist = l.replace("HISTORIA:", "").strip()
-                            elif l.startswith("A)"): opA = l[2:].strip()
-                            elif l.startswith("B)"): opB = l[2:].strip()
-                        h = {"activa": True, "texto": hist, "opciones": [opA, opB], "turno": 1, "tema": tema, "historial": [hist]}
-                        st.session_state.historia = h
-                        st.rerun()
-                    except Exception as e:
-                        st.error(f"Error: {e}")
+            historia_elegida = st.selectbox("Elige una historia:", list(HISTORIAS.keys()))
+            if st.button("🚀 Empezar aventura", use_container_width=True):
+                h["activa"] = True
+                h["historia"] = historia_elegida
+                h["paso"] = "inicio"
+                st.session_state.historia_estado = h
+                st.rerun()
         else:
-            st.markdown(f"### 📖 Turno {h['turno']}")
-            for i, txt in enumerate(h.get("historial", [])):
-                st.markdown(f"> {txt}")
-            if h["turno"] >= 8:
-                st.success("🎉 ¡FIN DE LA HISTORIA! Gracias por jugar.")
+            hist = HISTORIAS[h["historia"]]
+            if h["paso"] == "inicio":
+                st.markdown(f"### 📖 {h['historia']}")
+                st.write(hist["inicio"])
+                for i, (texto, siguiente) in enumerate(hist["opciones"]):
+                    if st.button(texto, key=f"hist_{i}", use_container_width=True):
+                        h["paso"] = siguiente
+                        st.session_state.historia_estado = h
+                        st.rerun()
+            elif h["paso"] in ["cueva", "nave", "buscar", "casa", "lab", "amigo"]:
+                st.write(hist[h["paso"]])
+                # Elige final según la opción
+                if h["paso"] in ["cueva", "buscar", "lab"]:
+                    final = f"final_{h['paso']}"
+                else:
+                    final = f"final_{h['paso']}"
+                if st.button("Continuar", use_container_width=True):
+                    h["paso"] = final
+                    st.session_state.historia_estado = h
+                    st.rerun()
+            elif h["paso"].startswith("final_"):
+                st.success(hist[h["paso"]])
                 dar_monedas(20, "historia interactiva completada")
                 if st.button("Jugar otra historia", key="historia_otra"):
-                    st.session_state.historia = {"activa": False, "texto": "", "opciones": [], "turno": 0}
+                    h = {"activa": False, "historia": None, "paso": None}
+                    st.session_state.historia_estado = h
                     st.rerun()
-            else:
-                op1, op2 = h["opciones"][0], h["opciones"][1]
-                c1, c2 = st.columns(2)
-                eleccion = None
-                if c1.button(f"A) {op1}", key=f"hist_a_{h['turno']}", use_container_width=True): eleccion = op1
-                if c2.button(f"B) {op2}", key=f"hist_b_{h['turno']}", use_container_width=True): eleccion = op2
-                if eleccion:
-                    with st.spinner("Continuando la historia..."):
-                        try:
-                            r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[
-                                {"role": "system", "content": "Continúa la historia interactiva. Escribe un párrafo (máx 80 palabras) y DOS opciones (A y B). Formato EXACTO:\nHISTORIA: [párrafo]\nA) [opción]\nB) [opción]"},
-                                {"role": "user", "content": f"Historia hasta ahora: {' '.join(h['historial'])}\n\nEl jugador eligió: {eleccion}\n\nContinúa."}
-                            ], temperature=0.9, max_tokens=250)
-                            resp = r.choices[0].message.content
-                            lineas = [l.strip() for l in resp.split("\n") if l.strip()]
-                            hist = ""; opA = ""; opB = ""
-                            for l in lineas:
-                                if l.startswith("HISTORIA:"): hist = l.replace("HISTORIA:", "").strip()
-                                elif l.startswith("A)"): opA = l[2:].strip()
-                                elif l.startswith("B)"): opB = l[2:].strip()
-                            h["historial"].append(f"[Elegiste: {eleccion}] {hist}")
-                            h["opciones"] = [opA, opB]
-                            h["turno"] += 1
-                            st.session_state.historia = h
-                            st.rerun()
-                        except Exception as e:
-                            st.error(f"Error: {e}")
 
 # ============= APRENDIZAJE =============
 elif opcion == "Aprendizaje Rápido 🧬":
