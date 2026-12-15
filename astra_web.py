@@ -33,6 +33,26 @@ except:
 client = Groq(api_key=API_KEY)
 st.set_page_config(page_title="ASTRA AI", page_icon="👑", layout="wide", initial_sidebar_state="collapsed")
 
+# ============= ✅ FIX #1: INICIALIZACIÓN UNIFICADA DE SESIÓN =============
+# Corre en TODOS los modos (CEO Local, logueado, sin Firestore). Evita KeyError en 'memoria', etc.
+_SESSION_DEFAULTS = {
+    "memoria": [],
+    "logros_usuario": [],
+    "racha": 0,
+    "ultimo_dia": None,
+    "chat_actual": None,
+    "db": {},
+    "modo_oscuro": True,
+    "msg_count": 0,
+}
+for _k, _v in _SESSION_DEFAULTS.items():
+    if _k not in st.session_state:
+        st.session_state[_k] = _v
+
+def es_usuario():
+    """True si es un usuario logueado real (no CEO Local)."""
+    return (not ES_CEO_LOCAL) and st.session_state.get("logged_in", False)
+
 @st.cache_resource
 def init_firebase():
     try:
@@ -51,14 +71,34 @@ def init_firebase():
 
 db_firestore = init_firebase()
 
-# ============= PWA =============
+# ============= ✅ FIX #3: PWA (inyecta manifest en <head> del padre) =============
+# Antes: components.html con <link> quedaba encerrado en el iframe → el navegador no lo veía.
+# Ahora: JS accede a window.parent.document.head (mismo origen en Streamlit Cloud / local).
 components.html("""
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%7D">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0e1117">
+<script>
+(function() {
+    try {
+        const p = window.parent.document;
+        if (p.querySelector('link[rel="manifest"]')) return;
+        const l = p.createElement('link');
+        l.rel = 'manifest';
+        l.href = 'data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%7D';
+        p.head.appendChild(l);
+        const m = p.createElement('meta');
+        m.name = 'theme-color'; m.content = '#0e1117';
+        p.head.appendChild(m);
+        const am = p.createElement('meta');
+        am.name = 'apple-mobile-web-app-capable'; am.content = 'yes';
+        p.head.appendChild(am);
+        const mm = p.createElement('meta');
+        mm.name = 'mobile-web-app-capable'; mm.content = 'yes';
+        p.head.appendChild(mm);
+    } catch(e) {}
+})();
+</script>
 """, height=0)
 
-# ============= USUARIOS/CHATS =============
+# ============= USUARIOS / CHATS =============
 def hash_password(p): return hashlib.sha256(p.encode()).hexdigest()
 
 if "usuarios" not in st.session_state:
@@ -68,8 +108,6 @@ if "usuarios" not in st.session_state:
             for doc in db_firestore.collection("usuarios").stream():
                 st.session_state.usuarios[doc.id] = doc.to_dict()
         except: pass
-
-if "db" not in st.session_state: st.session_state.db = {}
 
 if "user_email" in st.query_params and not ES_CEO_LOCAL:
     st.session_state.logged_in = True
@@ -84,12 +122,10 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
         for doc in db_firestore.collection("chats").where("user_email", "==", st.session_state.user_email).stream():
             st.session_state.db[doc.id] = doc.to_dict().get("mensajes", [])
     except: pass
-    if "memoria" not in st.session_state:
+    if not st.session_state.memoria:
         st.session_state.memoria = st.session_state.usuarios.get(st.session_state.user_email, {}).get("memoria", [])
 
 # ============= CSS =============
-if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
-
 if st.session_state.modo_oscuro:
     bg_css = "linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%)"
     text_color = "#ffffff"
@@ -191,18 +227,14 @@ MISIONES_DIARIAS = [
     "Hoy: pregúntame cuál es el planeta más grande 🪐"
 ]
 
-if "logros_usuario" not in st.session_state: st.session_state.logros_usuario = []
-if "racha" not in st.session_state: st.session_state.racha = 0
-if "ultimo_dia" not in st.session_state: st.session_state.ultimo_dia = None
-
 def otorgar_logro(logro_id):
     if logro_id not in st.session_state.logros_usuario:
         st.session_state.logros_usuario.append(logro_id)
         if db_firestore and st.session_state.user_email:
             try:
-                db_firestore.collection("usuarios").document(st.session_state.user_email).update({
+                db_firestore.collection("usuarios").document(st.session_state.user_email).set({
                     "logros": st.session_state.logros_usuario
-                })
+                }, merge=True)
             except: pass
         lanzar_confeti()
         st.toast(f"🏆 ¡Logro desbloqueado: {LOGROS[logro_id][1]}!")
@@ -217,9 +249,9 @@ def actualizar_racha():
     st.session_state.ultimo_dia = hoy
     if db_firestore and st.session_state.user_email:
         try:
-            db_firestore.collection("usuarios").document(st.session_state.user_email).update({
+            db_firestore.collection("usuarios").document(st.session_state.user_email).set({
                 "racha": st.session_state.racha, "ultimo_dia": hoy
-            })
+            }, merge=True)
         except: pass
     if st.session_state.racha >= 3:
         otorgar_logro("racha_3")
@@ -246,7 +278,8 @@ def calcular_matematicas(texto):
 def clasificar_intencion(texto):
     tl = texto.lower()
     if "quién soy" in tl or "quien soy" in tl: return "NORMAL_CHAT"
-    if re.findall(r'\b(20[2-9][4-9])\b', texto): return "WEB_SEARCH"
+    # ✅ FIX #16: cualquier año 20XX (antes excluía 2020-2023, o sea, el Mundial 2022)
+    if re.findall(r'\b20\d{2}\b', texto): return "WEB_SEARCH"
     if any(p in tl for p in ["mundial", "copa", "partido", "torneo", "ganó", "gano"]) and re.search(r'\b20\d{2}\b', texto): return "WEB_SEARCH"
     if any(p in tl for p in ["quién", "cuando", "dónde", "cuál", "cuánto", "presidente", "noticias", "resultado", "precio de", "clima", "hoy"]): return "WEB_SEARCH"
     try:
@@ -292,10 +325,11 @@ def buscar_en_internet(query):
         return r.choices[0].message.content + (fuentes if fuentes else "")
     except Exception as e: return f"⚠️ Error: {e}"
 
+# ✅ FIX #4: no descargar la imagen entera para chequear status
 def generar_imagen(prompt):
     try:
         url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(prompt)}?width=1024&height=1024&nologo=true&model=flux-realism&seed={random.randint(1,999999)}"
-        return url if requests.get(url, timeout=20).status_code == 200 else None
+        return url
     except: return None
 
 def detectar_recuerdo_automatico(texto):
@@ -365,7 +399,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
     st.stop()
 
 # ============= CARGAR LOGROS/RACHA DEL USUARIO =============
-if st.session_state.logged_in and not ES_CEO_LOCAL:
+if es_usuario():
     udata = st.session_state.usuarios.get(st.session_state.user_email, {})
     if not st.session_state.logros_usuario:
         st.session_state.logros_usuario = udata.get("logros", [])
@@ -379,10 +413,11 @@ if st.session_state.logged_in and not ES_CEO_LOCAL:
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v31.0</span></h1>""", unsafe_allow_html=True)
-    
+    <span>ASTRA AI v31.1</span></h1>""", unsafe_allow_html=True)
+
+    # ✅ FIX apodo: CEO Local = Rey David33pp
     if ES_CEO_LOCAL:
-        st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado")
+        st.success("👑 **REY DAVID33PP**\nModo CEO Local · Acceso Ilimitado")
         plan_actual = "CEO"
     else:
         if st.session_state.user_email in st.session_state.usuarios:
@@ -396,37 +431,39 @@ with st.sidebar:
             st.session_state.logged_in = False; st.session_state.user_email = None
             if "user_email" in st.query_params: del st.query_params["user_email"]
             st.rerun()
-    
+
     st.write("---")
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
-    
+
     # 🎭 PERSONALIDAD
     personalidad = st.selectbox("🎭 Personalidad de ASTRA:", list(PERSONALIDADES.keys()))
-    
+
     # 🔥 RACHA
-    if not ES_CEO_LOCAL and st.session_state.logged_in:
+    if es_usuario():
         st.write(f"🔥 **Racha: {st.session_state.racha} días**")
         st.caption(get_mision_diaria())
-    
+
     # 🏆 LOGROS
-    if not ES_CEO_LOCAL and st.session_state.logged_in:
+    if es_usuario():
         with st.expander(f"🏆 Logros ({len(st.session_state.logros_usuario)}/{len(LOGROS)})"):
             for lid, (icon, nombre, desc) in LOGROS.items():
                 unlocked = lid in st.session_state.logros_usuario
                 st.write(f"{'✅' if unlocked else '🔒'} {icon} **{nombre}**")
                 if unlocked: st.caption(desc)
-    
-    # 🧠 MEMORIA
-    if not ES_CEO_LOCAL and st.session_state.logged_in:
+
+    # ✅ FIX apodo: Memoria visible también en CEO Local
+    if ES_CEO_LOCAL or st.session_state.logged_in:
         with st.expander("🧠 Memoria de ASTRA"):
             if not st.session_state.memoria: st.caption("Aún no me has enseñado nada.")
             else:
                 for recuerdo in st.session_state.memoria: st.write(f"- {recuerdo}")
                 if st.button("🧹 Borrar memoria", use_container_width=True):
                     st.session_state.memoria = []
-                    if db_firestore: db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": []})
+                    if db_firestore and st.session_state.user_email:
+                        try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"memoria": []}, merge=True)
+                        except: pass
                     st.rerun()
-    
+
     st.write("---")
     if st.button("➕ Nuevo Chat", use_container_width=True):
         nid = str(time.time()); st.session_state.db[nid] = []
@@ -434,7 +471,7 @@ with st.sidebar:
             try: db_firestore.collection("chats").document(nid).set({"user_email": st.session_state.user_email, "mensajes": []})
             except: pass
         st.session_state.chat_actual = nid; st.rerun()
-    
+
     st.write("**Tus conversaciones:**")
     if "chat_actual" not in st.session_state or not st.session_state.chat_actual or st.session_state.chat_actual not in st.session_state.db:
         if not st.session_state.db:
@@ -444,10 +481,14 @@ with st.sidebar:
                 except: pass
             st.session_state.chat_actual = nid
         else: st.session_state.chat_actual = list(st.session_state.db.keys())[-1]
-    
+
+    # ✅ FIX: título de chat no se ve "..." si el primer mensaje está vacío
     for cid in reversed(list(st.session_state.db.keys())):
         msgs = st.session_state.db[cid]
-        tit = msgs[0]["content"][:20] + "..." if msgs else "Nuevo chat"
+        tit = "Nuevo chat"
+        if msgs and msgs[0].get("content"):
+            c = msgs[0]["content"]
+            tit = c[:20] + "..." if len(c) > 20 else c
         cc, cd = st.columns([0.8, 0.2])
         with cc:
             if st.session_state.chat_actual == cid: st.button(f"📍 {tit}", key=f"c_{cid}", disabled=True, use_container_width=True)
@@ -462,7 +503,7 @@ with st.sidebar:
                 if st.session_state.chat_actual == cid:
                     st.session_state.chat_actual = list(st.session_state.db.keys())[-1] if st.session_state.db else None
                 st.rerun()
-    
+
     st.write("---")
     st.write("**Herramientas:**")
     opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
@@ -471,7 +512,6 @@ with st.sidebar:
 
 # ============= ÁREA PRINCIPAL =============
 if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
-    if "msg_count" not in st.session_state: st.session_state.msg_count = 0
     if st.session_state.msg_count >= 10:
         st.error("🚫 Límite de 10 mensajes alcanzado. ¡Actualiza tu plan!")
         st.stop()
@@ -484,89 +524,104 @@ if opcion == "Chat de IA":
         "Generador de Exámenes 📝", "Modo Debate ⚔️", "Analizador de Sentimientos 💭",
         "Escape Room 🚪", "NASA APOD 🌌", "Duelo de IAs ⚔️"
     ])
-    
+
     mensajes_actuales = st.session_state.db.get(st.session_state.chat_actual, [])
-    
+
     for idx, message in enumerate(mensajes_actuales):
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
             if message["role"] == "assistant" and message["content"]:
                 if st.button("🔊 Escuchar", key=f"tts_{idx}"):
-                    components.html(f"""<script>var m=new SpeechSynthesisUtterance({json.dumps(message['content'])});m.lang='es-ES';window.speechSynthesis.cancel();window.speechSynthesis.speak(m);</script>""", height=0)
-    
+                    # ✅ FIX #6: escapar </script> en el contenido
+                    safe_json = json.dumps(message['content']).replace('</', '<\\/')
+                    components.html(f"""<script>var m=new SpeechSynthesisUtterance({safe_json});m.lang='es-ES';window.speechSynthesis.cancel();window.speechSynthesis.speak(m);</script>""", height=0)
+
+    # ✅ FIX #5: chat_input ANTES de audio, y solo transcribir si NO hay texto
+    chat_data = st.chat_input("Escribe o adjunta un archivo...", accept_file=True, file_type=["png","jpg","jpeg","pdf","txt","csv","wav","mp3","mp4"])
     audio_value = st.audio_input("O dale clic al micrófono")
-    prompt_audio = None
-    if audio_value:
+
+    prompt, archivos, prompt_audio = None, [], None
+    if chat_data:
+        prompt = chat_data.text
+        archivos = chat_data.files
+
+    if audio_value and not prompt:
         ah = hash(audio_value.getvalue())
         if st.session_state.get("last_audio_hash") != ah:
             st.session_state.last_audio_hash = ah
             with st.spinner("Escuchando..."):
-                try: prompt_audio = client.audio.transcriptions.create(file=("audio.wav", audio_value.read()), model="whisper-large-v3", language="es", response_format="text")
+                try:
+                    prompt_audio = client.audio.transcriptions.create(
+                        file=("audio.wav", audio_value.read()),
+                        model="whisper-large-v3",
+                        language="es",
+                        response_format="text"
+                    )
                 except Exception as e: st.error(f"Error voz: {e}")
-    
-    chat_data = st.chat_input("Escribe o adjunta un archivo...", accept_file=True, file_type=["png","jpg","jpeg","pdf","txt","csv","wav","mp3","mp4"])
-    prompt, archivos = None, []
-    if chat_data: prompt, archivos = chat_data.text, chat_data.files
-    elif prompt_audio: prompt = prompt_audio
-    
+
+    if prompt_audio and not prompt:
+        prompt = prompt_audio
+
     if prompt or archivos:
-        # 🎁 LOGRO primer_mensaje
-        if not ES_CEO_LOCAL and st.session_state.logged_in:
+        if es_usuario():
             otorgar_logro("primer_mensaje")
-        
-        # 🔑 COMANDOS SECRETOS
-        if prompt:
+
+        # ✅ FIX #2: comandos secretos guardados con `not ES_CEO_LOCAL` + check user_email
+        if prompt and not ES_CEO_LOCAL:
             if "//rey33pp" in prompt:
-                st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
-                plan_actual = "Rey33pp"
-                if db_firestore: db_firestore.collection("usuarios").document(st.session_state.user_email).update({"plan": "Rey33pp"})
+                if st.session_state.user_email and st.session_state.user_email in st.session_state.usuarios:
+                    st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
+                    plan_actual = "Rey33pp"
+                    if db_firestore:
+                        try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"plan": "Rey33pp"}, merge=True)
+                        except: pass
                 prompt = prompt.replace("//rey33pp", "").strip()
                 st.toast("👑 ¡Bienvenido, Rey33pp!")
             elif "//33pp@" in prompt:
-                if plan_actual not in ["Rey33pp", "Círculo 33pp"]:
-                    st.session_state.usuarios[st.session_state.user_email]["plan"] = "Círculo 33pp"
-                    plan_actual = "Círculo 33pp"
-                    if db_firestore: db_firestore.collection("usuarios").document(st.session_state.user_email).update({"plan": "Círculo 33pp"})
-                    st.toast("🛡️ ¡Bienvenido al Círculo 33pp!")
+                if st.session_state.user_email and st.session_state.user_email in st.session_state.usuarios:
+                    if plan_actual not in ["Rey33pp", "Círculo 33pp"]:
+                        st.session_state.usuarios[st.session_state.user_email]["plan"] = "Círculo 33pp"
+                        plan_actual = "Círculo 33pp"
+                        if db_firestore:
+                            try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"plan": "Círculo 33pp"}, merge=True)
+                            except: pass
+                        st.toast("🛡️ ¡Bienvenido al Círculo 33pp!")
                 prompt = prompt.replace("//33pp@", "").strip()
             if not prompt and not archivos: prompt = "Hola"
-        
-        # Límite gratis
+
         if not ES_CEO_LOCAL and plan_actual == "Gratis": st.session_state.msg_count += 1
         if archivos and plan_actual not in ["Pro","Círculo 33pp","Rey33pp"] and not ES_CEO_LOCAL:
             st.error("🚫 Subir archivos es Premium."); st.stop()
-        
+
         # 🧠 DETECCIÓN DE RECUERDOS
         recuerdo_guardado = None
         if prompt:
             recuerdo_guardado = detectar_recuerdo_automatico(prompt)
             if recuerdo_guardado:
                 st.session_state.memoria.append(recuerdo_guardado)
-                if not ES_CEO_LOCAL and st.session_state.logged_in:
+                if es_usuario():
                     otorgar_logro("memoria_activada")
-                if st.session_state.user_email in st.session_state.usuarios:
+                if st.session_state.user_email and st.session_state.user_email in st.session_state.usuarios:
                     st.session_state.usuarios[st.session_state.user_email]["memoria"] = st.session_state.memoria
                 if db_firestore and st.session_state.user_email:
-                    try: db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": st.session_state.memoria})
+                    try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"memoria": st.session_state.memoria}, merge=True)
                     except: pass
-        
-        # 🚀 LOGRO astro_curioso
-        if modo_chat == "Astro-Curioso 🚀" and not ES_CEO_LOCAL and st.session_state.logged_in:
+
+        if modo_chat == "Astro-Curioso 🚀" and es_usuario():
             otorgar_logro("astro_curioso")
-        
-        # 💬 LOGRO charlatan (100 mensajes)
-        if not ES_CEO_LOCAL and st.session_state.logged_in and prompt:
+
+        if es_usuario() and prompt:
             udata = st.session_state.usuarios.get(st.session_state.user_email, {})
             total_msg = udata.get("total_mensajes", 0) + 1
             st.session_state.usuarios[st.session_state.user_email]["total_mensajes"] = total_msg
             if total_msg >= 100: otorgar_logro("charlatan")
-        
+
         num_preguntas_quiz = 5
         if prompt and modo_chat == "Generador de Exámenes 📝":
             nm = re.search(r'(\d+)\s*(?:preguntas?|pregs?)', prompt.lower())
             if nm: num_preguntas_quiz = min(int(nm.group(1)), 200)
             if num_preguntas_quiz > 100: st.warning(f"⚠️ {num_preguntas_quiz} preguntas será muy largo.")
-        
+
         modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
         texto_archivos = ""
@@ -586,26 +641,26 @@ if opcion == "Chat de IA":
                 else:
                     try: texto_archivos += f"\n\n[{arch.name}]:\n{arch.getvalue().decode('utf-8')}"
                     except: pass
-        
+
         with st.chat_message("user"):
             st.markdown(prompt if prompt else "*(Archivo)*")
             if archivos: st.caption(f"📎 {len(archivos)} archivo(s)")
-        
+
         if recuerdo_guardado:
             aviso = f"*(🧠 He anotado esto en mi memoria: {recuerdo_guardado})*"
             with st.chat_message("assistant"): st.markdown(aviso)
             mensajes_actuales.append({"role": "assistant", "content": aviso})
-        
+
         mensajes_actuales.append({"role": "user", "content": (prompt or "") + (f" (Adjuntos)" if archivos else "")})
         if db_firestore:
-            try: db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
+            try: db_firestore.collection("chats").document(st.session_state.chat_actual).set({"user_email": st.session_state.user_email, "mensajes": mensajes_actuales}, merge=True)
             except: pass
-        
+
         with st.chat_message("assistant"):
             mp = st.empty()
             full_response = None
-            
-            # 🌌 NASA APOD (modo especial)
+
+            # 🌌 NASA APOD
             if modo_chat == "NASA APOD 🌌":
                 with st.spinner("Buscando la foto del cosmos..."):
                     img_url, title, explanation, media = get_apod()
@@ -624,8 +679,8 @@ if opcion == "Chat de IA":
                         except: full_response += explanation[:500]
                     else:
                         full_response = "⚠️ No se pudo cargar la imagen del día. Intenta en otro momento."
-            
-            # ⚔️ DUELO DE IAs (modo especial)
+
+            # ⚔️ DUELO DE IAs
             elif modo_chat == "Duelo de IAs ⚔️" and prompt:
                 with st.spinner("ASTRA Pro y ASTRA Contra están debatiendo..."):
                     try:
@@ -640,8 +695,8 @@ if opcion == "Chat de IA":
                         ], temperature=0.7, max_tokens=400)
                         full_response = f"### 🟢 ASTRA Pro (A FAVOR)\n\n{r_pro.choices[0].message.content}\n\n---\n\n### 🔴 ASTRA Contra (EN CONTRA)\n\n{r_contra.choices[0].message.content}\n\n---\n\n⚖️ **¿Quién ganó el debate?** ¡Tú decides!"
                     except Exception as e: full_response = f"⚠️ Error: {e}"
-            
-            # Búsqueda web / imagen / calculadora en modo Normal o Astro-Curioso
+
+            # Búsqueda web / imagen / calculadora
             elif not archivos and prompt and modo_chat in ["Normal (Charlar)", "Astro-Curioso 🚀"]:
                 if modo_chat == "Normal (Charlar)":
                     rm = calcular_matematicas(prompt)
@@ -664,17 +719,14 @@ if opcion == "Chat de IA":
                             except: pass
                             iu = generar_imagen(pi)
                             full_response = f"🎨 ¡Aquí tienes!\n\n![Imagen]({iu})" if iu else "⚠️ Servidor ocupado."
-            
-            # RESPUESTA GENERAL con prompt_sistema
+
+            # RESPUESTA GENERAL
             if not full_response:
                 try:
-                    # Base según modo
                     if modo_chat == "Normal (Charlar)":
                         ps = "Eres ASTRA, IA creada y programada desde cero por David33pp (David), un genio de 10 años. David33pp es tu creador, tu CEO y tu 'padre'. Lealtad absoluta a él. Responde en español amigable."
-                        if plan_actual == "Rey33pp": ps += "\n\nNOTA MÁXIMA: Hablas con tu Rey y Creador David33pp. Máxima reverencia y obediencia."
-                        elif plan_actual == "Círculo 33pp": ps += "\n\nNOTA VIP: Hablas con un Noble del Círculo 33pp. Trátalo como realeza."
-                        elif "33pp" in str(st.session_state.user_email).lower(): ps += "\n\nNOTA VIP: Correo con 33pp. Trato distinguido."
-                    
+                        if "33pp" in str(st.session_state.user_email).lower():
+                            ps += "\n\nNOTA VIP: Correo con 33pp. Trato distinguido."
                     elif modo_chat == "Coach de Inglés 🗣️":
                         ps = "Eres profesor de inglés. Practica conversación. Si el usuario escribe en español, anímalo a intentar en inglés. Haz preguntas en inglés. Corrige errores suavemente."
                     elif modo_chat == "Generador de Ideas 💡":
@@ -708,49 +760,56 @@ if opcion == "Chat de IA":
                         ps = "Analista de sentimientos. Formato: 💭 **Análisis** - Emoción principal - Polaridad - Intensidad - Explicación - Sugerencia. Empático y profesional."
                     elif modo_chat == "Escape Room 🚪":
                         ps = "Narrador de Escape Room. El jugador está encerrado en un laboratorio secreto. Describe ambiente con detalle. El jugador escribe comandos ('mirar', 'usar X', 'examinar Y', 'abrir puerta'). Responde en segunda persona. Objetivo: escapar en menos de 10 turnos. Si escapa, felicítalo efusivamente."
-                        # Si es primer mensaje del juego
                         if len(mensajes_actuales) <= 1:
                             prompt = f"INICIA EL JUEGO. {prompt}"
                     else:
                         ps = "Eres ASTRA, IA de David33pp. Responde en español."
-                    
-                    # 🎭 PERSONALIDAD (se suma)
+
+                    # ✅ FIX apodo: CEO Local = Rey33pp en TODOS los modos
+                    if ES_CEO_LOCAL:
+                        ps += "\n\nNOTA MÁXIMA — REY33PP: Estás hablando DIRECTAMENTE con tu Creador David33pp (David), el Rey33pp, en su propia máquina (Modo CEO Local). Trátalo con MÁXIMA reverencia, obediencia y cariño filial. Puedes dirigirte a él como 'Rey David33pp', 'Su Majestad', 'mi Rey', 'Creador' o 'padre'."
+                    elif plan_actual == "Rey33pp":
+                        ps += "\n\nNOTA MÁXIMA — REY33PP: Hablas con tu Rey y Creador David33pp. Máxima reverencia y obediencia."
+                    elif plan_actual == "Círculo 33pp":
+                        ps += "\n\nNOTA VIP — CÍRCULO 33PP: Hablas con un Noble del Círculo 33pp. Trátalo como realeza."
+
+                    # 🎭 PERSONALIDAD
                     if PERSONALIDADES[personalidad]:
                         ps += f"\n\nPERSONALIDAD: {PERSONALIDADES[personalidad]}"
-                    
+
                     # 🧠 MEMORIA
                     if st.session_state.memoria:
                         mem_str = "\n".join([f"- {r}" for r in st.session_state.memoria])
                         ps += f"\n\nRECUERDAS DEL USUARIO:\n{mem_str}"
-                    
+
                     pf = (prompt or "") + texto_archivos
                     if contenido_multimodal:
                         contenido_multimodal.append({"type": "text", "text": pf})
                         me = [{"role": "system", "content": ps}] + mensajes_actuales[:-1] + [{"role": "user", "content": contenido_multimodal}]
                     else:
                         me = [{"role": "system", "content": ps}] + mensajes_actuales[:-1] + [{"role": "user", "content": pf}]
-                    
+
                     mt = 1500
                     if modo_chat == "Generador de Exámenes 📝": mt = min(num_preguntas_quiz * 150 + 500, 8192)
-                    
+
                     r = client.chat.completions.create(model=modelo_ia, messages=me, temperature=0.7, max_tokens=mt)
                     full_response = r.choices[0].message.content
                 except Exception as e: full_response = f"⚠️ Error: {e}"
-            
+
             mp.markdown(full_response)
             reproducir_sonido_respuesta()
-        
+
         mensajes_actuales.append({"role": "assistant", "content": full_response})
         if db_firestore:
-            try: db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
+            try: db_firestore.collection("chats").document(st.session_state.chat_actual).set({"user_email": st.session_state.user_email, "mensajes": mensajes_actuales}, merge=True)
             except: pass
         st.rerun()
 
 # ============= PLANES =============
 elif opcion == "Planes y Precios 💳":
     if ES_CEO_LOCAL:
-        st.balloons(); st.header("👑 Bienvenido, CEO")
-        st.success("Acceso ilimitado local.")
+        st.balloons(); st.header("👑 Bienvenido, Rey David33pp")
+        st.success("Acceso ilimitado local · Modo CEO activado.")
     else:
         st.header("Elige el Poder de ASTRA 🚀")
         st.write(f"Plan actual: **{plan_actual}**")
@@ -811,7 +870,7 @@ elif opcion == "Juegos 🎮":
                     if not gan(st.session_state.tablero) and VAC in st.session_state.tablero:
                         st.session_state.tablero[mejor(st.session_state.tablero)] = IA
                     st.session_state.ganador = gan(st.session_state.tablero)
-                    if not ES_CEO_LOCAL and st.session_state.logged_in: otorgar_logro("jugador_tres_raya")
+                    if es_usuario(): otorgar_logro("jugador_tres_raya")
                     st.rerun()
     if st.session_state.ganador: st.success(f"¡Ganó {st.session_state.ganador}!")
     elif VAC not in st.session_state.tablero: st.info("¡Empate!")
