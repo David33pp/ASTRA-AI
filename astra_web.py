@@ -51,7 +51,7 @@ except:
 
 client = Groq(api_key=API_KEY)
 
-st.set_page_config(page_title="ASTRA AI", page_icon="👑", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="ASTRA AI", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 
 # ============================================================
 # 🔥 INICIALIZACIÓN DE FIREBASE
@@ -76,10 +76,10 @@ def init_firebase():
 db_firestore = init_firebase()
 
 # ============================================================
-# 📱 MAGIA PWA (Logo con Corona)
+# 📱 MAGIA PWA
 # ============================================================
 pwa_code = """
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%F0%9F%91%91%20ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRA%20AI%22%2C%22short_name%22%3A%22ASTRA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230e1117%22%2C%22theme_color%22%3A%22%230e1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F4713%2F4713156.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e1117">
@@ -87,7 +87,7 @@ pwa_code = """
 components.html(pwa_code, height=0)
 
 # ============================================================
-# SISTEMA DE USUARIOS Y CHATS (CON FIRESTORE Y MEMORIA)
+# SISTEMA DE USUARIOS Y CHATS
 # ============================================================
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
@@ -113,7 +113,6 @@ if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user_email = None
 
-# Cargar chats y memoria del usuario
 if st.session_state.logged_in and st.session_state.user_email and db_firestore:
     try:
         chats_ref = db_firestore.collection("chats").where("user_email", "==", st.session_state.user_email).stream()
@@ -129,7 +128,7 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
         st.session_state.memoria = user_data.get("memoria", [])
 
 # ============================================================
-# 🎨 DISEÑO DINÁMICO (CALIFORNIA SUNSET DUAL)
+# 🎨 DISEÑO DINÁMICO
 # ============================================================
 if "modo_oscuro" not in st.session_state: st.session_state.modo_oscuro = True
 
@@ -198,7 +197,7 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 # ============================================================
-# 🔊 FUNCIÓN DE SONIDO "DING"
+# 🔊 SONIDO "DING"
 # ============================================================
 def reproducir_sonido_respuesta():
     components.html("""
@@ -225,7 +224,7 @@ def reproducir_sonido_respuesta():
     """, height=0)
 
 # ============================================================
-# 🚪 LANDING PAGE (LOGIN Y REGISTRO) CON ANIMACIONES
+# 🚪 LOGIN PAGE CON CORONA SOBRE EL ROBOT
 # ============================================================
 if not ES_CEO_LOCAL and not st.session_state.logged_in:
     st.markdown("""
@@ -238,7 +237,8 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
     """, unsafe_allow_html=True)
     
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown(f"<h1 style='text-align: center; font-size: 4rem; margin-bottom: 0; color: {text_color};'>👑🤖 ASTRA AI</h1>", unsafe_allow_html=True)
+    # 👑 CORONA SOBRE EL ROBOT (login title)
+    st.markdown(f"<h1 style='text-align:center; font-size:4rem; margin-bottom:0; color:{text_color}; display:flex; justify-content:center; align-items:center; gap:0.35em;'><span style='position:relative; display:inline-block;'><span style='position:absolute; top:-0.55em; left:50%; transform:translateX(-50%); font-size:0.55em;'>👑</span>🤖</span><span>ASTRA AI</span></h1>", unsafe_allow_html=True)
     st.markdown("<h2 style='text-align: center; color: #ff4b4b; font-size: 1.5rem;'>La inteligencia artificial creada por un genio de 10 años</h2>", unsafe_allow_html=True)
     st.markdown(f"<p style='text-align: center; font-size: 1.2rem; color: {text_color};'>Únete a la revolución. Chatea, genera imágenes y programa con la IA más rápida del mundo.</p>", unsafe_allow_html=True)
     st.write("---")
@@ -403,9 +403,6 @@ def generar_imagen(prompt):
         return url if requests.get(url, timeout=20).status_code == 200 else None
     except Exception: return None
 
-# ============================================================
-# 🧠 DETECCIÓN AUTOMÁTICA DE RECUERDOS
-# ============================================================
 def detectar_recuerdo_automatico(texto):
     texto_lower = texto.lower()
     
@@ -430,10 +427,18 @@ def detectar_recuerdo_automatico(texto):
     return None
 
 # ============================================================
-# BARRA LATERAL
+# BARRA LATERAL (CON CORONA SOBRE EL ROBOT)
 # ============================================================
 with st.sidebar:
-    st.title("👑🤖 ASTRA AI v31.7")
+    # 👑 CORONA SOBRE EL ROBOT (sidebar title)
+    st.markdown("""
+    <h1 style='display:flex; align-items:center; gap:0.25em; margin:0; padding:0; font-size:1.7rem; font-weight:700;'>
+      <span style='position:relative; display:inline-block;'>
+        <span style='position:absolute; top:-0.55em; left:50%; transform:translateX(-50%); font-size:0.55em;'>👑</span>🤖
+      </span>
+      <span>ASTRA AI v30.7</span>
+    </h1>
+    """, unsafe_allow_html=True)
     
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado y Total")
@@ -536,7 +541,7 @@ with st.sidebar:
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============================================================
-# ÁREA PRINCIPAL (LA APP)
+# ÁREA PRINCIPAL
 # ============================================================
 if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
     if "msg_count" not in st.session_state: st.session_state.msg_count = 0
@@ -598,7 +603,6 @@ if opcion == "Chat de IA":
         prompt = prompt_audio
 
     if prompt or archivos:
-        # 🔑 DETECCIÓN DE COMANDOS SECRETOS
         if prompt:
             if "//rey33pp" in prompt:
                 st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
@@ -627,7 +631,6 @@ if opcion == "Chat de IA":
             st.error("🚫 Subir archivos es una función Premium. Actualiza tu plan.")
             st.stop()
 
-        # 🧠 DETECCIÓN DE RECUERDOS
         recuerdo_guardado = None
         if prompt:
             recuerdo_guardado = detectar_recuerdo_automatico(prompt)
@@ -651,14 +654,13 @@ if opcion == "Chat de IA":
                     db_firestore.collection("chats").document(st.session_state.chat_actual).update({"mensajes": mensajes_actuales})
                 except Exception: pass
 
-        # 🎯 EXTRACCIÓN DE NÚMERO DE PREGUNTAS PARA EL MODO EXAMEN
-        num_preguntas_quiz = 5  # Default
+        num_preguntas_quiz = 5
         if prompt and modo_chat == "Generador de Exámenes 📝":
             num_match = re.search(r'(\d+)\s*(?:preguntas?|pregs?)', prompt.lower())
             if num_match:
                 num_preguntas_quiz = min(int(num_match.group(1)), 200)
             if num_preguntas_quiz > 100:
-                st.warning(f"⚠️ Has pedido **{num_preguntas_quiz} preguntas**. La respuesta será MUY larga y podría cortarse por límite de tokens. Si sucede, pide menos o divide en varias tandas.")
+                st.warning(f"⚠️ Has pedido **{num_preguntas_quiz} preguntas**. La respuesta será MUY larga y podría cortarse por límite de tokens.")
 
         modelo_ia = "openai/gpt-oss-20b"
         contenido_multimodal = []
@@ -803,7 +805,6 @@ if opcion == "Chat de IA":
                             "Si el texto es ambiguo, elige el idioma más probable. Sin explicaciones extras."
                         )
                     
-                    # 🆕 GENERADOR DE EXÁMENES DINÁMICO
                     elif modo_chat == "Generador de Exámenes 📝":
                         formato_extra = ""
                         if num_preguntas_quiz > 50:
@@ -861,7 +862,6 @@ if opcion == "Chat de IA":
                     else:
                         mensajes_envio = [{"role": "system", "content": prompt_sistema}] + mensajes_actuales[:-1] + [{"role": "user", "content": prompt_final}]
                     
-                    # 🎯 MAX TOKENS DINÁMICO según el modo y cantidad de preguntas
                     max_tokens_actual = 1500
                     if modo_chat == "Generador de Exámenes 📝":
                         max_tokens_actual = min(num_preguntas_quiz * 150 + 500, 8192)
