@@ -970,10 +970,10 @@ elif opcion == "Juegos 🎮":
         if st.button("Reiniciar", key="reiniciar_tres"):
             st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-    # ---------- TAB 2: ADIVINA EL PERSONAJE (AKINATOR LOGICO) ----------
+       # ---------- TAB 2: ADIVINA EL PERSONAJE (AKINATOR 100% SEGURO) ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
-        st.caption("Piensa en un personaje conocido y responde las preguntas de ASTRA. Las preguntas siguen la lógica de tus respuestas.")
+        st.caption("Piensa en un personaje conocido. ASTRA te hará preguntas hasta estar 100% seguro antes de adivinar.")
 
         ATRIBUTOS_AKI = {
             "famoso_real": "¿Tu personaje existe en la vida real (deportista, cantante, youtuber)?",
@@ -1006,6 +1006,46 @@ elif opcion == "Juegos 🎮":
             "tiene_mascota_o_grupo": "¿Tu personaje tiene una mascota o pertenece a un grupo famoso?",
             "es_azul_o_color_llamativo": "¿Tu personaje es de color azul o tiene un color muy llamativo?",
             "usa_sombrero_o_mascara": "¿Tu personaje usa máscara, casco o sombrero?",
+            "es_de_marvel": "¿Tu personaje es de Marvel?",
+            "es_de_dc": "¿Tu personaje es de DC Comics?",
+            "es_de_star_wars": "¿Tu personaje es de Star Wars?",
+            "es_de_harry_potter": "¿Tu personaje es de Harry Potter?",
+            "es_de_los_simpsons": "¿Tu personaje es de Los Simpson?",
+            "es_de_bob_esponja": "¿Tu personaje es de Bob Esponja?",
+            "es_de_dragon_ball": "¿Tu personaje es de Dragon Ball?",
+            "es_de_one_piece": "¿Tu personaje es de One Piece?",
+            "es_de_naruto": "¿Tu personaje es de Naruto?",
+            "es_de_pokemon": "¿Tu personaje es de Pokémon?",
+            "es_de_mario": "¿Tu personaje es de Mario Bros?",
+            "es_de_sonic": "¿Tu personaje es de Sonic?",
+            "es_de_minecraft": "¿Tu personaje es de Minecraft?",
+            "es_de_fnaf": "¿Tu personaje es de Five Nights at Freddy's?",
+            "es_de_roblox": "¿Tu personaje es de Roblox?",
+            "es_de_fortnite": "¿Tu personaje es de Fortnite?",
+            "es_de_league_of_legends": "¿Tu personaje es de League of Legends?",
+            "es_de_among_us": "¿Tu personaje es de Among Us?",
+            "es_de_zelda": "¿Tu personaje es de Zelda?",
+            "es_de_metroid": "¿Tu personaje es de Metroid?",
+            "es_de_kirby": "¿Tu personaje es de Kirby?",
+            "es_de_donkey_kong": "¿Tu personaje es de Donkey Kong?",
+            "es_de_animal_crossing": "¿Tu personaje es de Animal Crossing?",
+            "es_de_splatoon": "¿Tu personaje es de Splatoon?",
+            "es_de_overwatch": "¿Tu personaje es de Overwatch?",
+            "es_de_valorant": "¿Tu personaje es de Valorant?",
+            "es_de_free_fire": "¿Tu personaje es de Free Fire?",
+            "es_de_call_of_duty": "¿Tu personaje es de Call of Duty?",
+            "es_de_gta": "¿Tu personaje es de GTA?",
+            "es_de_red_dead": "¿Tu personaje es de Red Dead Redemption?",
+            "es_de_the_last_of_us": "¿Tu personaje es de The Last of Us?",
+            "es_de_uncharted": "¿Tu personaje es de Uncharted?",
+            "es_de_god_of_war": "¿Tu personaje es de God of War?",
+            "es_de_halo": "¿Tu personaje es de Halo?",
+            "es_de_doom": "¿Tu personaje es de Doom?",
+            "es_de_terraria": "¿Tu personaje es de Terraria?",
+            "es_de_plants_vs_zombies": "¿Tu personaje es de Plants vs Zombies?",
+            "es_de_angry_birds": "¿Tu personaje es de Angry Birds?",
+            "es_de_pacman": "¿Tu personaje es de Pac-Man?",
+            "es_de_tetris": "¿Tu personaje es de Tetris?",
         }
 
         def _p(d, **kwargs):
@@ -1015,34 +1055,34 @@ elif opcion == "Juegos 🎮":
             return d
 
         PERSONAJES_AKI = {
-            "Goku": _p({}, anime=True, tiene_poderes=True, es_del_espacio=True, vuela=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
-            "Vegeta": _p({}, anime=True, tiene_poderes=True, es_del_espacio=True, vuela=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
-            "Naruto": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, usa_armas=True, usa_magia=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
-            "Luffy": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True, es_de_mar_o_agua=True, usa_sombrero_o_mascara=True),
-            "Pikachu": _p({}, anime=True, videojuego=True, tiene_poderes=True, es_animal_o_criatura=True, super_velocidad=True, tiene_mascota_o_grupo=True, es_azul_o_color_llamativo=True),
+            "Goku": _p({}, anime=True, tiene_poderes=True, es_del_espacio=True, vuela=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True, es_de_dragon_ball=True, es_humano=True),
+            "Vegeta": _p({}, anime=True, tiene_poderes=True, es_del_espacio=True, vuela=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True, es_de_dragon_ball=True, es_humano=True),
+            "Naruto": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, usa_armas=True, usa_magia=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True, es_de_naruto=True),
+            "Luffy": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True, es_de_mar_o_agua=True, usa_sombrero_o_mascara=True, es_de_one_piece=True),
+            "Pikachu": _p({}, anime=True, videojuego=True, tiene_poderes=True, es_animal_o_criatura=True, super_velocidad=True, tiene_mascota_o_grupo=True, es_azul_o_color_llamativo=True, es_de_pokemon=True),
             "Doraemon": _p({}, anime=True, dibujo_animado=True, tiene_poderes=True, es_animal_o_criatura=True, es_robot_o_maquina=True, es_azul_o_color_llamativo=True),
             "Tanjiro": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, usa_armas=True, usa_magia=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
             "Anya Forger": _p({}, anime=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True),
-            "Spider-Man": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, usa_sombrero_o_mascara=True),
-            "Iron Man": _p({}, superheroe=True, es_humano=True, vuela=True, usa_armas=True, es_rico_o_jefe=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
-            "Batman": _p({}, superheroe=True, es_humano=True, usa_armas=True, lleva_capa=True, es_rico_o_jefe=True, usa_sombrero_o_mascara=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True),
-            "Superman": _p({}, superheroe=True, tiene_poderes=True, es_del_espacio=True, vuela=True, lleva_capa=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, es_azul_o_color_llamativo=True),
-            "Capitán América": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
-            "Hulk": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, lucha_cuerpo_a_cuerpo=True),
-            "Thor": _p({}, superheroe=True, tiene_poderes=True, es_del_espacio=True, vuela=True, usa_armas=True, lleva_capa=True, es_realeza=True, lucha_cuerpo_a_cuerpo=True),
-            "Flash": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, super_velocidad=True, usa_sombrero_o_mascara=True),
-            "Deadpool": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, usa_armas=True, usa_sombrero_o_mascara=True, lucha_cuerpo_a_cuerpo=True),
-            "Venom": _p({}, superheroe=True, es_animal_o_criatura=True, tiene_poderes=True, es_villano=True, lucha_cuerpo_a_cuerpo=True),
-            "Joker": _p({}, superheroe=True, es_humano=True, es_villano=True, usa_armas=True),
-            "Mario Bros": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, lleva_capa=True, usa_sombrero_o_mascara=True, tiene_mascota_o_grupo=True, es_azul_o_color_llamativo=True),
-            "Sonic": _p({}, videojuego=True, es_animal_o_criatura=True, tiene_poderes=True, super_velocidad=True, es_azul_o_color_llamativo=True),
-            "Steve (Minecraft)": _p({}, videojuego=True, es_humano=True, usa_armas=True, es_azul_o_color_llamativo=True),
-            "Freddy Fazbear": _p({}, videojuego=True, es_animal_o_criatura=True, es_robot_o_maquina=True, es_villano=True, usa_sombrero_o_mascara=True),
-            "Link (Zelda)": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, usa_armas=True, usa_sombrero_o_mascara=True),
-            "Kratos": _p({}, videojuego=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True),
-            "Pac-Man": _p({}, videojuego=True, tiene_poderes=True, es_azul_o_color_llamativo=True),
-            "Luigi": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, lleva_capa=True, usa_sombrero_o_mascara=True, tiene_mascota_o_grupo=True),
-            "Bowser": _p({}, videojuego=True, es_animal_o_criatura=True, tiene_poderes=True, es_villano=True, es_realeza=True),
+            "Spider-Man": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, es_nino_o_adolescente=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, usa_sombrero_o_mascara=True, es_de_marvel=True),
+            "Iron Man": _p({}, superheroe=True, es_humano=True, vuela=True, usa_armas=True, es_rico_o_jefe=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True, es_de_marvel=True),
+            "Batman": _p({}, superheroe=True, es_humano=True, usa_armas=True, lleva_capa=True, es_rico_o_jefe=True, usa_sombrero_o_mascara=True, lucha_cuerpo_a_cuerpo=True, tiene_mascota_o_grupo=True, es_de_dc=True),
+            "Superman": _p({}, superheroe=True, tiene_poderes=True, es_del_espacio=True, vuela=True, lleva_capa=True, super_velocidad=True, lucha_cuerpo_a_cuerpo=True, es_azul_o_color_llamativo=True, es_de_dc=True),
+            "Capitán América": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True, es_de_marvel=True),
+            "Hulk": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, lucha_cuerpo_a_cuerpo=True, es_de_marvel=True),
+            "Thor": _p({}, superheroe=True, tiene_poderes=True, es_del_espacio=True, vuela=True, usa_armas=True, lleva_capa=True, es_realeza=True, lucha_cuerpo_a_cuerpo=True, es_de_marvel=True),
+            "Flash": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, super_velocidad=True, usa_sombrero_o_mascara=True, es_de_dc=True),
+            "Deadpool": _p({}, superheroe=True, es_humano=True, tiene_poderes=True, usa_armas=True, usa_sombrero_o_mascara=True, lucha_cuerpo_a_cuerpo=True, es_de_marvel=True),
+            "Venom": _p({}, superheroe=True, es_animal_o_criatura=True, tiene_poderes=True, es_villano=True, lucha_cuerpo_a_cuerpo=True, es_de_marvel=True),
+            "Joker": _p({}, superheroe=True, es_humano=True, es_villano=True, usa_armas=True, es_de_dc=True),
+            "Mario Bros": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, lleva_capa=True, usa_sombrero_o_mascara=True, tiene_mascota_o_grupo=True, es_azul_o_color_llamativo=True, es_de_mario=True),
+            "Sonic": _p({}, videojuego=True, es_animal_o_criatura=True, tiene_poderes=True, super_velocidad=True, es_azul_o_color_llamativo=True, es_de_sonic=True),
+            "Steve (Minecraft)": _p({}, videojuego=True, es_humano=True, usa_armas=True, es_azul_o_color_llamativo=True, es_de_minecraft=True),
+            "Freddy Fazbear": _p({}, videojuego=True, es_animal_o_criatura=True, es_robot_o_maquina=True, es_villano=True, usa_sombrero_o_mascara=True, es_de_fnaf=True),
+            "Link (Zelda)": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, usa_armas=True, usa_sombrero_o_mascara=True, es_de_zelda=True),
+            "Kratos": _p({}, videojuego=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True, es_de_god_of_war=True),
+            "Pac-Man": _p({}, videojuego=True, tiene_poderes=True, es_azul_o_color_llamativo=True, es_de_pacman=True),
+            "Luigi": _p({}, videojuego=True, es_humano=True, tiene_poderes=True, lleva_capa=True, usa_sombrero_o_mascara=True, tiene_mascota_o_grupo=True, es_de_mario=True),
+            "Bowser": _p({}, videojuego=True, es_animal_o_criatura=True, tiene_poderes=True, es_villano=True, es_realeza=True, es_de_mario=True),
             "Mickey Mouse": _p({}, dibujo_animado=True, pelicula_animada=True, es_animal_o_criatura=True, es_rico_o_jefe=True),
             "Elsa (Frozen)": _p({}, pelicula_animada=True, es_humano=True, tiene_poderes=True, usa_magia=True, es_realeza=True, lleva_capa=True, es_azul_o_color_llamativo=True),
             "Buzz Lightyear": _p({}, pelicula_animada=True, tiene_poderes=True, es_del_espacio=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
@@ -1050,9 +1090,9 @@ elif opcion == "Juegos 🎮":
             "Shrek": _p({}, pelicula_animada=True, es_animal_o_criatura=True, es_realeza=True),
             "Stitch": _p({}, pelicula_animada=True, es_animal_o_criatura=True, es_del_espacio=True, tiene_poderes=True, es_azul_o_color_llamativo=True),
             "Simba": _p({}, pelicula_animada=True, es_animal_o_criatura=True, es_realeza=True),
-            "Bart Simpson": _p({}, dibujo_animado=True, es_humano=True, es_nino_o_adolescente=True, es_azul_o_color_llamativo=True),
-            "Bob Esponja": _p({}, dibujo_animado=True, pelicula_animada=True, es_animal_o_criatura=True, es_de_mar_o_agua=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True),
-            "Patricio Estrella": _p({}, dibujo_animado=True, es_animal_o_criatura=True, es_de_mar_o_agua=True, es_azul_o_color_llamativo=True),
+            "Bart Simpson": _p({}, dibujo_animado=True, es_humano=True, es_nino_o_adolescente=True, es_azul_o_color_llamativo=True, es_de_los_simpsons=True),
+            "Bob Esponja": _p({}, dibujo_animado=True, pelicula_animada=True, es_animal_o_criatura=True, es_de_mar_o_agua=True, usa_sombrero_o_mascara=True, es_azul_o_color_llamativo=True, es_de_bob_esponja=True),
+            "Patricio Estrella": _p({}, dibujo_animado=True, es_animal_o_criatura=True, es_de_mar_o_agua=True, es_azul_o_color_llamativo=True, es_de_bob_esponja=True),
             "Rick Sanchez": _p({}, dibujo_animado=True, es_humano=True, tiene_poderes=True, es_del_espacio=True, usa_armas=True),
             "Finn (Hora de Aventura)": _p({}, dibujo_animado=True, es_humano=True, es_nino_o_adolescente=True, lleva_capa=True, usa_armas=True, tiene_mascota_o_grupo=True, usa_sombrero_o_mascara=True),
             "Messi": _p({}, famoso_real=True, es_deportista=True, juega_futbol=True, es_humano=True, es_rico_o_jefe=True),
@@ -1064,8 +1104,8 @@ elif opcion == "Juegos 🎮":
             "Zeus": _p({}, mitologia_terror=True, tiene_poderes=True, usa_magia=True, es_realeza=True),
             "Drácula": _p({}, mitologia_terror=True, tiene_poderes=True, es_villano=True, lleva_capa=True, usa_magia=True),
             "Hércules": _p({}, mitologia_terror=True, tiene_poderes=True, usa_armas=True, lucha_cuerpo_a_cuerpo=True),
-            "Darth Vader": _p({}, usa_armas=True, usa_magia=True, usa_sombrero_o_mascara=True, lleva_capa=True, es_villano=True, es_del_espacio=True, es_humano=True),
-            "Harry Potter": _p({}, es_humano=True, tiene_poderes=True, usa_magia=True, es_nino_o_adolescente=True, vuela=True, tiene_mascota_o_grupo=True),
+            "Darth Vader": _p({}, usa_armas=True, usa_magia=True, usa_sombrero_o_mascara=True, lleva_capa=True, es_villano=True, es_del_espacio=True, es_humano=True, es_de_star_wars=True),
+            "Harry Potter": _p({}, es_humano=True, tiene_poderes=True, usa_magia=True, es_nino_o_adolescente=True, vuela=True, tiene_mascota_o_grupo=True, es_de_harry_potter=True),
         }
 
         def obtener_candidatos(historial, descartados):
@@ -1109,6 +1149,8 @@ elif opcion == "Juegos 🎮":
                     mejor_attr = attr
             return mejor_attr
 
+        MIN_PREGUNTAS_PARA_ADIVINAR = 8
+
         if "aki_estado" not in st.session_state:
             st.session_state.aki_estado = {
                 "activo": False, "historial": [], "usados_attr": [],
@@ -1122,6 +1164,32 @@ elif opcion == "Juegos 🎮":
                 "activo": False, "historial": [], "usados_attr": [],
                 "pregunta_attr": None, "fase": "inicio", "candidato": None, "descartados": []
             }
+
+        def _elegir_siguiente_pregunta(cands, usados_attr, historial):
+            if len(cands) == 1:
+                # Si ya queda 1 pero faltan preguntas, confirmar con atributos del candidato
+                if len(historial) < MIN_PREGUNTAS_PARA_ADIVINAR:
+                    cand = cands[0]
+                    for attr in ATRIBUTOS_AKI:
+                        if attr in usados_attr: continue
+                        if PERSONAJES_AKI[cand][attr]:
+                            return attr
+                    for attr in ATRIBUTOS_AKI:
+                        if attr in usados_attr: continue
+                        return attr
+                return None
+            elif len(cands) > 1:
+                na = elegir_mejor_pregunta(cands, usados_attr, len(historial))
+                if na:
+                    return na
+                # Si no hay atributos que dividan, forzar uno no usado
+                for attr in ATRIBUTOS_AKI:
+                    if attr in usados_attr: continue
+                    si = sum(1 for c in cands if PERSONAJES_AKI[c][attr])
+                    if si > 0 and si < len(cands):
+                        return attr
+                return None
+            return None
 
         if not aki["activo"]:
             st.write("🤔 **Piensa en un personaje** (anime, videojuego, superhéroe, película, deportista, caricatura...) y dale al botón.")
@@ -1147,21 +1215,25 @@ elif opcion == "Juegos 🎮":
                 attr = aki["pregunta_attr"]
                 if not attr:
                     cands = obtener_candidatos(aki["historial"], aki["descartados"])
-                    if len(cands) == 1:
+                    if len(cands) == 1 and len(aki["historial"]) >= MIN_PREGUNTAS_PARA_ADIVINAR:
                         aki["fase"] = "adivinando"
                         aki["candidato"] = cands[0]
                         st.session_state.aki_estado = aki
                         st.rerun()
-                    elif len(cands) > 1:
-                        nuevo_attr = elegir_mejor_pregunta(cands, aki["usados_attr"], len(aki["historial"]))
-                        if nuevo_attr:
-                            aki["pregunta_attr"] = nuevo_attr
-                            aki["usados_attr"].append(nuevo_attr)
+                    elif len(cands) > 0:
+                        na = _elegir_siguiente_pregunta(cands, aki["usados_attr"], aki["historial"])
+                        if na:
+                            aki["pregunta_attr"] = na
+                            aki["usados_attr"].append(na)
                             st.session_state.aki_estado = aki
                             st.rerun()
                         else:
-                            aki["fase"] = "adivinando"
-                            aki["candidato"] = cands[0]
+                            if len(cands) == 1:
+                                aki["fase"] = "adivinando"
+                                aki["candidato"] = cands[0]
+                            else:
+                                aki["fase"] = "adivinando"
+                                aki["candidato"] = cands[0]
                             st.session_state.aki_estado = aki
                             st.rerun()
                     else:
@@ -1176,10 +1248,10 @@ elif opcion == "Juegos 🎮":
                     aki["historial"].append({"attr": attr, "r": "Sí", "pregunta": ATRIBUTOS_AKI[attr]})
                     aki["pregunta_attr"] = None
                     cands = obtener_candidatos(aki["historial"], aki["descartados"])
-                    if len(cands) == 1:
+                    if len(cands) == 1 and len(aki["historial"]) >= MIN_PREGUNTAS_PARA_ADIVINAR:
                         aki["fase"] = "adivinando"; aki["candidato"] = cands[0]
-                    elif len(cands) > 1:
-                        na = elegir_mejor_pregunta(cands, aki["usados_attr"], len(aki["historial"]))
+                    elif len(cands) > 0:
+                        na = _elegir_siguiente_pregunta(cands, aki["usados_attr"], aki["historial"])
                         if na:
                             aki["pregunta_attr"] = na; aki["usados_attr"].append(na)
                         else:
@@ -1193,10 +1265,10 @@ elif opcion == "Juegos 🎮":
                     aki["historial"].append({"attr": attr, "r": "No", "pregunta": ATRIBUTOS_AKI[attr]})
                     aki["pregunta_attr"] = None
                     cands = obtener_candidatos(aki["historial"], aki["descartados"])
-                    if len(cands) == 1:
+                    if len(cands) == 1 and len(aki["historial"]) >= MIN_PREGUNTAS_PARA_ADIVINAR:
                         aki["fase"] = "adivinando"; aki["candidato"] = cands[0]
-                    elif len(cands) > 1:
-                        na = elegir_mejor_pregunta(cands, aki["usados_attr"], len(aki["historial"]))
+                    elif len(cands) > 0:
+                        na = _elegir_siguiente_pregunta(cands, aki["usados_attr"], aki["historial"])
                         if na:
                             aki["pregunta_attr"] = na; aki["usados_attr"].append(na)
                         else:
@@ -1210,10 +1282,10 @@ elif opcion == "Juegos 🎮":
                     aki["historial"].append({"attr": attr, "r": "No sé", "pregunta": ATRIBUTOS_AKI[attr]})
                     aki["pregunta_attr"] = None
                     cands = obtener_candidatos(aki["historial"], aki["descartados"])
-                    if len(cands) == 1:
+                    if len(cands) == 1 and len(aki["historial"]) >= MIN_PREGUNTAS_PARA_ADIVINAR:
                         aki["fase"] = "adivinando"; aki["candidato"] = cands[0]
-                    elif len(cands) > 1:
-                        na = elegir_mejor_pregunta(cands, aki["usados_attr"], len(aki["historial"]))
+                    elif len(cands) > 0:
+                        na = _elegir_siguiente_pregunta(cands, aki["usados_attr"], aki["historial"])
                         if na:
                             aki["pregunta_attr"] = na; aki["usados_attr"].append(na)
                         else:
@@ -1245,12 +1317,14 @@ elif opcion == "Juegos 🎮":
                     cands = obtener_candidatos(aki["historial"], aki["descartados"])
                     if len(cands) == 0:
                         aki["fase"] = "derrota"
-                    elif len(cands) == 1:
+                    elif len(cands) == 1 and len(aki["historial"]) >= MIN_PREGUNTAS_PARA_ADIVINAR:
                         aki["fase"] = "adivinando"; aki["candidato"] = cands[0]
                     else:
-                        na = elegir_mejor_pregunta(cands, aki["usados_attr"], len(aki["historial"]))
+                        na = _elegir_siguiente_pregunta(cands, aki["usados_attr"], aki["historial"])
                         if na:
                             aki["pregunta_attr"] = na; aki["usados_attr"].append(na)
+                        elif len(cands) == 1:
+                            aki["fase"] = "adivinando"; aki["candidato"] = cands[0]
                         else:
                             aki["fase"] = "adivinando"; aki["candidato"] = cands[0]
                     st.session_state.aki_estado = aki
