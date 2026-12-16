@@ -93,7 +93,7 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
     if not st.session_state.memoria:
         st.session_state.memoria = st.session_state.usuarios.get(st.session_state.user_email, {}).get("memoria", [])
 
-# ============= CSS =============
+# ============= CSS (SELECTBOX ARREGLADO A NEGRO SOBRE BLANCO) =============
 if st.session_state.modo_oscuro:
     bg_css = "linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%)"
     text_color = "#ffffff"; glass_bg = "rgba(22, 27, 34, 0.85)"
@@ -110,22 +110,27 @@ st.markdown(f"""<style>
 .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
 .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown strong {{ color: {text_color} !important; }}
 [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] * {{ color: {text_color} !important; }}
+/* SELECTBOX: fondo blanco y letra negra garantizada */
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
 div[data-baseweb="select"] > div,
 div[data-baseweb="select"] > div > div,
 div[data-baseweb="select"] div[role="combobox"] {{
-    background-color: {glass_bg} !important;
-    background: {glass_bg} !important;
+    background-color: #ffffff !important;
+    background: #ffffff !important;
     border: 1px solid {border_col} !important;
-    color: {text_color} !important;
+    color: #000000 !important;
 }}
-[data-baseweb="select"] *, [data-baseweb="select"] input, [data-baseweb="select"] span {{
-    color: {text_color} !important;
-    -webkit-text-fill-color: {text_color} !important;
+[data-baseweb="select"] *, [data-baseweb="select"] input, [data-baseweb="select"] span, [data-baseweb="select"] div {{
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
 }}
-[data-baseweb="select"] svg {{ fill: {text_color} !important; color: {text_color} !important; }}
-[data-baseweb="popover"], [data-baseweb="popover"] *, [role="option"] {{ background-color: {glass_bg} !important; color: {text_color} !important; }}
+[data-baseweb="select"] svg {{ fill: #000000 !important; color: #000000 !important; }}
+[data-baseweb="popover"], [data-baseweb="popover"] *, [role="option"], ul[role="listbox"], li[role="option"] {{
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}}
+[role="option"]:hover, li[role="option"]:hover {{ background-color: #f0f0f0 !important; color: #000000 !important; }}
 [data-testid="stRadio"] *, [data-testid="stRadio"] label p {{ color: {text_color} !important; }}
 [data-testid="stSidebar"] {{ background: {sidebar_bg} !important; backdrop-filter: blur(12px) !important; border-right: 1px solid {border_col} !important; }}
 [data-testid="stSidebar"] * {{ color: {text_color} !important; }}
@@ -382,7 +387,7 @@ if es_usuario():
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v31.5</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v31.6</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **REY DAVID33PP**\nModo CEO Local · Acceso Ilimitado"); plan_actual = "CEO"
@@ -804,7 +809,7 @@ elif opcion == "Juegos 🎮":
         else: st.write("Turno de las X (Tú)")
         if st.button("Reiniciar", key="reiniciar_tres"): st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-    # ---------- TAB 2: ADIVINA EL PERSONAJE (v31.5 CORREGIDO) ----------
+    # ---------- TAB 2: ADIVINA EL PERSONAJE (v31.6) ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
         st.caption("Piensa en un personaje. ASTRA te hará mínimo 10 preguntas, filtrará por lógica real y verificará en Wikipedia.")
@@ -845,88 +850,85 @@ elif opcion == "Juegos 🎮":
             ("rey", "¿Tu personaje es rey, princesa o de la realeza?"),
             ("come_mucho", "¿Tu personaje es famoso por comer muchísimo?"),
         ]
-
+        def _p(o, f, tr): return {"origen": o, "franquicia": f, "traits": set(tr)}
         DB_PERSONAJES = {
-            "Goku": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "espacio", "come_mucho", "armas"}},
-            "Vegeta": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "espacio", "come_mucho"}},
-            "Broly": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "espacio", "come_mucho"}},
-            "Gohan": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "espacio", "nino"}},
-            "Trunks": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "espacio", "armas"}},
-            "Piccolo": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "maestro", "piel_especial", "espacio"}},
-            "Beerus": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "maestro", "piel_especial", "espacio", "rey"}},
-            "Whis": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "maestro", "piel_especial", "espacio"}},
-            "Zeno": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "maestro", "piel_especial", "espacio", "rey"}},
-            "Dende": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "maestro", "piel_especial", "espacio"}},
-            "Freezer": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "villano", "piel_especial", "espacio", "rey"}},
-            "Cell": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "villano", "piel_especial", "espacio", "come_mucho"}},
-            "Majin Buu": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "piel_especial", "espacio", "come_mucho"}},
-            "Naruto": {"origen": "anime", "franquicia": "naruto", "traits": {"humano", "poderes", "vuela", "transformacion", "nino", "come_mucho"}},
-            "Sasuke": {"origen": "anime", "franquicia": "naruto", "traits": {"humano", "poderes", "vuela", "transformacion", "armas", "nino"}},
-            "Kakashi": {"origen": "anime", "franquicia": "naruto", "traits": {"humano", "poderes", "maestro", "armas", "transformacion"}},
-            "Itachi": {"origen": "anime", "franquicia": "naruto", "traits": {"humano", "poderes", "villano", "transformacion"}},
-            "Madara": {"origen": "anime", "franquicia": "naruto", "traits": {"humano", "poderes", "villano", "transformacion", "maestro"}},
-            "Luffy": {"origen": "anime", "franquicia": "one_piece", "traits": {"humano", "poderes", "transformacion", "nino", "come_mucho"}},
-            "Zoro": {"origen": "anime", "franquicia": "one_piece", "traits": {"humano", "armas", "poderes"}},
-            "Sanji": {"origen": "anime", "franquicia": "one_piece", "traits": {"humano", "poderes"}},
-            "Pikachu": {"origen": "anime", "franquicia": "pokemon", "traits": {"animal", "poderes"}},
-            "Ash": {"origen": "anime", "franquicia": "pokemon", "traits": {"humano", "nino"}},
-            "Tanjiro": {"origen": "anime", "franquicia": "demon_slayer", "traits": {"humano", "poderes", "nino", "armas", "transformacion"}},
-            "Nezuko": {"origen": "anime", "franquicia": "demon_slayer", "traits": {"poderes", "nino", "transformacion", "come_mucho"}},
-            "Zenitsu": {"origen": "anime", "franquicia": "demon_slayer", "traits": {"humano", "poderes", "nino", "armas", "transformacion"}},
-            "Deku": {"origen": "anime", "franquicia": "my_hero_academia", "traits": {"humano", "poderes", "nino", "superheroe"}},
-            "All Might": {"origen": "anime", "franquicia": "my_hero_academia", "traits": {"humano", "poderes", "maestro", "superheroe"}},
-            "Spider-Man": {"origen": "comic", "franquicia": "marvel", "traits": {"humano", "poderes", "nino", "superheroe"}},
-            "Iron Man": {"origen": "comic", "franquicia": "marvel", "traits": {"humano", "poderes", "vuela", "superheroe", "armas", "rey"}},
-            "Captain America": {"origen": "comic", "franquicia": "marvel", "traits": {"humano", "poderes", "superheroe", "armas"}},
-            "Thor": {"origen": "comic", "franquicia": "marvel", "traits": {"poderes", "vuela", "alien", "superheroe", "armas", "rey", "espacio", "maestro"}},
-            "Hulk": {"origen": "comic", "franquicia": "marvel", "traits": {"humano", "poderes", "transformacion", "superheroe", "piel_especial"}},
-            "Doctor Strange": {"origen": "comic", "franquicia": "marvel", "traits": {"humano", "poderes", "vuela", "magia", "superheroe", "maestro"}},
-            "Thanos": {"origen": "comic", "franquicia": "marvel", "traits": {"poderes", "vuela", "alien", "villano", "armas", "espacio", "piel_especial"}},
-            "Loki": {"origen": "comic", "franquicia": "marvel", "traits": {"poderes", "alien", "villano", "magia", "espacio", "piel_especial", "rey"}},
-            "Deadpool": {"origen": "comic", "franquicia": "marvel", "traits": {"humano", "poderes", "superheroe", "armas"}},
-            "Venom": {"origen": "comic", "franquicia": "marvel", "traits": {"poderes", "alien", "villano", "animal", "piel_especial", "transformacion"}},
-            "Wolverine": {"origen": "comic", "franquicia": "marvel", "traits": {"poderes", "superheroe", "animal", "armas"}},
-            "Batman": {"origen": "comic", "franquicia": "dc", "traits": {"humano", "superheroe", "armas", "rey"}},
-            "Superman": {"origen": "comic", "franquicia": "dc", "traits": {"poderes", "vuela", "alien", "superheroe", "espacio"}},
-            "Wonder Woman": {"origen": "comic", "franquicia": "dc", "traits": {"poderes", "vuela", "superheroe", "armas", "rey", "maestro"}},
-            "Flash": {"origen": "comic", "franquicia": "dc", "traits": {"humano", "poderes", "superheroe"}},
-            "Joker": {"origen": "comic", "franquicia": "dc", "traits": {"humano", "villano"}},
-            "Harley Quinn": {"origen": "comic", "franquicia": "dc", "traits": {"humano", "villano", "armas"}},
-            "Robin": {"origen": "comic", "franquicia": "dc", "traits": {"humano", "nino", "superheroe"}},
-            "Mario": {"origen": "videojuego", "franquicia": "mario", "traits": {"humano", "poderes", "transformacion", "come_mucho"}},
-            "Luigi": {"origen": "videojuego", "franquicia": "mario", "traits": {"humano", "poderes", "transformacion"}},
-            "Peach": {"origen": "videojuego", "franquicia": "mario", "traits": {"humano", "rey", "magia"}},
-            "Bowser": {"origen": "videojuego", "franquicia": "mario", "traits": {"animal", "poderes", "villano", "rey", "piel_especial"}},
-            "Sonic": {"origen": "videojuego", "franquicia": "sonic", "traits": {"animal", "poderes", "piel_especial"}},
-            "Tails": {"origen": "videojuego", "franquicia": "sonic", "traits": {"animal", "poderes", "nino"}},
-            "Knuckles": {"origen": "videojuego", "franquicia": "sonic", "traits": {"animal", "poderes"}},
-            "Steve": {"origen": "videojuego", "franquicia": "minecraft", "traits": {"humano", "armas"}},
-            "Creeper": {"origen": "videojuego", "franquicia": "minecraft", "traits": {"animal", "villano", "piel_especial"}},
-            "Freddy Fazbear": {"origen": "videojuego", "franquicia": "fnaf", "traits": {"animal", "robot", "villano", "piel_especial"}},
-            "Link": {"origen": "videojuego", "franquicia": "zelda", "traits": {"humano", "poderes", "armas", "nino"}},
-            "Zelda": {"origen": "videojuego", "franquicia": "zelda", "traits": {"humano", "poderes", "magia", "rey"}},
-            "Messi": {"origen": "vida_real", "franquicia": "futbolista", "traits": {"humano", "rey"}},
-            "Cristiano Ronaldo": {"origen": "vida_real", "franquicia": "futbolista", "traits": {"humano", "rey"}},
-            "Taylor Swift": {"origen": "vida_real", "franquicia": "cantante", "traits": {"humano"}},
-            "MrBeast": {"origen": "vida_real", "franquicia": "youtuber", "traits": {"humano", "rey"}},
-            "Elsa": {"origen": "pelicula_animada", "franquicia": "disney", "traits": {"humano", "poderes", "magia", "rey"}},
-            "Mickey Mouse": {"origen": "pelicula_animada", "franquicia": "disney", "traits": {"animal"}},
-            "Woody": {"origen": "pelicula_animada", "franquicia": "pixar", "traits": set()},
-            "Buzz Lightyear": {"origen": "pelicula_animada", "franquicia": "pixar", "traits": {"vuela", "espacio", "robot"}},
-            "Shrek": {"origen": "pelicula_animada", "franquicia": "dreamworks", "traits": {"animal", "piel_especial", "rey"}},
-            "Homero Simpson": {"origen": "caricatura_tv", "franquicia": "simpsons", "traits": {"humano", "come_mucho"}},
-            "Bart Simpson": {"origen": "caricatura_tv", "franquicia": "simpsons", "traits": {"humano", "nino"}},
-            "Bob Esponja": {"origen": "caricatura_tv", "franquicia": "bob_esponja", "traits": {"animal", "piel_especial"}},
-            "Patricio Estrella": {"origen": "caricatura_tv", "franquicia": "bob_esponja", "traits": {"animal", "piel_especial"}},
-            "Zeus": {"origen": "mitologia", "franquicia": "mitologia", "traits": {"poderes", "vuela", "maestro", "magia", "rey"}},
-            "Drácula": {"origen": "mitologia", "franquicia": "mitologia", "traits": {"poderes", "villano", "transformacion", "piel_especial"}},
-            "Hércules": {"origen": "mitologia", "franquicia": "mitologia", "traits": {"humano", "poderes", "armas"}},
+            "Goku": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","espacio","come_mucho","armas"]),
+            "Vegeta": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","espacio","come_mucho"]),
+            "Broly": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","espacio","come_mucho"]),
+            "Gohan": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","espacio","nino"]),
+            "Trunks": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","espacio","armas"]),
+            "Piccolo": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","maestro","piel_especial","espacio"]),
+            "Beerus": _p("anime","dragon_ball",["poderes","vuela","alien","maestro","piel_especial","espacio","rey"]),
+            "Whis": _p("anime","dragon_ball",["poderes","vuela","alien","maestro","piel_especial","espacio"]),
+            "Zeno": _p("anime","dragon_ball",["poderes","vuela","alien","maestro","piel_especial","espacio","rey"]),
+            "Dende": _p("anime","dragon_ball",["poderes","vuela","alien","maestro","piel_especial","espacio"]),
+            "Freezer": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","villano","piel_especial","espacio","rey"]),
+            "Cell": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","villano","piel_especial","espacio","come_mucho"]),
+            "Majin Buu": _p("anime","dragon_ball",["poderes","vuela","alien","transformacion","piel_especial","espacio","come_mucho"]),
+            "Naruto": _p("anime","naruto",["humano","poderes","vuela","transformacion","nino","come_mucho"]),
+            "Sasuke": _p("anime","naruto",["humano","poderes","vuela","transformacion","armas","nino"]),
+            "Kakashi": _p("anime","naruto",["humano","poderes","maestro","armas","transformacion"]),
+            "Itachi": _p("anime","naruto",["humano","poderes","villano","transformacion"]),
+            "Madara": _p("anime","naruto",["humano","poderes","villano","transformacion","maestro"]),
+            "Luffy": _p("anime","one_piece",["humano","poderes","transformacion","nino","come_mucho"]),
+            "Zoro": _p("anime","one_piece",["humano","armas","poderes"]),
+            "Sanji": _p("anime","one_piece",["humano","poderes"]),
+            "Pikachu": _p("anime","pokemon",["animal","poderes"]),
+            "Ash": _p("anime","pokemon",["humano","nino"]),
+            "Tanjiro": _p("anime","demon_slayer",["humano","poderes","nino","armas","transformacion"]),
+            "Nezuko": _p("anime","demon_slayer",["poderes","nino","transformacion","come_mucho"]),
+            "Zenitsu": _p("anime","demon_slayer",["humano","poderes","nino","armas","transformacion"]),
+            "Deku": _p("anime","my_hero_academia",["humano","poderes","nino","superheroe"]),
+            "All Might": _p("anime","my_hero_academia",["humano","poderes","maestro","superheroe"]),
+            "Spider-Man": _p("comic","marvel",["humano","poderes","nino","superheroe"]),
+            "Iron Man": _p("comic","marvel",["humano","poderes","vuela","superheroe","armas","rey"]),
+            "Captain America": _p("comic","marvel",["humano","poderes","superheroe","armas"]),
+            "Thor": _p("comic","marvel",["poderes","vuela","alien","superheroe","armas","rey","espacio","maestro"]),
+            "Hulk": _p("comic","marvel",["humano","poderes","transformacion","superheroe","piel_especial"]),
+            "Doctor Strange": _p("comic","marvel",["humano","poderes","vuela","magia","superheroe","maestro"]),
+            "Thanos": _p("comic","marvel",["poderes","vuela","alien","villano","armas","espacio","piel_especial"]),
+            "Loki": _p("comic","marvel",["poderes","alien","villano","magia","espacio","piel_especial","rey"]),
+            "Deadpool": _p("comic","marvel",["humano","poderes","superheroe","armas"]),
+            "Venom": _p("comic","marvel",["poderes","alien","villano","animal","piel_especial","transformacion"]),
+            "Wolverine": _p("comic","marvel",["poderes","superheroe","animal","armas"]),
+            "Batman": _p("comic","dc",["humano","superheroe","armas","rey"]),
+            "Superman": _p("comic","dc",["poderes","vuela","alien","superheroe","espacio"]),
+            "Wonder Woman": _p("comic","dc",["poderes","vuela","superheroe","armas","rey","maestro"]),
+            "Flash": _p("comic","dc",["humano","poderes","superheroe"]),
+            "Joker": _p("comic","dc",["humano","villano"]),
+            "Harley Quinn": _p("comic","dc",["humano","villano","armas"]),
+            "Robin": _p("comic","dc",["humano","nino","superheroe"]),
+            "Mario": _p("videojuego","mario",["humano","poderes","transformacion","come_mucho"]),
+            "Luigi": _p("videojuego","mario",["humano","poderes","transformacion"]),
+            "Peach": _p("videojuego","mario",["humano","rey","magia"]),
+            "Bowser": _p("videojuego","mario",["animal","poderes","villano","rey","piel_especial"]),
+            "Sonic": _p("videojuego","sonic",["animal","poderes","piel_especial"]),
+            "Tails": _p("videojuego","sonic",["animal","poderes","nino"]),
+            "Knuckles": _p("videojuego","sonic",["animal","poderes"]),
+            "Steve": _p("videojuego","minecraft",["humano","armas"]),
+            "Creeper": _p("videojuego","minecraft",["animal","villano","piel_especial"]),
+            "Freddy Fazbear": _p("videojuego","fnaf",["animal","robot","villano","piel_especial"]),
+            "Link": _p("videojuego","zelda",["humano","poderes","armas","nino"]),
+            "Zelda": _p("videojuego","zelda",["humano","poderes","magia","rey"]),
+            "Messi": _p("vida_real","futbolista",["humano","rey"]),
+            "Cristiano Ronaldo": _p("vida_real","futbolista",["humano","rey"]),
+            "Taylor Swift": _p("vida_real","cantante",["humano"]),
+            "MrBeast": _p("vida_real","youtuber",["humano","rey"]),
+            "Elsa": _p("pelicula_animada","disney",["humano","poderes","magia","rey"]),
+            "Mickey Mouse": _p("pelicula_animada","disney",["animal"]),
+            "Woody": _p("pelicula_animada","pixar",[]),
+            "Buzz Lightyear": _p("pelicula_animada","pixar",["vuela","espacio","robot"]),
+            "Shrek": _p("pelicula_animada","dreamworks",["animal","piel_especial","rey"]),
+            "Homero Simpson": _p("caricatura_tv","simpsons",["humano","come_mucho"]),
+            "Bart Simpson": _p("caricatura_tv","simpsons",["humano","nino"]),
+            "Bob Esponja": _p("caricatura_tv","bob_esponja",["animal","piel_especial"]),
+            "Patricio Estrella": _p("caricatura_tv","bob_esponja",["animal","piel_especial"]),
+            "Zeus": _p("mitologia","mitologia",["poderes","vuela","maestro","magia","rey"]),
+            "Drácula": _p("mitologia","mitologia",["poderes","villano","transformacion","piel_especial"]),
+            "Hércules": _p("mitologia","mitologia",["humano","poderes","armas"]),
         }
         ALL_TRAITS = [t[0] for t in TRAITS_COMUNES]
-        MAX_PREGUNTAS_TOTAL = 25
-        MIN_PREGUNTAS_PARA_ADIVINAR = 10
-        MIN_TRAITS_PARA_ADIVINAR = 6
-        MAX_FRANQUICIAS_POR_CATEGORIA = 3
+        MAX_PREGUNTAS_TOTAL = 25; MIN_PREGUNTAS_PARA_ADIVINAR = 10; MIN_TRAITS_PARA_ADIVINAR = 6; MAX_FRANQUICIAS_POR_CATEGORIA = 3
 
         def _aki_llamar_llm(prompt_user, temperature=0.3, max_tokens=600):
             try:
@@ -998,8 +1000,7 @@ elif opcion == "Juegos 🎮":
             validos = []
             for nombre, attrs in DB_PERSONAJES.items():
                 if nombre in estado["descartados"]: continue
-                ok = True
-                traits_set = attrs.get("traits", set())
+                ok = True; traits_set = attrs.get("traits", set())
                 for h in estado["historial"]:
                     qid, r = h["qid"], h["r"]
                     if qid in ALL_TRAITS:
@@ -1032,8 +1033,7 @@ Nombre 3
 Nombre 4
 Nombre 5"""
             resp = _aki_llamar_llm(prompt, temperature=0.2, max_tokens=500)
-            candidatos = []
-            validos_lower = {v.lower(): v for v in validos}
+            candidatos = []; validos_lower = {v.lower(): v for v in validos}
             for line in resp.split("\n"):
                 c = re.sub(r'^[\d\-\*•\.\)\s]+', '', line.strip()).strip().strip('"').strip("'")
                 if c and c.lower() in validos_lower:
@@ -1247,183 +1247,72 @@ Nombre 5"""
                     st.success(f"💰 Te retiraste con ${premio:,} COP"); dar_monedas(int(premio / 100), "retiro trivia")
                     t["activa"] = False; t["nivel"] = 0; st.session_state.trivia_estado = t; time.sleep(2); st.rerun()
 
-    # ---------- TAB 6: HISTORIA INTERACTIVA ----------
+    # ---------- TAB 6: HISTORIA INTERACTIVA (6 HISTORIAS LARGAS CON 2 OPCIONES SIEMPRE) ----------
     with tabs[5]:
-        st.subheader("📖 Historia Interactiva"); st.caption("Elige tu aventura. ASTRA narra y tú decides qué hacer.")
+        st.subheader("📖 Historia Interactiva")
+        st.caption("Elige tu aventura. ASTRA narra y tú decides entre 2 opciones en cada turno.")
+
         HISTORIAS = {
             "Astronauta en Marte": {
-                "inicio": "Estás en Marte, solo, con oxígeno para 2 horas. Ves una cueva misteriosa y una nave rota.",
-                "opciones": [("Entrar a la cueva", "cueva"), ("Intentar reparar la nave", "nave")],
-                "cueva": "Dentro de la cueva hay cristales brillantes y un mensaje alienígena. ¿Qué haces?",
-                "nave": "La nave tiene un cable roto. Si lo conectas mal, explota. ¿Qué haces?",
-                "final_cueva": "¡Los cristales te teletransportan a casa! GANASTE.",
-                "final_nave": "¡Conectas bien el cable y la nave despega! GANASTE.",
+                "inicio": ("Estás en Marte, solo, con oxígeno para 2 horas. Ves una cueva misteriosa y una nave rota.", [("A) Entrar a la cueva", "m1_cueva"), ("B) Intentar reparar la nave", "m1_nave")]),
+                "m1_cueva": ("Dentro hay cristales brillantes y un panel alienígena encendido. ¿Qué haces?", [("A) Tocar el panel", "m2_panel"), ("B) Coger un cristal", "m2_cristal")]),
+                "m1_nave": ("La nave tiene un cable cortado y un compartimento secreto. ¿Qué haces?", [("A) Conectar el cable", "m2_cable"), ("B) Abrir el compartimento", "m2_comp")]),
+                "m2_panel": ("El panel activa un teletransportador inestable. ¿Saltas o lo reprogramas?", [("A) Saltar al portal", "win_marte"), ("B) Reprogramar el panel", "m3_reprog")]),
+                "m2_cristal": ("El cristal emite calor y muestra un mapa hacia un cohete subterráneo. ¿Sigues el mapa?", [("A) Seguir el mapa", "win_marte"), ("B) Romper el cristal", "lose_marte")]),
+                "m2_cable": ("¡Chispas! El motor arranca pero falta combustible. ¿Usas el cristal cercano?", [("A) Usar el cristal", "win_marte"), ("B) Despegar así", "lose_marte")]),
+                "m2_comp": ("Encuentras un traje extra y una baliza de rescate. ¿Activas la baliza?", [("A) Activar la baliza", "win_marte"), ("B) Ponerte el traje y caminar", "lose_marte")]),
+                "m3_reprog": ("Logras estabilizar el portal pero consume toda tu energía. Queda 1 salto. ¿A dónde vas?", [("A) A la Tierra", "win_marte"), ("B) A la Luna", "win_marte")]),
+                "win_marte": ("🎉 ¡Escapas de Marte y vuelves a casa como héroe! GANASTE.", []),
+                "lose_marte": ("💀 Te quedas atrapado en Marte sin oxígeno ni nave. Perdiste 😅", []),
             },
             "El Dragón Perdido": {
-                "inicio": "Encuentras un dragón bebé perdido en el bosque. Llora porque no encuentra a su mamá.",
-                "opciones": [("Ayudarlo a buscar a su mamá", "buscar"), ("Llevarlo a tu casa", "casa")],
-                "buscar": "Encuentras huellas grandes que llevan a una montaña. ¿Sigues las huellas?",
-                "casa": "Tu mamá no quiere un dragón en casa. ¿Qué haces?",
-                "final_buscar": "¡Encuentras a la mamá dragón y te da una escama mágica! GANASTE.",
-                "final_casa": "El dragón crece y se come el sofá. Perdiste. 😅",
+                "inicio": ("Encuentras un dragón bebé perdido en el bosque. Llora porque no encuentra a su mamá.", [("A) Ayudarlo a buscar a su mamá", "d1_buscar"), ("B) Llevarlo a tu casa", "d1_casa")]),
+                "d1_buscar": ("Ves huellas gigantes que llevan a una cueva en la montaña. ¿Entras con el dragón?", [("A) Entrar a la cueva", "d2_cueva"), ("B) Rodear la montaña", "d2_rodear")]),
+                "d1_casa": ("Tu mamá se asusta al ver al dragón y te dice que lo saques. ¿Qué haces?", [("A) Escaparte con el dragón", "d2_escapar"), ("B) Esconderlo en el sótano", "d2_sotano")]),
+                "d2_cueva": ("Dentro hay un dragón enorme dormido y un cofre de oro. ¿Qué haces?", [("A) Despertar al dragón grande", "d3_mama"), ("B) Robar el cofre", "lose_dragon")]),
+                "d2_rodear": ("Encuentras un puente colgante roto sobre un abismo. ¿Saltas o buscas otra ruta?", [("A) Saltar el abismo", "d3_saltar"), ("B) Buscar otra ruta", "d3_ruta")]),
+                "d2_escapar": ("Llegas a un pueblo donde unos cazadores quieren comprar al dragón. ¿Qué haces?", [("A) Defender al dragón", "d3_defender"), ("B) Venderlo por monedas", "lose_dragon")]),
+                "d2_sotano": ("El dragón empieza a crecer rápido y rompe una pared. ¿Qué haces?", [("A) Liberarlo en el bosque", "d3_bosque"), ("B) Encerrarlo más fuerte", "lose_dragon")]),
+                "d3_mama": ("La dragona despierta furiosa, pero el bebé la calma. Te da una escama mágica. ¿La aceptas?", [("A) Aceptar la escama", "win_dragon"), ("B) Pedir volar en su lomo", "win_dragon")]),
+                "d3_saltar": ("Logras saltar y llegas a la guarida donde está la mamá dragón. ¿Qué haces?", [("A) Reunirlos", "win_dragon"), ("B) Pedir un deseo", "win_dragon")]),
+                "d3_ruta": ("Encuentras un sendero secreto con frutas brillantes. El dragón las huele y corre hacia un claro.", [("A) Seguirlo", "win_dragon"), ("B) Quedarte con las frutas", "lose_dragon")]),
+                "d3_defender": ("El dragón escupe una chispa y espanta a los cazadores. Te elige como su mejor amigo.", [("A) Llevarlo con su mamá", "win_dragon"), ("B) Quedártelo", "win_dragon")]),
+                "d3_bosque": ("En el bosque aparece la mamá dragón y te agradece con una joya mágica.", [("A) Aceptar la joya", "win_dragon"), ("B) Pedir que te lleve a volar", "win_dragon")]),
+                "win_dragon": ("🎉 ¡El dragón vuelve con su mamá y te da un regalo mágico! GANASTE.", []),
+                "lose_dragon": ("💀 El dragón se enoja o te quedas sin magia. Perdiste 😅", []),
             },
             "La Escuela Embrujada": {
-                "inicio": "Es de noche en tu escuela. Escuchas ruidos en el laboratorio. ¿Qué haces?",
-                "opciones": [("Entrar al laboratorio", "lab"), ("Llamar a un amigo", "amigo")],
-                "lab": "Ves un experimento que cobra vida. ¿Lo apagas o lo saludas?",
-                "amigo": "Tu amigo no contesta. El ruido se hace más fuerte. ¿Entras solo?",
-                "final_lab": "El experimento es un robot amigable. ¡Se hacen amigos! GANASTE.",
-                "final_amigo": "Entras solo y el robot te asusta. Perdiste. 😅",
+                "inicio": ("Es de noche en tu escuela. Escuchas ruidos extraños en el laboratorio. ¿Qué haces?", [("A) Entrar al laboratorio", "e1_lab"), ("B) Llamar a un amigo", "e1_amigo")]),
+                "e1_lab": ("Ves un experimento científico que cobra vida y brilla en verde. ¿Qué haces?", [("A) Apagarlo", "e2_apagar"), ("B) Saludarlo", "e2_saludar")]),
+                "e1_amigo": ("Tu amigo no contesta el teléfono. El ruido se hace más fuerte. ¿Entras solo?", [("A) Entrar solo", "e2_solo"), ("B) Ir a buscar al conserje", "e2_conserje")]),
+                "e2_apagar": ("Al apagarlo, se abre una puerta secreta detrás de un armario. ¿Qué haces?", [("A) Entrar a la puerta", "e3_puerta"), ("B) Cerrar el armario", "lose_escuela")]),
+                "e2_saludar": ("El experimento resulta ser un robot amigable llamado ASTRA-bot. Te pide ayuda para repararse.", [("A) Ayudarlo", "e3_reparar"), ("B) Salir corriendo", "lose_escuela")]),
+                "e2_solo": ("Adentro todo está oscuro y suena música fantasmal. Ves una sombra con capa.", [("A) Hablarle a la sombra", "e3_sombra"), ("B) Esconderte debajo de una mesa", "e3_mesa")]),
+                "e2_conserje": ("El conserje te da una llave maestra para el sótano. ¿Bajas al sótano?", [("A) Bajar al sótano", "e3_sotano"), ("B) Volver al laboratorio", "e3_puerta")]),
+                "e3_puerta": ("Detrás hay un pasadizo con antorchas y un cofre brillante. ¿Lo abres?", [("A) Abrir el cofre", "win_escuela"), ("B) Llevarlo a dirección", "win_escuela")]),
+                "e3_reparar": ("Juntos reparan al robot y este te da la llave del tesoro de la escuela.", [("A) Abrir el cofre", "win_escuela"), ("B) Quedarte con el robot", "win_escuela")]),
+                "e3_sombra": ("La sombra era el fantasma de un antiguo director que te revela un tesoro oculto.", [("A) Buscar el tesoro", "win_escuela"), ("B) Hacerte amigo del fantasma", "win_escuela")]),
+                "e3_mesa": ("La sombra te descubre, pero solo era tu profe de ciencias probando un dron.", [("A) Ayudarle con el dron", "win_escuela"), ("B) Reportarlo", "lose_escuela")]),
+                "e3_sotano": ("En el sótano hay un portal que brilla. ¿Saltas dentro?", [("A) Saltar", "win_escuela"), ("B) Cerrarlo", "win_escuela")]),
+                "win_escuela": ("🎉 ¡Resuelves el misterio del laboratorio y sales victorioso! GANASTE.", []),
+                "lose_escuela": ("💀 El experimento se descontrola o te quedas encerrado. Perdiste 😅", []),
             },
-        }
-        if "historia_estado" not in st.session_state: st.session_state.historia_estado = {"activa": False, "historia": None, "paso": None}
-        h = st.session_state.historia_estado
-        if not h["activa"]:
-            historia_elegida = st.selectbox("Elige una historia:", list(HISTORIAS.keys()))
-            if st.button("🚀 Empezar aventura", use_container_width=True):
-                h["activa"] = True; h["historia"] = historia_elegida; h["paso"] = "inicio"; st.session_state.historia_estado = h; st.rerun()
-        else:
-            hist = HISTORIAS[h["historia"]]
-            if h["paso"] == "inicio":
-                st.markdown(f"### 📖 {h['historia']}"); st.write(hist["inicio"])
-                for i, (texto, siguiente) in enumerate(hist["opciones"]):
-                    if st.button(texto, key=f"hist_{i}", use_container_width=True): h["paso"] = siguiente; st.session_state.historia_estado = h; st.rerun()
-            elif h["paso"] in ["cueva", "nave", "buscar", "casa", "lab", "amigo"]:
-                st.write(hist[h["paso"]])
-                if st.button("Continuar", use_container_width=True): h["paso"] = f"final_{h['paso']}"; st.session_state.historia_estado = h; st.rerun()
-            elif h["paso"].startswith("final_"):
-                st.success(hist[h["paso"]]); dar_monedas(20, "historia interactiva completada")
-                if st.button("Jugar otra historia", key="historia_otra"): st.session_state.historia_estado = {"activa": False, "historia": None, "paso": None}; st.rerun()
-
-# ============= APRENDIZAJE =============
-elif opcion == "Aprendizaje Rápido 🧬":
-    st.header("Q-Learning: El Laberinto")
-    gs, start, goal, trap = 5, 0, 24, 12; al, ga, ep = 0.1, 0.9, 0.1
-    if "q_table" not in st.session_state: st.session_state.q_table = np.zeros((gs*gs, 4)); st.session_state.entrenado = False; st.session_state.ruta_optima = []
-    def nxt(s, a):
-        r, c = s // gs, s % gs
-        if a == 0 and r > 0: r -= 1
-        elif a == 1 and r < gs-1: r += 1
-        elif a == 2 and c > 0: c -= 1
-        elif a == 3 and c < gs-1: c += 1
-        return r*gs + c
-    def rew(s): return 100 if s == goal else (-100 if s == trap else -1)
-    if st.button("Entrenar ASTRA (1000 partidas)", use_container_width=True):
-        with st.spinner("Aprendiendo..."):
-            q = st.session_state.q_table
-            for _ in range(1000):
-                s, d = start, False
-                while not d:
-                    a = random.randint(0,3) if random.uniform(0,1) < ep else np.argmax(q[s])
-                    ns = nxt(s, a); q[s, a] += al * (rew(ns) + ga * np.max(q[ns]) - q[s, a]); s = ns
-                    if s in [goal, trap]: d = True
-            st.session_state.q_table = q; st.session_state.entrenado = True
-            s, path = start, [start]
-            for _ in range(20):
-                s = nxt(s, np.argmax(q[s])); path.append(s)
-                if s in [goal, trap]: break
-            st.session_state.ruta_optima = path; st.success("¡Aprendizaje completado!"); st.rerun()
-    if st.session_state.entrenado:
-        if st.button("▶️ Ver a ASTRA jugar", use_container_width=True):
-            ph = st.empty()
-            for p in st.session_state.ruta_optima:
-                g = "".join(["🤖" if i==p else "🎯" if i==goal else "🕳️" if i==trap else "⬜" for i in range(25)])
-                ph.text("\n".join([g[i:i+5] for i in range(0,25,5)])); time.sleep(0.5)
-
-# ============= RED NEURONAL =============
-elif opcion == "Red Neuronal 🧠":
-    st.header("Red Neuronal desde Cero")
-    class Dense:
-        def __init__(self, nin, nout): self.W = np.random.randn(nin,nout)*np.sqrt(2.0/nin); self.b = np.zeros(nout)
-        def forward(self, x): self.x = x; return x@self.W + self.b
-        def backward(self, g, lr): dW = self.x.T@g; db = g.sum(0); self.W -= lr*dW; self.b -= lr*db; return g@self.W.T
-    class ReLU:
-        def forward(self, x): self.m = x>0; return x*self.m
-        def backward(self, g, lr): return g*self.m
-    class SoftmaxCE:
-        def forward(self, z, y):
-            z = z - z.max(1, keepdims=True); e = np.exp(z); self.p = e/e.sum(1, keepdims=True)
-            return -np.log(self.p[np.arange(len(y)), y]+1e-9).mean()
-        def backward(self, y): g = self.p.copy(); g[np.arange(len(y)), y] -= 1; return g/len(y)
-    class MLP:
-        def __init__(self, sizes):
-            self.L = []
-            for i in range(len(sizes)-1):
-                self.L.append(Dense(sizes[i], sizes[i+1]))
-                if i < len(sizes)-2: self.L.append(ReLU())
-            self.loss = SoftmaxCE()
-        def forward(self, x, y=None):
-            for l in self.L: x = l.forward(x)
-            if y is not None: return self.loss.forward(x, y)
-            return x
-        def backward(self, y, lr):
-            g = self.loss.backward(y)
-            for l in reversed(self.L): g = l.backward(g, lr)
-    if "net" not in st.session_state: st.session_state.net = None
-    if st.button("1. Entrenar Red Neuronal"):
-        with st.spinner("Entrenando..."):
-            d = load_digits(); X = d.data/16.0; y = d.target
-            Xtr,Xte,ytr,yte = train_test_split(X, y, test_size=0.2)
-            net = MLP([64,128,64,10]); lr = 0.1
-            for _ in range(20):
-                for i in range(0, len(Xtr), 32):
-                    net.forward(Xtr[i:i+32], ytr[i:i+32]); net.backward(ytr[i:i+32], lr)
-            st.session_state.net = net; st.session_state.Xte = Xte; st.session_state.yte = yte; st.success("¡Entrenada!")
-    if st.session_state.net is not None:
-        if st.button("2. Probar"):
-            i = random.randrange(len(st.session_state.Xte)); img = st.session_state.Xte[i].reshape(8,8)
-            pred = int(st.session_state.net.forward(st.session_state.Xte[i:i+1]).argmax(1)[0])
-            st.text("".join("".join([" .:+#"[min(int(v*4.99),4)] for v in row])+"\n" for row in img))
-            st.success(f"Predije: {pred}")
-
-# ============= CONTROL PC =============
-elif opcion == "Control de PC 💻":
-    if os.name != 'nt' or pyautogui is None: st.error("Solo en Windows local.")
-    else:
-        st.header("Control de Hardware 💻🤖")
-        if "control_historial" not in st.session_state: st.session_state.control_historial = []
-        for msg in st.session_state.control_historial:
-            with st.chat_message(msg["role"]):
-                if msg["role"] == "assistant": st.code(msg["content"], language="python")
-                else: st.markdown(msg["content"])
-        if prompt := st.chat_input("Ej: Abre el bloc de notas"):
-            with st.chat_message("user"): st.markdown(prompt)
-            st.session_state.control_historial.append({"role": "user", "content": prompt})
-            with st.chat_message("assistant"):
-                with st.spinner("Generando código..."):
-                    r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Escribe SOLO código Python usando os, pyautogui y time. Sin markdown."}, {"role": "user", "content": prompt}])
-                    cod = r.choices[0].message.content.strip().replace("```python", "").replace("```", "")
-                    st.code(cod, language="python"); st.session_state.codigo_pc = cod
-                    st.session_state.control_historial.append({"role": "assistant", "content": cod})
-        if "codigo_pc" in st.session_state:
-            if st.button("🚀 EJECUTAR", type="primary"):
-                pyautogui.FAILSAFE = True
-                exec(st.session_state.codigo_pc, {"pyautogui": pyautogui, "os": os, "time": time, "subprocess": subprocess})
-                st.success("Ejecutado."); del st.session_state.codigo_pc; st.rerun()
-
-# ============= AUTO-MEJORA =============
-elif opcion == "Auto-Mejora 🛠️":
-    st.header("Auto-Mejora 🧬")
-    if os.path.exists("astra_web_backup.py"):
-        if st.button("🔄 Restaurar Backup"):
-            shutil.copy("astra_web_backup.py", "astra_web.py"); st.success("Restaurado."); time.sleep(2); st.rerun()
-    if "auto_historial" not in st.session_state: st.session_state.auto_historial = []
-    for msg in st.session_state.auto_historial:
-        with st.chat_message(msg["role"]): st.markdown(msg["content"])
-    if prompt := st.chat_input("Ej: Agrega un botón..."):
-        with st.chat_message("user"): st.markdown(prompt)
-        st.session_state.auto_historial.append({"role": "user", "content": prompt})
-        with st.chat_message("assistant"):
-            with st.spinner("Reescribiendo..."):
-                with open("astra_web.py", "r", encoding="utf-8") as f: ca = f.read()
-                r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Devuelve el código completo. Usa ```python ... ```."}, {"role": "user", "content": f"Código:\n{ca}\n\nPetición: {prompt}"}], temperature=0.1, max_tokens=8192)
-                cn = r.choices[0].message.content.replace("```python", "").replace("```", "").strip()
-                try:
-                    ast.parse(cn); st.session_state.codigo_pendiente = cn
-                    st.session_state.auto_historial.append({"role": "assistant", "content": "Código válido."}); st.rerun()
-                except SyntaxError as e: st.error(f"Error: {e}")
-    if "codigo_pendiente" in st.session_state:
-        if st.button("🚀 APLICAR", type="primary"):
-            shutil.copy("astra_web.py", "astra_web_backup.py")
-            with open("astra_web.py", "w", encoding="utf-8") as f: f.write(st.session_state.codigo_pendiente)
-            st.success("¡Inyectado!"); del st.session_state.codigo_pendiente; time.sleep(2); st.rerun()
+            "El Portal del Tiempo": {
+                "inicio": ("Encuentras un reloj antiguo en el desván que empieza a girar y abre un portal azul.", [("A) Saltar al portal", "t1_saltar"), ("B) Apagar el reloj", "t1_apagar")]),
+                "t1_saltar": ("Apareces en el antiguo Egipto frente a una pirámide. Un guardia te mira raro.", [("A) Hablar con el guardia", "t2_guardia"), ("B) Esconderte en la pirámide", "t2_piramide")]),
+                "t1_apagar": ("El reloj se calienta y aparece un mensaje: 'Elige año: 1800 o 3000'. ¿Qué eliges?", [("A) Año 1800", "t2_1800"), ("B) Año 3000", "t2_3000")]),
+                "t2_guardia": ("El guardia te lleva ante el faraón, quien te pide resolver un acertijo para dejarte volver.", [("A) Resolver el acertijo", "t3_acertijo"), ("B) Robar el amuleto", "lose_tiempo")]),
+                "t2_piramide": ("Dentro encuentras una cámara secreta con otro portal y jeroglíficos.", [("A) Leer los jeroglíficos", "t3_leer"), ("B) Saltar al portal", "t3_portal2")]),
+                "t2_1800": ("Llegas a la época de los piratas y ves un barco a punto de zarpar.", [("A) Subir al barco", "t3_barco"), ("B) Buscar al inventor del reloj", "t3_inventor")]),
+                "t2_3000": ("Llegas a una ciudad flotante con naves espaciales. Un robot te escanea.", [("A) Dejarte escanear", "t3_robot"), ("B) Robar una nave", "lose_tiempo")]),
+                "t3_acertijo": ("Resuelves el acertijo, el faraón te da un cristal temporal y te abre el portal.", [("A) Volver a casa", "win_tiempo"), ("B) Visitar otra época", "win_tiempo")]),
+                "t3_leer": ("Los jeroglíficos revelan cómo controlar el reloj. Viajas a casa sano y salvo.", [("A) Volver a casa", "win_tiempo"), ("B) Quedarte a explorar", "win_tiempo")]),
+                "t3_portal2": ("El portal te lleva de vuelta a tu habitación con un mapa del tiempo.", [("A) Guardar el mapa", "win_tiempo"), ("B) Romper el reloj", "win_tiempo")]),
+                "t3_barco": ("El capitán pirata te enseña el mapa de una isla del tesoro. Encuentras un reloj igual al tuyo.", [("A) Activar el reloj", "win_tiempo"), ("B) Quedarte con el tesoro", "win_tiempo")]),
+                "t3_inventor": ("El inventor te explica cómo funciona el reloj y te devuelve a tu época.", [("A) Darle las gracias", "win_tiempo"), ("B) Pedirle otro reloj", "win_tiempo")]),
+                "t3_robot": ("El robot detecta que eres del pasado y te da un pase para volver a casa.", [("A) Usar el pase", "win_tiempo"), ("B) Quedarte en el 3000", "win_tiempo")]),
+                "win_tiempo": ("🎉 ¡Logras viajar por el tiempo y volver a casa con una historia increíble! GANASTE.", []),
+                "lose_tiempo": ("💀 El reloj se rompe o te pierdes en el tiempo para siempre. Perdiste 😅", []),
+            },
+            "El Tesoro del Pirata": {
+                "inicio": ("Encuentras un mapa del tesoro en una botella en la playa. La 'X' está en una isla cercana.", [("A
