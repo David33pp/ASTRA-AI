@@ -1274,29 +1274,23 @@ elif opcion == "Juegos 🎮":
                 "p2": ("El loro te guía a una isla secreta con una cascada de oro.", [("A) Recoger el oro", "win"), ("B) Buscar el cofre del capitán", "win")]),
                 "b4": ("Esquivas la trampa y encuentras el cofre del tesoro abierto con monedas de oro.", [("A) Llenar tus bolsillos", "win"), ("B) Dejarlo y volver con ayuda", "win")]),
                 "win": ("🎉 ¡Encuentras el tesoro del pirata y vuelves rico a casa! GANASTE.", []),
-                "lose": ("💀 Caíste en una trampa pirata o el barco se hundió. Perdiste 😅", []),
-            },
-            "La Isla de los Robots": {
-                "inicio": ("Tu avión aterriza de emergencia en una isla llena de robots antiguos.", [("A) Explorar la selva", "s1"), ("B) Entrar a la fábrica", "f1")]),
-                "s1": ("Encuentras un robot gigante cubierto de musgo que se enciende al verte.", [("A) Ayudarlo a levantarse", "s2"), ("B) Esconderte", "lose")]),
-                "f1": ("Dentro de la fábrica hay una consola central que controla a todos los robots.", [("A) Usar la consola", "f2"), ("B) Desconectar cables", "f3")]),
-                "s2": ("El robot te da las gracias y te ofrece un mapa hacia el puerto.", [("A) Seguir el mapa", "win"), ("B) Pedirle que te lleve", "win")]),
-                "f2": ("La consola muestra dos opciones: 'Reparar todos' o 'Apagar todos'.", [("A) Reparar todos", "win"), ("B) Apagar todos", "lose")]),
-                "f3": ("Al desconectar cables, salta una chispa y aparece un robot guardián.", [("A) Pelear con él", "lose"), ("B) Ofrecerle tu linterna", "win")]),
-                "win": ("🎉 ¡Escapas de la isla de los robots y te llevas uno de recuerdo! GANASTE.", []),
-                "lose": ("💀 Los robots te encierran en la fábrica para siempre. Perdiste 😅", []),
-            },
+                            "lose": ("💀 Los robots te encierran en la fábrica para siempre. Perdiste 😅", []),
+        },
         }
-        if "historia_estado" not in st.session_state:
-            st.session_state.historia_estado = {"activa": False, "historia": None, "nodo": None, "camino": []}
-        h = st.session_state.historia_estado
+
+        if "historia_v2" not in st.session_state:
+            st.session_state.historia_v2 = {"activa": False, "historia": None, "nodo": None, "camino": []}
+        h = st.session_state.historia_v2
         if not h["activa"]:
             historia_elegida = st.selectbox("Elige una historia:", list(HISTORIAS.keys()))
             if st.button("🚀 Empezar aventura", use_container_width=True):
-                h = {"activa": True, "historia": historia_elegida, "nodo": "inicio", "camino": []}
-                st.session_state.historia_estado = h; st.rerun()
+                st.session_state.historia_v2 = {"activa": True, "historia": historia_elegida, "nodo": "inicio", "camino": []}
+                st.rerun()
         else:
-            hist_dict = HISTORIAS[h["historia"]]
+            hist_dict = HISTORIAS.get(h["historia"])
+            if not hist_dict or h["nodo"] not in hist_dict:
+                st.session_state.historia_v2 = {"activa": False, "historia": None, "nodo": None, "camino": []}
+                st.rerun()
             nodo_actual = hist_dict[h["nodo"]]
             texto, opciones = nodo_actual
             for paso_txt in h["camino"]: st.caption(f"• {paso_txt}")
@@ -1308,13 +1302,16 @@ elif opcion == "Juegos 🎮":
                     if cols[i].button(op_txt, key=f"h_{h['nodo']}_{i}", use_container_width=True):
                         h["camino"].append(f"Elegiste: {op_txt}")
                         h["nodo"] = next_node
-                        st.session_state.historia_estado = h; st.rerun()
+                        st.session_state.historia_v2 = h
+                        st.rerun()
             else:
                 if "GANASTE" in texto:
                     st.balloons(); dar_monedas(20, "historia completada")
-                else: st.error("¡Fin de la aventura!")
+                else:
+                    st.error("¡Fin de la aventura!")
                 if st.button("🔄 Jugar otra historia", key="historia_otra", use_container_width=True):
-                    st.session_state.historia_estado = {"activa": False, "historia": None, "nodo": None, "camino": []}; st.rerun()
+                    st.session_state.historia_v2 = {"activa": False, "historia": None, "nodo": None, "camino": []}
+                    st.rerun()
 
 # ============= APRENDIZAJE =============
 elif opcion == "Aprendizaje Rápido 🧬":
