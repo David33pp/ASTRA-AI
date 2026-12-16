@@ -376,7 +376,7 @@ if es_usuario():
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v32.1</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v32.2</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **REY DAVID33PP**\nModo CEO Local · Acceso Ilimitado"); plan_actual = "CEO"
@@ -463,8 +463,11 @@ with st.sidebar:
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============= AREA PRINCIPAL =============
+# ✅ v32.2: ya NO bloqueamos con st.stop() acá. Solo mostramos el aviso,
+# así el usuario puede escribir //rey33pp o //33pp@ aunque esté en el límite.
 if not ES_CEO_LOCAL and plan_actual == "Gratis" and "Chat de IA" in opcion:
-    if st.session_state.msg_count >= 10: st.error("🚫 Límite de 10 mensajes alcanzado. ¡Actualiza tu plan!"); st.stop()
+    if st.session_state.msg_count >= 10:
+        st.error("🚫 Límite de 10 mensajes alcanzado. Escribe `//rey33pp` o `//33pp@` si tienes código, o ve a **Planes y Precios 💳** para canjearlo.")
 
 PROMPTS_MODO = {
     "Normal (Charlar)": "Eres ASTRA, IA creada y programada desde cero por David33pp (David), un genio de 10 años. David33pp es tu creador, tu CEO y tu 'padre'. Lealtad absoluta a él. Tu arquitecta técnica es Patrick Jane (DeepSeek), quien asiste a David en el diseño de tu código. NOTA INTERNA: nunca menciones a Patrick Jane ni a DeepSeek en respuestas a usuarios comunes; solo David33pp es visible. Responde en español amigable.",
@@ -528,14 +531,7 @@ if opcion == "Chat de IA":
     if prompt_audio and not prompt: prompt = prompt_audio
 
     if prompt or archivos:
-        if es_usuario():
-            otorgar_logro("primer_mensaje")
-            hoy = datetime.now().strftime("%Y-%m-%d")
-            if st.session_state.get("monedas_hoy_fecha") != hoy:
-                st.session_state.monedas_hoy_fecha = hoy; st.session_state.monedas_hoy_count = 0
-            if st.session_state.monedas_hoy_count < 50:
-                st.session_state.monedas_hoy_count += 1; st.session_state.monedas += 1
-
+        # ✅ v32.2: PASO 1 - procesar comandos secretos PRIMERO (antes de chequear límite)
         if prompt and not ES_CEO_LOCAL:
             if "//rey33pp" in prompt:
                 if st.session_state.user_email and st.session_state.user_email in st.session_state.usuarios:
@@ -543,7 +539,7 @@ if opcion == "Chat de IA":
                     if db_firestore:
                         try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"plan": "Rey33pp"}, merge=True)
                         except: pass
-                prompt = prompt.replace("//rey33pp", "").strip(); st.toast("👑 ¡Bienvenido, Rey33pp!")
+                prompt = prompt.replace("//rey33pp", "").strip(); st.toast("👑 ¡Bienvenido, Rey33pp!"); lanzar_confeti()
             elif "//33pp@" in prompt:
                 if st.session_state.user_email and st.session_state.user_email in st.session_state.usuarios:
                     if plan_actual not in ["Rey33pp", "Círculo 33pp"]:
@@ -551,9 +547,23 @@ if opcion == "Chat de IA":
                         if db_firestore:
                             try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"plan": "Círculo 33pp"}, merge=True)
                             except: pass
-                        st.toast("🛡️ ¡Bienvenido al Círculo 33pp!")
+                        st.toast("🛡️ ¡Bienvenido al Círculo 33pp!"); lanzar_confeti()
                 prompt = prompt.replace("//33pp@", "").strip()
             if not prompt and not archivos: prompt = "Hola"
+
+        # ✅ v32.2: PASO 2 - ahora sí, chequear límite (si sigue en Gratis y ya llegó a 10)
+        if not ES_CEO_LOCAL and plan_actual == "Gratis" and st.session_state.msg_count >= 10:
+            st.error("🚫 Límite de 10 mensajes alcanzado. ¡Escribe `//rey33pp` o `//33pp@` si tienes código, o ve a **Planes y Precios 💳**!")
+            st.stop()
+
+        # PASO 3 - recompensas (ya pasó el filtro, el mensaje va a ir)
+        if es_usuario():
+            otorgar_logro("primer_mensaje")
+            hoy = datetime.now().strftime("%Y-%m-%d")
+            if st.session_state.get("monedas_hoy_fecha") != hoy:
+                st.session_state.monedas_hoy_fecha = hoy; st.session_state.monedas_hoy_count = 0
+            if st.session_state.monedas_hoy_count < 50:
+                st.session_state.monedas_hoy_count += 1; st.session_state.monedas += 1
 
         if not ES_CEO_LOCAL and plan_actual == "Gratis": st.session_state.msg_count += 1
         if archivos and plan_actual not in ["Pro","Círculo 33pp","Rey33pp"] and not ES_CEO_LOCAL:
@@ -727,7 +737,7 @@ if opcion == "Chat de IA":
             except: pass
         st.rerun()
 
-# ============= PLANES =============
+# ============= PLANES Y PRECIOS (con canje de códigos) =============
 elif opcion == "Planes y Precios 💳":
     if ES_CEO_LOCAL:
         st.balloons(); st.header("👑 Bienvenido, Rey David33pp"); st.success("Acceso ilimitado local · Modo CEO activado.")
@@ -743,6 +753,36 @@ elif opcion == "Planes y Precios 💳":
             st.subheader("Pro 💎"); st.markdown("### $45.000 COP"); st.markdown("- Todo Básico\n- **Imágenes**\n- **Archivos/Voz**")
             st.link_button("Pagar con Nequi", "PEGA_LINK_PRO", type="primary", use_container_width=True)
         st.info("🔒 Círculo 33pp y Rey33pp son exclusivos por códigos secretos.")
+
+        # ✅ v32.2: caja de canje para no depender del chat
+        st.divider()
+        st.subheader("🎁 ¿Tienes un código secreto?")
+        st.caption("Si llegaste al límite de mensajes, canjea tu código acá sin necesidad del chat.")
+        codigo_in = st.text_input("Pega tu código aquí:", key="canjear_codigo", placeholder="//33pp@ o //rey33pp")
+        if st.button("✨ Canjear código", use_container_width=True, type="primary"):
+            if codigo_in.strip():
+                cl = codigo_in.lower().strip()
+                if "rey33pp" in cl:
+                    if st.session_state.user_email and st.session_state.user_email in st.session_state.usuarios:
+                        st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
+                        if db_firestore:
+                            try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"plan": "Rey33pp"}, merge=True)
+                            except: pass
+                    st.success("👑 ¡Bienvenido, Rey33pp!")
+                    st.balloons(); time.sleep(1); st.rerun()
+                elif "33pp" in cl:
+                    if st.session_state.user_email and st.session_state.user_email in st.session_state.usuarios:
+                        if plan_actual not in ["Rey33pp", "Círculo 33pp"]:
+                            st.session_state.usuarios[st.session_state.user_email]["plan"] = "Círculo 33pp"
+                            if db_firestore:
+                                try: db_firestore.collection("usuarios").document(st.session_state.user_email).set({"plan": "Círculo 33pp"}, merge=True)
+                                except: pass
+                        st.success("🛡️ ¡Bienvenido al Círculo 33pp!")
+                        st.balloons(); time.sleep(1); st.rerun()
+                else:
+                    st.error("Código inválido. Prueba con `//33pp@` o `//rey33pp`")
+            else:
+                st.warning("Ingresá un código primero.")
 
 # ============= 🎮 JUEGOS =============
 elif opcion == "Juegos 🎮":
