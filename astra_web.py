@@ -96,11 +96,11 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
 # ============= CSS =============
 if st.session_state.modo_oscuro:
     bg_css = "linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%)"
-    text_color = "#ffffff"; glass_bg = "rgba(22, 27, 34, 0.8)"
-    sidebar_bg = "rgba(22, 27, 34, 0.7)"; border_col = "rgba(255, 75, 75, 0.2)"
+    text_color = "#ffffff"; glass_bg = "rgba(22, 27, 34, 0.85)"
+    sidebar_bg = "rgba(22, 27, 34, 0.7)"; border_col = "rgba(255, 75, 75, 0.25)"
 else:
     bg_css = "linear-gradient(135deg, #fdfbfb 0%, #f8e6e6 50%, #ffe4d6 100%)"
-    text_color = "#000000"; glass_bg = "rgba(255, 255, 255, 0.8)"
+    text_color = "#000000"; glass_bg = "rgba(255, 255, 255, 0.85)"
     sidebar_bg = "rgba(255, 255, 255, 0.7)"; border_col = "rgba(255, 140, 0, 0.3)"
 
 st.markdown(f"""<style>
@@ -110,8 +110,21 @@ st.markdown(f"""<style>
 .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
 .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown strong {{ color: {text_color} !important; }}
 [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] * {{ color: {text_color} !important; }}
-[data-baseweb="select"] * {{ color: {text_color} !important; }}
-[data-baseweb="select"] > div {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; }}
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
+div[data-baseweb="select"] > div,
+div[data-baseweb="select"] > div > div,
+div[data-baseweb="select"] div[role="combobox"] {{
+    background-color: {glass_bg} !important;
+    background: {glass_bg} !important;
+    border: 1px solid {border_col} !important;
+    color: {text_color} !important;
+}}
+[data-baseweb="select"] *, [data-baseweb="select"] input, [data-baseweb="select"] span {{
+    color: {text_color} !important;
+    -webkit-text-fill-color: {text_color} !important;
+}}
+[data-baseweb="select"] svg {{ fill: {text_color} !important; color: {text_color} !important; }}
 [data-baseweb="popover"], [data-baseweb="popover"] *, [role="option"] {{ background-color: {glass_bg} !important; color: {text_color} !important; }}
 [data-testid="stRadio"] *, [data-testid="stRadio"] label p {{ color: {text_color} !important; }}
 [data-testid="stSidebar"] {{ background: {sidebar_bg} !important; backdrop-filter: blur(12px) !important; border-right: 1px solid {border_col} !important; }}
@@ -369,7 +382,7 @@ if es_usuario():
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v31.3</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v31.5</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **REY DAVID33PP**\nModo CEO Local · Acceso Ilimitado"); plan_actual = "CEO"
@@ -791,7 +804,7 @@ elif opcion == "Juegos 🎮":
         else: st.write("Turno de las X (Tú)")
         if st.button("Reiniciar", key="reiniciar_tres"): st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-    # ---------- TAB 2: ADIVINA EL PERSONAJE (v31.3 CON FILTRO LOCAL) ----------
+    # ---------- TAB 2: ADIVINA EL PERSONAJE (v31.5 CORREGIDO) ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
         st.caption("Piensa en un personaje. ASTRA te hará mínimo 10 preguntas, filtrará por lógica real y verificará en Wikipedia.")
@@ -829,11 +842,10 @@ elif opcion == "Juegos 🎮":
             ("espacio", "¿Tu personaje viene del espacio?"),
             ("magia", "¿Tu personaje usa magia?"),
             ("superheroe", "¿Tu personaje es un superhéroe?"),
-            ("rey", "¿Tu personaje es rey, princesa o de la realza?"),
+            ("rey", "¿Tu personaje es rey, princesa o de la realeza?"),
             ("come_mucho", "¿Tu personaje es famoso por comer muchísimo?"),
         ]
 
-                # Base de conocimiento local con atributos reales para filtrar contradicciones
         DB_PERSONAJES = {
             "Goku": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "espacio", "come_mucho", "armas"}},
             "Vegeta": {"origen": "anime", "franquicia": "dragon_ball", "traits": {"poderes", "vuela", "alien", "transformacion", "espacio", "come_mucho"}},
@@ -983,19 +995,18 @@ elif opcion == "Juegos 🎮":
             return True
 
         def _aki_filtrar_local(estado):
-            """Filtra personajes de DB_PERSONAJES que NO contradigan ninguna respuesta."""
             validos = []
             for nombre, attrs in DB_PERSONAJES.items():
                 if nombre in estado["descartados"]: continue
                 ok = True
+                traits_set = attrs.get("traits", set())
                 for h in estado["historial"]:
                     qid, r = h["qid"], h["r"]
                     if qid in ALL_TRAITS:
-                        tiene = qid in attrs.get("traits", set())
+                        tiene = qid in traits_set
                         if r == "Sí" and not tiene: ok = False; break
                         if r == "No" and tiene: ok = False; break
                 if not ok: continue
-                # Puntaje extra por coincidencia de origen/franquicia
                 score = 0
                 if estado["origen"] and attrs.get("origen") == estado["origen"]: score += 2
                 if estado["franquicia"] and attrs.get("franquicia") == estado["franquicia"]: score += 3
@@ -1028,7 +1039,6 @@ Nombre 5"""
                 if c and c.lower() in validos_lower:
                     real = validos_lower[c.lower()]
                     if real not in candidatos: candidatos.append(real)
-            # Respaldo: rellenar con los locales mejor rankeados si el LLM falló
             for v in validos:
                 if len(candidatos) >= 5: break
                 if v not in candidatos: candidatos.append(v)
