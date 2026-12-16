@@ -42,7 +42,8 @@ for _k, _v in _SESSION_DEFAULTS.items():
     if _k not in st.session_state:
         st.session_state[_k] = _v
 
-def es_usuario(): return (not ES_CEO_LOCAL) and st.session_state.get("logged_in", False)
+def es_usuario():
+    return (not ES_CEO_LOCAL) and st.session_state.get("logged_in", False)
 
 @st.cache_resource
 def init_firebase():
@@ -52,10 +53,13 @@ def init_firebase():
             if "private_key" in cred_dict:
                 cred_dict["private_key"] = cred_dict["private_key"].replace("\\n", "\n")
             cred = credentials.Certificate(cred_dict)
-        else: return None
-        if not firebase_admin._apps: firebase_admin.initialize_app(cred)
+        else:
+            return None
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app(cred)
         return firestore.client()
-    except Exception: return None
+    except Exception:
+        return None
 
 db_firestore = init_firebase()
 
@@ -132,11 +136,36 @@ div[data-baseweb="select"] div[role="combobox"] {{
 [data-testid="stChatMessage"] {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; border-radius: 15px !important; color: {text_color} !important; }}
 div[data-baseweb="input"] > div {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; }}
 input {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
+/* Tablero 3x3 fijo en movil y escritorio */
+.st-key-tictactoe [data-testid="stHorizontalBlock"] {{
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 0.4rem !important;
+}}
+.st-key-tictactoe [data-testid="stHorizontalBlock"] > div {{
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+}}
+.st-key-tictactoe .stButton > button {{
+    width: 100% !important;
+    height: 80px !important;
+    min-height: 80px !important;
+    font-size: 2rem !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}}
 #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
 @media screen and (max-width: 768px) {{
     [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; z-index: 999999 !important; }}
     .stButton > button {{ min-height: 50px !important; font-size: 16px !important; }}
     [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; }}
+    .st-key-tictactoe .stButton > button {{
+        height: 90px !important;
+        min-height: 90px !important;
+        font-size: 2.4rem !important;
+    }}
 }}
 </style>""", unsafe_allow_html=True)
 
@@ -374,7 +403,7 @@ if es_usuario():
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v31.6</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v32.0</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **REY DAVID33PP**\nModo CEO Local · Acceso Ilimitado"); plan_actual = "CEO"
@@ -746,7 +775,7 @@ elif opcion == "Juegos 🎮":
     st.caption(f"🪙 Monedas actuales: **{st.session_state.monedas}** · Título: **{get_titulo()}**")
     tabs = st.tabs(["❌ Tres en Raya", "🔮 Adivina el Personaje", "✊ Piedra-Papel-Tijera", "📝 Ahorcado", "💰 Trivia Millonaria", "📖 Historia Interactiva"])
 
-    # ---------- TAB 1: TRES EN RAYA ----------
+    # ---------- TAB 1: TRES EN RAYA (v32.0 - 3x3 fijo en movil) ----------
     with tabs[0]:
         st.subheader("Tres en Raya Invencible")
         H, IA, VAC = "X", "O", " "
@@ -777,26 +806,27 @@ elif opcion == "Juegos 🎮":
                     if s>ms: ms, mv = s, i
             return mv
         if "tablero" not in st.session_state: st.session_state.tablero = [VAC]*9; st.session_state.ganador = None
-        for f in range(3):
-            cols = st.columns(3)
-            for c in range(3):
-                i = f*3+c; label = st.session_state.tablero[i] or " "
-                if cols[c].button(label, key=f"b_{i}", use_container_width=True):
-                    if st.session_state.tablero[i] == VAC and not st.session_state.ganador:
-                        st.session_state.tablero[i] = H
-                        if not gan(st.session_state.tablero) and VAC in st.session_state.tablero:
-                            st.session_state.tablero[mejor(st.session_state.tablero)] = IA
-                        st.session_state.ganador = gan(st.session_state.tablero)
-                        if es_usuario(): otorgar_logro("jugador_tres_raya")
-                        if st.session_state.ganador == H: dar_monedas(5, "ganaste Tres en Raya")
-                        elif st.session_state.ganador == IA: dar_monedas(1, "perdiste pero jugaste")
-                        st.rerun()
+        with st.container(key="tictactoe"):
+            for f in range(3):
+                cols = st.columns(3)
+                for c in range(3):
+                    i = f*3+c; label = st.session_state.tablero[i] or " "
+                    if cols[c].button(label, key=f"b_{i}", use_container_width=True):
+                        if st.session_state.tablero[i] == VAC and not st.session_state.ganador:
+                            st.session_state.tablero[i] = H
+                            if not gan(st.session_state.tablero) and VAC in st.session_state.tablero:
+                                st.session_state.tablero[mejor(st.session_state.tablero)] = IA
+                            st.session_state.ganador = gan(st.session_state.tablero)
+                            if es_usuario(): otorgar_logro("jugador_tres_raya")
+                            if st.session_state.ganador == H: dar_monedas(5, "ganaste Tres en Raya")
+                            elif st.session_state.ganador == IA: dar_monedas(1, "perdiste pero jugaste")
+                            st.rerun()
         if st.session_state.ganador: st.success(f"¡Ganó {st.session_state.ganador}!")
         elif VAC not in st.session_state.tablero: st.info("¡Empate!")
         else: st.write("Turno de las X (Tú)")
         if st.button("Reiniciar", key="reiniciar_tres"): st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-    # ---------- TAB 2: ADIVINA EL PERSONAJE (v31.6) ----------
+    # ---------- TAB 2: ADIVINA EL PERSONAJE (v32.0) ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
         st.caption("Piensa en un personaje. ASTRA te hará mínimo 10 preguntas, filtrará por lógica real y verificará en Wikipedia.")
@@ -1213,7 +1243,7 @@ elif opcion == "Juegos 🎮":
                     st.success(f"💰 Te retiraste con ${premio:,} COP"); dar_monedas(int(premio / 100), "retiro trivia")
                     t["activa"] = False; t["nivel"] = 0; st.session_state.trivia_estado = t; time.sleep(2); st.rerun()
 
-    # ---------- TAB 6: HISTORIA INTERACTIVA (v31.6 - 6 HISTORIAS LARGAS) ----------
+    # ---------- TAB 6: HISTORIA INTERACTIVA (6 HISTORIAS LARGAS) ----------
     with tabs[5]:
         st.subheader("📖 Historia Interactiva")
         st.caption("Elige tu aventura. Cada narración tiene 2 opciones para continuar (A o B).")
@@ -1274,8 +1304,18 @@ elif opcion == "Juegos 🎮":
                 "p2": ("El loro te guía a una isla secreta con una cascada de oro.", [("A) Recoger el oro", "win"), ("B) Buscar el cofre del capitán", "win")]),
                 "b4": ("Esquivas la trampa y encuentras el cofre del tesoro abierto con monedas de oro.", [("A) Llenar tus bolsillos", "win"), ("B) Dejarlo y volver con ayuda", "win")]),
                 "win": ("🎉 ¡Encuentras el tesoro del pirata y vuelves rico a casa! GANASTE.", []),
-                            "lose": ("💀 Los robots te encierran en la fábrica para siempre. Perdiste 😅", []),
-        },
+                "lose": ("💀 Caíste en una trampa pirata o el barco se hundió. Perdiste 😅", []),
+            },
+            "La Isla de los Robots": {
+                "inicio": ("Tu avión aterriza de emergencia en una isla llena de robots antiguos.", [("A) Explorar la selva", "s1"), ("B) Entrar a la fábrica", "f1")]),
+                "s1": ("Encuentras un robot gigante cubierto de musgo que se enciende al verte.", [("A) Ayudarlo a levantarse", "s2"), ("B) Esconderte", "lose")]),
+                "f1": ("Dentro de la fábrica hay una consola central que controla a todos los robots.", [("A) Usar la consola", "f2"), ("B) Desconectar cables", "f3")]),
+                "s2": ("El robot te da las gracias y te ofrece un mapa hacia el puerto.", [("A) Seguir el mapa", "win"), ("B) Pedirle que te lleve", "win")]),
+                "f2": ("La consola muestra dos opciones: 'Reparar todos' o 'Apagar todos'.", [("A) Reparar todos", "win"), ("B) Apagar todos", "lose")]),
+                "f3": ("Al desconectar cables, salta una chispa y aparece un robot guardián.", [("A) Pelear con él", "lose"), ("B) Ofrecerle tu linterna", "win")]),
+                "win": ("🎉 ¡Escapas de la isla de los robots y te llevas uno de recuerdo! GANASTE.", []),
+                "lose": ("💀 Los robots te encierran en la fábrica para siempre. Perdiste 😅", []),
+            },
         }
 
         if "historia_v2" not in st.session_state:
