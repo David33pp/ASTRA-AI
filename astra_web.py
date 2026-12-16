@@ -42,8 +42,7 @@ for _k, _v in _SESSION_DEFAULTS.items():
     if _k not in st.session_state:
         st.session_state[_k] = _v
 
-def es_usuario():
-    return (not ES_CEO_LOCAL) and st.session_state.get("logged_in", False)
+def es_usuario(): return (not ES_CEO_LOCAL) and st.session_state.get("logged_in", False)
 
 @st.cache_resource
 def init_firebase():
@@ -53,13 +52,10 @@ def init_firebase():
             if "private_key" in cred_dict:
                 cred_dict["private_key"] = cred_dict["private_key"].replace("\\n", "\n")
             cred = credentials.Certificate(cred_dict)
-        else:
-            return None
-        if not firebase_admin._apps:
-            firebase_admin.initialize_app(cred)
+        else: return None
+        if not firebase_admin._apps: firebase_admin.initialize_app(cred)
         return firestore.client()
-    except Exception:
-        return None
+    except Exception: return None
 
 db_firestore = init_firebase()
 
@@ -114,17 +110,10 @@ st.markdown(f"""<style>
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
 div[data-baseweb="select"] > div,
 div[data-baseweb="select"] > div > div,
-div[data-baseweb="select"] div[role="combobox"] {{
-    background-color: #ffffff !important; background: #ffffff !important;
-    border: 1px solid {border_col} !important; color: #000000 !important;
-}}
-[data-baseweb="select"] *, [data-baseweb="select"] input, [data-baseweb="select"] span, [data-baseweb="select"] div {{
-    color: #000000 !important; -webkit-text-fill-color: #000000 !important;
-}}
+div[data-baseweb="select"] div[role="combobox"] {{ background-color: #ffffff !important; background: #ffffff !important; border: 1px solid {border_col} !important; color: #000000 !important; }}
+[data-baseweb="select"] *, [data-baseweb="select"] input, [data-baseweb="select"] span, [data-baseweb="select"] div {{ color: #000000 !important; -webkit-text-fill-color: #000000 !important; }}
 [data-baseweb="select"] svg {{ fill: #000000 !important; color: #000000 !important; }}
-[data-baseweb="popover"], [data-baseweb="popover"] *, [role="option"], ul[role="listbox"], li[role="option"] {{
-    background-color: #ffffff !important; color: #000000 !important;
-}}
+[data-baseweb="popover"], [data-baseweb="popover"] *, [role="option"], ul[role="listbox"], li[role="option"] {{ background-color: #ffffff !important; color: #000000 !important; }}
 [role="option"]:hover, li[role="option"]:hover {{ background-color: #f0f0f0 !important; color: #000000 !important; }}
 [data-testid="stRadio"] *, [data-testid="stRadio"] label p {{ color: {text_color} !important; }}
 [data-testid="stSidebar"] {{ background: {sidebar_bg} !important; backdrop-filter: blur(12px) !important; border-right: 1px solid {border_col} !important; }}
@@ -136,36 +125,15 @@ div[data-baseweb="select"] div[role="combobox"] {{
 [data-testid="stChatMessage"] {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; border-radius: 15px !important; color: {text_color} !important; }}
 div[data-baseweb="input"] > div {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; }}
 input {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
-/* Tablero 3x3 fijo en movil y escritorio */
-.st-key-tictactoe [data-testid="stHorizontalBlock"] {{
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    gap: 0.4rem !important;
-}}
-.st-key-tictactoe [data-testid="stHorizontalBlock"] > div {{
-    flex: 1 1 0% !important;
-    min-width: 0 !important;
-}}
-.st-key-tictactoe .stButton > button {{
-    width: 100% !important;
-    height: 80px !important;
-    min-height: 80px !important;
-    font-size: 2rem !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}}
+.st-key-tictactoe [data-testid="stHorizontalBlock"] {{ flex-direction: row !important; flex-wrap: nowrap !important; gap: 0.4rem !important; }}
+.st-key-tictactoe [data-testid="stHorizontalBlock"] > div {{ flex: 1 1 0% !important; min-width: 0 !important; }}
+.st-key-tictactoe .stButton > button {{ width: 100% !important; height: 80px !important; min-height: 80px !important; font-size: 2rem !important; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; }}
 #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
 @media screen and (max-width: 768px) {{
     [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; z-index: 999999 !important; }}
     .stButton > button {{ min-height: 50px !important; font-size: 16px !important; }}
     [data-testid="stChatInput"] {{ position: sticky !important; bottom: 0px !important; z-index: 100 !important; }}
-    .st-key-tictactoe .stButton > button {{
-        height: 90px !important;
-        min-height: 90px !important;
-        font-size: 2.4rem !important;
-    }}
+    .st-key-tictactoe .stButton > button {{ height: 90px !important; min-height: 90px !important; font-size: 2.4rem !important; }}
 }}
 </style>""", unsafe_allow_html=True)
 
@@ -187,8 +155,7 @@ def get_titulo():
     return "🐣 Novato"
 
 ASTRO_DATOS = [
-    "En Venus un día dura MÁS que un año entero 😱",
-    "En Júpiter caben 1,300 Tierras 🪐",
+    "En Venus un día dura MÁS que un año entero 😱", "En Júpiter caben 1,300 Tierras 🪐",
     "Las estrellas de neutrones pesan como mil soles en una cucharadita ⭐",
     "Saturno flotaría en el agua porque es menos denso 🛟",
     "La luz del Sol tarda 8 minutos en llegar a la Tierra ☀️",
@@ -209,6 +176,12 @@ def reproducir_sonido_respuesta():
 
 def lanzar_confeti():
     components.html("""<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script><script>try{confetti({particleCount:150,spread:80,origin:{y:0.6}})}catch(e){}</script>""", height=0)
+
+def reproducir_sonido_error():
+    components.html("""<script>(function(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(200,c.currentTime);o.frequency.exponentialRampToValueAtTime(100,c.currentTime+0.3);g.gain.setValueAtTime(0.15,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.4);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.4)}catch(e){}})();</script>""", height=0)
+
+def reproducir_sonido_win():
+    components.html("""<script>(function(){try{const c=new(window.AudioContext||window.webkitAudioContext)();[523,659,784,1047].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,c.currentTime+i*0.1);g.gain.setValueAtTime(0.1,c.currentTime+i*0.1);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+i*0.1+0.2);o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*0.1);o.stop(c.currentTime+i*0.1+0.2)})}catch(e){}})();</script>""", height=0)
 
 PERSONALIDADES = {
     "Normal 🌟": "",
@@ -403,7 +376,7 @@ if es_usuario():
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v32.0</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v32.1</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **REY DAVID33PP**\nModo CEO Local · Acceso Ilimitado"); plan_actual = "CEO"
@@ -485,6 +458,8 @@ with st.sidebar:
     st.write("---"); st.write("**Herramientas:**")
     opciones_menu = ["Chat de IA", "Juegos 🎮", "Aprendizaje Rápido 🧬", "Red Neuronal 🧠", "Planes y Precios 💳"]
     if ES_CEO_LOCAL: opciones_menu.extend(["Control de PC 💻", "Auto-Mejora 🛠️"])
+    if ES_CEO_LOCAL or plan_actual in ["Círculo 33pp", "Rey33pp"]:
+        opciones_menu.append("Ranking 33pp 🏆")
     opcion = st.radio("", opciones_menu, label_visibility="collapsed")
 
 # ============= AREA PRINCIPAL =============
@@ -775,7 +750,7 @@ elif opcion == "Juegos 🎮":
     st.caption(f"🪙 Monedas actuales: **{st.session_state.monedas}** · Título: **{get_titulo()}**")
     tabs = st.tabs(["❌ Tres en Raya", "🔮 Adivina el Personaje", "✊ Piedra-Papel-Tijera", "📝 Ahorcado", "💰 Trivia Millonaria", "📖 Historia Interactiva"])
 
-    # ---------- TAB 1: TRES EN RAYA (v32.0 - 3x3 fijo en movil) ----------
+    # ---------- TAB 1: TRES EN RAYA ----------
     with tabs[0]:
         st.subheader("Tres en Raya Invencible")
         H, IA, VAC = "X", "O", " "
@@ -818,15 +793,15 @@ elif opcion == "Juegos 🎮":
                                 st.session_state.tablero[mejor(st.session_state.tablero)] = IA
                             st.session_state.ganador = gan(st.session_state.tablero)
                             if es_usuario(): otorgar_logro("jugador_tres_raya")
-                            if st.session_state.ganador == H: dar_monedas(5, "ganaste Tres en Raya")
-                            elif st.session_state.ganador == IA: dar_monedas(1, "perdiste pero jugaste")
+                            if st.session_state.ganador == H: dar_monedas(5, "ganaste Tres en Raya"); reproducir_sonido_win()
+                            elif st.session_state.ganador == IA: dar_monedas(1, "perdiste pero jugaste"); reproducir_sonido_error()
                             st.rerun()
         if st.session_state.ganador: st.success(f"¡Ganó {st.session_state.ganador}!")
         elif VAC not in st.session_state.tablero: st.info("¡Empate!")
         else: st.write("Turno de las X (Tú)")
         if st.button("Reiniciar", key="reiniciar_tres"): st.session_state.tablero = [VAC]*9; st.session_state.ganador = None; st.rerun()
 
-    # ---------- TAB 2: ADIVINA EL PERSONAJE (v32.0) ----------
+    # ---------- TAB 2: ADIVINA EL PERSONAJE ----------
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
         st.caption("Piensa en un personaje. ASTRA te hará mínimo 10 preguntas, filtrará por lógica real y verificará en Wikipedia.")
@@ -934,6 +909,26 @@ elif opcion == "Juegos 🎮":
             "Zeus": _p("mitologia","mitologia",["poderes","vuela","maestro","magia","rey"]),
             "Drácula": _p("mitologia","mitologia",["poderes","villano","transformacion","piel_especial"]),
             "Hércules": _p("mitologia","mitologia",["humano","poderes","armas"]),
+            "Saitama": _p("anime","one_punch_man",["humano","poderes","superheroe"]),
+            "Levi Ackerman": _p("anime","attack_on_titan",["humano","armas","maestro"]),
+            "Eren Yeager": _p("anime","attack_on_titan",["humano","poderes","transformacion","nino"]),
+            "Edward Elric": _p("anime","fullmetal",["humano","poderes","nino","armas"]),
+            "Gon Freecss": _p("anime","hunter_x_hunter",["humano","poderes","nino"]),
+            "Killua": _p("anime","hunter_x_hunter",["humano","poderes","nino","armas"]),
+            "Black Panther": _p("comic","marvel",["humano","poderes","superheroe","rey"]),
+            "Scarlet Witch": _p("comic","marvel",["humano","poderes","magia","superheroe"]),
+            "Ant-Man": _p("comic","marvel",["humano","poderes","superheroe"]),
+            "Black Widow": _p("comic","marvel",["humano","superheroe","armas"]),
+            "Aquaman": _p("comic","dc",["humano","poderes","superheroe","rey"]),
+            "Green Lantern": _p("comic","dc",["humano","poderes","vuela","superheroe"]),
+            "Pac-Man": _p("videojuego","pacman",["poderes","come_mucho"]),
+            "Kirby": _p("videojuego","kirby",["poderes","animal","come_mucho"]),
+            "Lara Croft": _p("videojuego","tomb_raider",["humano","armas"]),
+            "Master Chief": _p("videojuego","halo",["humano","poderes","armas","robot"]),
+            "Kratos": _p("videojuego","god_of_war",["poderes","armas","rey"]),
+            "Sherlock Holmes": _p("vida_real","detective",["humano","maestro"]),
+            "Gandalf": _p("pelicula_animada","lotr",["poderes","magia","maestro","rey"]),
+            "Darth Vader": _p("mitologia","star_wars",["poderes","villano","armas","maestro","rey"]),
         }
         ALL_TRAITS = [t[0] for t in TRAITS_COMUNES]
         MAX_PREGUNTAS_TOTAL = 25; MIN_PREGUNTAS_PARA_ADIVINAR = 10; MIN_TRAITS_PARA_ADIVINAR = 6; MAX_FRANQUICIAS_POR_CATEGORIA = 3
@@ -1045,11 +1040,7 @@ elif opcion == "Juegos 🎮":
             return verificados
 
         def _aki_reset():
-            st.session_state.aki_estado = {
-                "activo": False, "historial": [], "hechas": [], "origen": None, "franquicia": None,
-                "pregunta_actual": None, "pregunta_qid": None, "fase": "inicio",
-                "candidatos": [], "descartados": [], "espera_preguntas": 0
-            }
+            st.session_state.aki_estado = {"activo": False, "historial": [], "hechas": [], "origen": None, "franquicia": None, "pregunta_actual": None, "pregunta_qid": None, "fase": "inicio", "candidatos": [], "descartados": [], "espera_preguntas": 0}
 
         if "aki_estado" not in st.session_state: _aki_reset()
         aki = st.session_state.aki_estado
@@ -1113,7 +1104,7 @@ elif opcion == "Juegos 🎮":
                     if c1.button("🎉 Adiviné tu personaje", key="aki_ok", use_container_width=True):
                         st.balloons()
                         if es_usuario(): otorgar_logro("adivino_mentalista")
-                        dar_monedas(15, "ASTRA adivinó tu personaje")
+                        dar_monedas(15, "ASTRA adivinó tu personaje"); reproducir_sonido_win()
                         st.success(f"🎉 ¡SÍ! Era **{top['nombre']}**")
                         if st.button("🔄 Jugar otra vez", key="aki_otra_ok", use_container_width=True): _aki_reset(); st.rerun()
                     if c2.button("🔄 No adiviné tu personaje, continuemos", key="aki_no_mas", use_container_width=True):
@@ -1152,8 +1143,8 @@ elif opcion == "Juegos 🎮":
                 else: resultado = "perdiste"; score["perdidas"] += 1; score["racha_ganadora"] = 0
                 emoji_astra = {"piedra": "✊", "papel": "🖐️", "tijera": "✌️"}[astra_op]
                 st.markdown(f"### Tú: {emoji} {op}  ·  ASTRA: {emoji_astra} {astra_op}")
-                if resultado == "ganaste": st.success("🎉 ¡GANASTE!")
-                elif resultado == "perdiste": st.error("💀 Perdiste 😢")
+                if resultado == "ganaste": st.success("🎉 ¡GANASTE!"); reproducir_sonido_win()
+                elif resultado == "perdiste": st.error("💀 Perdiste 😢"); reproducir_sonido_error()
                 else: st.info("🤝 Empate")
                 st.session_state.ppt_score = score; time.sleep(1.5); st.rerun()
         if st.button("🔄 Reiniciar marcador", key="ppt_reset"):
@@ -1182,12 +1173,12 @@ elif opcion == "Juegos 🎮":
             st.markdown("### " + " ".join([c if c in a["adivinadas"] else "_" for c in a["palabra"]]))
             st.caption(f"Fallos: {a['fallos']}/6 · Te quedan {6 - a['fallos']} vidas")
             if a["ganado"]:
-                st.success(f"🎉 ¡GANASTE! La palabra era **{a['palabra']}**")
+                st.success(f"🎉 ¡GANASTE! La palabra era **{a['palabra']}**"); reproducir_sonido_win()
                 if es_usuario(): otorgar_logro("ahorcado_ganador")
                 dar_monedas(10, "ahorcado ganado")
                 if st.button("Jugar otra vez", key="ahorcado_otra"): st.session_state.ahorcado["palabra"] = None; st.rerun()
             elif a["fallos"] >= 6:
-                st.error(f"💀 ¡Perdiste! La palabra era **{a['palabra']}**")
+                st.error(f"💀 ¡Perdiste! La palabra era **{a['palabra']}**"); reproducir_sonido_error()
                 if st.button("Jugar otra vez", key="ahorcado_otra2"): st.session_state.ahorcado["palabra"] = None; st.rerun()
             else:
                 letra = st.text_input("Ingresa una letra", max_chars=1, key="ahorcado_letra").upper()
@@ -1196,7 +1187,8 @@ elif opcion == "Juegos 🎮":
                     elif letra in a["palabra"]:
                         a["adivinadas"].append(letra); dar_monedas(1, "letra correcta")
                         if all(c in a["adivinadas"] for c in a["palabra"]): a["ganado"] = True
-                    else: a["adivinadas"].append(letra); a["fallos"] += 1
+                    else:
+                        a["adivinadas"].append(letra); a["fallos"] += 1; reproducir_sonido_error()
                     st.session_state.ahorcado = a; st.rerun()
                 if st.button("🚪 Rendirse", key="ahorcado_rendirse"): st.session_state.ahorcado["palabra"] = None; st.rerun()
 
@@ -1223,7 +1215,7 @@ elif opcion == "Juegos 🎮":
         else:
             if t["nivel"] >= len(PREGUNTAS_TRIVIA):
                 st.success(f"🎉 ¡GANASTE LA TRIVIA! Premio: ${PREMIOS[-1]:,} COP")
-                dar_monedas(50, "trivia millonaria completada")
+                reproducir_sonido_win(); dar_monedas(50, "trivia millonaria completada")
                 if es_usuario(): otorgar_logro("trivia_millonario")
                 t["activa"] = False; st.session_state.trivia_estado = t
                 if st.button("Jugar otra vez", key="trivia_otra"): st.rerun()
@@ -1237,13 +1229,14 @@ elif opcion == "Juegos 🎮":
                         if letra == p["correcta"]: dar_monedas(3, "respuesta correcta"); t["nivel"] += 1; st.session_state.trivia_estado = t; st.rerun()
                         else:
                             st.error(f"💀 ¡Incorrecto! La respuesta era **{p['correcta']}**. Perdiste ${PREMIOS[t['nivel']]:,}")
+                            reproducir_sonido_error()
                             t["activa"] = False; t["nivel"] = 0; st.session_state.trivia_estado = t; time.sleep(2); st.rerun()
                 if st.button("🚪 Retirarse con el premio actual", use_container_width=True):
                     premio = PREMIOS[t["nivel"] - 1] if t["nivel"] > 0 else 0
                     st.success(f"💰 Te retiraste con ${premio:,} COP"); dar_monedas(int(premio / 100), "retiro trivia")
                     t["activa"] = False; t["nivel"] = 0; st.session_state.trivia_estado = t; time.sleep(2); st.rerun()
 
-    # ---------- TAB 6: HISTORIA INTERACTIVA (6 HISTORIAS LARGAS) ----------
+    # ---------- TAB 6: HISTORIA INTERACTIVA ----------
     with tabs[5]:
         st.subheader("📖 Historia Interactiva")
         st.caption("Elige tu aventura. Cada narración tiene 2 opciones para continuar (A o B).")
@@ -1316,8 +1309,32 @@ elif opcion == "Juegos 🎮":
                 "win": ("🎉 ¡Escapas de la isla de los robots y te llevas uno de recuerdo! GANASTE.", []),
                 "lose": ("💀 Los robots te encierran en la fábrica para siempre. Perdiste 😅", []),
             },
+            "Apocalipsis Zombi": {
+                "inicio": ("Despiertas y la ciudad está vacía. Hay zombis por todos lados. ¿Qué haces?", [("A) Buscar refugio en un supermercado", "z1a"), ("B) Subir a un edificio alto", "z1b")]),
+                "z1a": ("El supermercado está saqueado pero hay comida enlatada. Oyes ruidos en la trastienda.", [("A) Investigar la trastienda", "z2a"), ("B) Salir con lo que tengas", "z2b")]),
+                "z1b": ("Desde la azotea ves un helicóptero de rescate a lo lejos. ¿Qué haces?", [("A) Hacer señales con una sábana", "win"), ("B) Bajar a buscar provisiones", "z2c")]),
+                "z2a": ("¡Es un niño escondido! Te pide ayuda para encontrar a su mamá.", [("A) Ayudarlo", "z3a"), ("B) Dejarlo solo", "lose")]),
+                "z2b": ("Sales a la calle y una horda de zombis te persigue. Ves un auto con las llaves puestas.", [("A) Subir al auto", "win"), ("B) Correr hacia el bosque", "z3b")]),
+                "z2c": ("Bajas por las escaleras y encuentras un grupo de sobrevivientes. Te ofrecen unirte.", [("A) Unirte al grupo", "win"), ("B) Ir por tu cuenta", "lose")]),
+                "z3a": ("Juntos encuentran a la mamá del niño en una escuela. Ella tiene la clave para el refugio.", [("A) Ir al refugio", "win"), ("B) Quedarse en la escuela", "z4a")]),
+                "z3b": ("En el bosque encuentras una cabaña con un radio funcional. Puedes pedir rescate.", [("A) Usar el radio", "win"), ("B) Ignorarlo y esconderte", "lose")]),
+                "z4a": ("La escuela es segura pero no hay comida. Debes tomar una decisión final.", [("A) Buscar comida de noche", "win"), ("B) Esperar ayuda", "lose")]),
+                "win": ("🎉 ¡Sobrevives al apocalipsis zombi! GANASTE.", []),
+                "lose": ("💀 Los zombis te alcanzan. Perdiste 😅", []),
+            },
+            "Espacio Profundo": {
+                "inicio": ("Despiertas de criosueño en una nave espacial. El sistema dice: 'Tripulación perdida'.", [("A) Ir al puente de mando", "e1a"), ("B) Revisar la bodega", "e1b")]),
+                "e1a": ("En el puente ves un planeta desconocido por la ventana. Los sistemas están dañados.", [("A) Aterrizar en el planeta", "e2a"), ("B) Reparar los motores", "e2b")]),
+                "e1b": ("La bodega tiene un robot dormido y provisiones para 6 meses. ¿Qué haces?", [("A) Despertar al robot", "e2c"), ("B) Coger provisiones", "e2b")]),
+                "e2a": ("El planeta tiene atmósfera respirable pero hay ruidos extraños.", [("A) Explorar", "e3a"), ("B) Quedarte en la nave", "lose")]),
+                "e2b": ("Los motores vuelven a funcionar pero necesitan combustible. Hay un asteroide con minerales.", [("A) Ir al asteroide", "e3b"), ("B) Buscar otro planeta", "win")]),
+                "e2c": ("El robot se activa y dice: 'Hola, soy ARIA. Puedo pilotar la nave'.", [("A) Confiar en ARIA", "win"), ("B) Ignorarla", "lose")]),
+                "e3a": ("Encuentras una civilización alienígena amigable que te ofrece teletransportarte a casa.", [("A) Aceptar", "win"), ("B) Quedarte a explorar", "win")]),
+                "e3b": ("Recoges los minerales y reparas la nave. Rumbo a casa.", [("A) Volver a la Tierra", "win"), ("B) Explorar más", "win")]),
+                "win": ("🎉 ¡Vuelves a la Tierra como héroe del espacio! GANASTE.", []),
+                "lose": ("💀 Te quedas perdido en el espacio profundo. Perdiste 😅", []),
+            },
         }
-
         if "historia_v2" not in st.session_state:
             st.session_state.historia_v2 = {"activa": False, "historia": None, "nodo": None, "camino": []}
         h = st.session_state.historia_v2
@@ -1346,12 +1363,46 @@ elif opcion == "Juegos 🎮":
                         st.rerun()
             else:
                 if "GANASTE" in texto:
-                    st.balloons(); dar_monedas(20, "historia completada")
+                    st.balloons(); dar_monedas(20, "historia completada"); reproducir_sonido_win()
                 else:
-                    st.error("¡Fin de la aventura!")
+                    st.error("¡Fin de la aventura!"); reproducir_sonido_error()
                 if st.button("🔄 Jugar otra historia", key="historia_otra", use_container_width=True):
                     st.session_state.historia_v2 = {"activa": False, "historia": None, "nodo": None, "camino": []}
                     st.rerun()
+
+# ============= 🏆 RANKING CÍRCULO 33PP =============
+elif opcion == "Ranking 33pp 🏆":
+    st.header("🏆 Ranking del Círculo 33pp")
+    st.caption("👑 Solo visible para miembros del Círculo 33pp y Rey33pp.")
+    usuarios_33pp = {}
+    for email_u, data_u in st.session_state.usuarios.items():
+        plan_u = data_u.get("plan", "Gratis")
+        if plan_u in ["Círculo 33pp", "Rey33pp"]:
+            usuarios_33pp[email_u] = data_u
+    if not usuarios_33pp:
+        st.info("Aún no hay nadie más del Círculo 33pp. ¡Invita a tus amigos con el código `//33pp@` en el chat!")
+    else:
+        st.write(f"**{len(usuarios_33pp)} miembro(s) en el Círculo**")
+        st.divider()
+        ranking = sorted(usuarios_33pp.items(), key=lambda x: (x[1].get("monedas", 0), len(x[1].get("logros", []))), reverse=True)
+        for i, (email_u, data_u) in enumerate(ranking[:20], 1):
+            monedas = data_u.get("monedas", 0); logros = len(data_u.get("logros", []))
+            racha = data_u.get("racha", 0); plan_u = data_u.get("plan", "Gratis")
+            medalla = "🥇" if i == 1 else ("🥈" if i == 2 else ("🥉" if i == 3 else f"**#{i}**"))
+            if monedas >= 5000 or logros >= 6: titulo_u = "👑 Leyenda ASTRA"
+            elif monedas >= 1000 or logros >= 5: titulo_u = "💎 Maestro Espacial"
+            elif monedas >= 500 or logros >= 3: titulo_u = "🔥 Experto Cósmico"
+            elif monedas >= 200 or logros >= 2: titulo_u = "⚡ Cazador de Logros"
+            elif monedas >= 50 or logros >= 1: titulo_u = "🌟 Aprendiz Galáctico"
+            else: titulo_u = "🐣 Novato"
+            if "@" in email_u:
+                user_u, domain_u = email_u.split("@", 1); email_oculto = f"{user_u[:3]}***@{domain_u}"
+            else: email_oculto = email_u
+            st.markdown(f"### {medalla} {email_oculto}")
+            c1, c2, c3 = st.columns(3)
+            c1.metric("🪙 Monedas", monedas); c2.metric("🏆 Logros", f"{logros}/{len(LOGROS)}"); c3.metric("🔥 Racha", f"{racha} días")
+            st.caption(f"Plan: **{plan_u}** · Título: **{titulo_u}**")
+            st.divider()
 
 # ============= APRENDIZAJE =============
 elif opcion == "Aprendizaje Rápido 🧬":
