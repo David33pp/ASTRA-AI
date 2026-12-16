@@ -42,8 +42,7 @@ for _k, _v in _SESSION_DEFAULTS.items():
     if _k not in st.session_state:
         st.session_state[_k] = _v
 
-def es_usuario():
-    return (not ES_CEO_LOCAL) and st.session_state.get("logged_in", False)
+def es_usuario(): return (not ES_CEO_LOCAL) and st.session_state.get("logged_in", False)
 
 @st.cache_resource
 def init_firebase():
@@ -53,13 +52,10 @@ def init_firebase():
             if "private_key" in cred_dict:
                 cred_dict["private_key"] = cred_dict["private_key"].replace("\\n", "\n")
             cred = credentials.Certificate(cred_dict)
-        else:
-            return None
-        if not firebase_admin._apps:
-            firebase_admin.initialize_app(cred)
+        else: return None
+        if not firebase_admin._apps: firebase_admin.initialize_app(cred)
         return firestore.client()
-    except Exception:
-        return None
+    except Exception: return None
 
 db_firestore = init_firebase()
 
@@ -93,7 +89,7 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
     if not st.session_state.memoria:
         st.session_state.memoria = st.session_state.usuarios.get(st.session_state.user_email, {}).get("memoria", [])
 
-# ============= CSS (SELECTBOX ARREGLADO A NEGRO SOBRE BLANCO) =============
+# ============= CSS =============
 if st.session_state.modo_oscuro:
     bg_css = "linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%)"
     text_color = "#ffffff"; glass_bg = "rgba(22, 27, 34, 0.85)"
@@ -110,25 +106,20 @@ st.markdown(f"""<style>
 .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
 .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown strong {{ color: {text_color} !important; }}
 [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] * {{ color: {text_color} !important; }}
-/* SELECTBOX: fondo blanco y letra negra garantizada */
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
 div[data-baseweb="select"] > div,
 div[data-baseweb="select"] > div > div,
 div[data-baseweb="select"] div[role="combobox"] {{
-    background-color: #ffffff !important;
-    background: #ffffff !important;
-    border: 1px solid {border_col} !important;
-    color: #000000 !important;
+    background-color: #ffffff !important; background: #ffffff !important;
+    border: 1px solid {border_col} !important; color: #000000 !important;
 }}
 [data-baseweb="select"] *, [data-baseweb="select"] input, [data-baseweb="select"] span, [data-baseweb="select"] div {{
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
+    color: #000000 !important; -webkit-text-fill-color: #000000 !important;
 }}
 [data-baseweb="select"] svg {{ fill: #000000 !important; color: #000000 !important; }}
 [data-baseweb="popover"], [data-baseweb="popover"] *, [role="option"], ul[role="listbox"], li[role="option"] {{
-    background-color: #ffffff !important;
-    color: #000000 !important;
+    background-color: #ffffff !important; color: #000000 !important;
 }}
 [role="option"]:hover, li[role="option"]:hover {{ background-color: #f0f0f0 !important; color: #000000 !important; }}
 [data-testid="stRadio"] *, [data-testid="stRadio"] label p {{ color: {text_color} !important; }}
@@ -214,14 +205,10 @@ LOGROS = {
 }
 
 MISIONES_DIARIAS = [
-    "Hoy: pregúntame sobre los agujeros negros 🌌",
-    "Hoy: pídeme que genere una imagen de un dragón 🐉",
-    "Hoy: cuéntame tu comida favorita 🍕",
-    "Hoy: pregúntame quién ganó el Mundial 2026 ⚽",
-    "Hoy: pídeme un chiste 😂",
-    "Hoy: pregúntame sobre el espacio 🚀",
-    "Hoy: pídeme que escriba un poema ✍️",
-    "Hoy: pregúntame cuál es el planeta más grande 🪐",
+    "Hoy: pregúntame sobre los agujeros negros 🌌", "Hoy: pídeme que genere una imagen de un dragón 🐉",
+    "Hoy: cuéntame tu comida favorita 🍕", "Hoy: pregúntame quién ganó el Mundial 2026 ⚽",
+    "Hoy: pídeme un chiste 😂", "Hoy: pregúntame sobre el espacio 🚀",
+    "Hoy: pídeme que escriba un poema ✍️", "Hoy: pregúntame cuál es el planeta más grande 🪐",
 ]
 
 def otorgar_logro(logro_id):
@@ -813,7 +800,6 @@ elif opcion == "Juegos 🎮":
     with tabs[1]:
         st.subheader("🔮 Adivina el Personaje")
         st.caption("Piensa en un personaje. ASTRA te hará mínimo 10 preguntas, filtrará por lógica real y verificará en Wikipedia.")
-
         CATEGORIAS_ORIGEN = [
             ("anime", "¿Tu personaje es de anime o manga?"),
             ("comic", "¿Tu personaje es de un cómic occidental (Marvel, DC)?"),
@@ -832,22 +818,14 @@ elif opcion == "Juegos 🎮":
             "caricatura_tv": [("simpsons", "¿Tu personaje es de Los Simpson?"), ("bob_esponja", "¿Tu personaje es de Bob Esponja?")],
         }
         TRAITS_COMUNES = [
-            ("humano", "¿Tu personaje es humano?"),
-            ("poderes", "¿Tu personaje tiene poderes especiales?"),
-            ("vuela", "¿Tu personaje puede volar?"),
-            ("villano", "¿Tu personaje es malo o villano?"),
-            ("alien", "¿Tu personaje es extraterrestre o de otro planeta?"),
-            ("transformacion", "¿Tu personaje se transforma para pelear?"),
-            ("maestro", "¿Tu personaje es un maestro, mentor o deidad?"),
-            ("piel_especial", "¿Tu personaje tiene piel verde, azul o de un color raro?"),
-            ("nino", "¿Tu personaje es niño o adolescente?"),
-            ("animal", "¿Tu personaje es un animal?"),
-            ("robot", "¿Tu personaje es un robot o máquina?"),
-            ("armas", "¿Tu personaje usa armas o espadas?"),
-            ("espacio", "¿Tu personaje viene del espacio?"),
-            ("magia", "¿Tu personaje usa magia?"),
-            ("superheroe", "¿Tu personaje es un superhéroe?"),
-            ("rey", "¿Tu personaje es rey, princesa o de la realeza?"),
+            ("humano", "¿Tu personaje es humano?"), ("poderes", "¿Tu personaje tiene poderes especiales?"),
+            ("vuela", "¿Tu personaje puede volar?"), ("villano", "¿Tu personaje es malo o villano?"),
+            ("alien", "¿Tu personaje es extraterrestre o de otro planeta?"), ("transformacion", "¿Tu personaje se transforma para pelear?"),
+            ("maestro", "¿Tu personaje es un maestro, mentor o deidad?"), ("piel_especial", "¿Tu personaje tiene piel verde, azul o de un color raro?"),
+            ("nino", "¿Tu personaje es niño o adolescente?"), ("animal", "¿Tu personaje es un animal?"),
+            ("robot", "¿Tu personaje es un robot o máquina?"), ("armas", "¿Tu personaje usa armas o espadas?"),
+            ("espacio", "¿Tu personaje viene del espacio?"), ("magia", "¿Tu personaje usa magia?"),
+            ("superheroe", "¿Tu personaje es un superhéroe?"), ("rey", "¿Tu personaje es rey, princesa o de la realeza?"),
             ("come_mucho", "¿Tu personaje es famoso por comer muchísimo?"),
         ]
         def _p(o, f, tr): return {"origen": o, "franquicia": f, "traits": set(tr)}
@@ -1020,18 +998,7 @@ elif opcion == "Juegos 🎮":
             if not validos: return []
             hist_txt = "\n".join([f"- {h['p']} → {h['r']}" for h in estado["historial"]])
             pool_txt = ", ".join(validos[:15])
-            prompt = f"""Basado en estas respuestas sobre un personaje:
-{hist_txt}
-
-Elige los 5 MÁS PROBABLES SOLO de esta lista filtrada (NO inventes otros que contradigan las respuestas):
-{pool_txt}
-
-Formato EXACTO (solo nombres, uno por línea):
-Nombre 1
-Nombre 2
-Nombre 3
-Nombre 4
-Nombre 5"""
+            prompt = f"""Basado en estas respuestas sobre un personaje:\n{hist_txt}\n\nElige los 5 MÁS PROBABLES SOLO de esta lista filtrada (NO inventes otros que contradigan las respuestas):\n{pool_txt}\n\nFormato EXACTO (solo nombres, uno por línea):\nNombre 1\nNombre 2\nNombre 3\nNombre 4\nNombre 5"""
             resp = _aki_llamar_llm(prompt, temperature=0.2, max_tokens=500)
             candidatos = []; validos_lower = {v.lower(): v for v in validos}
             for line in resp.split("\n"):
@@ -1080,8 +1047,7 @@ Nombre 5"""
                 if respuesta:
                     _aki_procesar(aki, aki["pregunta_qid"], respuesta)
                     if _aki_debe_adivinar(aki):
-                        with st.spinner("🔎 Filtrando y verificando en Wikipedia..."):
-                            cands = _aki_adivinar(aki)
+                        with st.spinner("🔎 Filtrando y verificando en Wikipedia..."): cands = _aki_adivinar(aki)
                         if cands: aki["candidatos"] = cands; aki["fase"] = "adivinando"
                         else:
                             sig = _aki_siguiente_pregunta(aki)
@@ -1247,72 +1213,238 @@ Nombre 5"""
                     st.success(f"💰 Te retiraste con ${premio:,} COP"); dar_monedas(int(premio / 100), "retiro trivia")
                     t["activa"] = False; t["nivel"] = 0; st.session_state.trivia_estado = t; time.sleep(2); st.rerun()
 
-    # ---------- TAB 6: HISTORIA INTERACTIVA (6 HISTORIAS LARGAS CON 2 OPCIONES SIEMPRE) ----------
+    # ---------- TAB 6: HISTORIA INTERACTIVA (v31.6 - 6 HISTORIAS LARGAS) ----------
     with tabs[5]:
         st.subheader("📖 Historia Interactiva")
-        st.caption("Elige tu aventura. ASTRA narra y tú decides entre 2 opciones en cada turno.")
-
+        st.caption("Elige tu aventura. Cada narración tiene 2 opciones para continuar (A o B).")
         HISTORIAS = {
             "Astronauta en Marte": {
-                "inicio": ("Estás en Marte, solo, con oxígeno para 2 horas. Ves una cueva misteriosa y una nave rota.", [("A) Entrar a la cueva", "m1_cueva"), ("B) Intentar reparar la nave", "m1_nave")]),
-                "m1_cueva": ("Dentro hay cristales brillantes y un panel alienígena encendido. ¿Qué haces?", [("A) Tocar el panel", "m2_panel"), ("B) Coger un cristal", "m2_cristal")]),
-                "m1_nave": ("La nave tiene un cable cortado y un compartimento secreto. ¿Qué haces?", [("A) Conectar el cable", "m2_cable"), ("B) Abrir el compartimento", "m2_comp")]),
-                "m2_panel": ("El panel activa un teletransportador inestable. ¿Saltas o lo reprogramas?", [("A) Saltar al portal", "win_marte"), ("B) Reprogramar el panel", "m3_reprog")]),
-                "m2_cristal": ("El cristal emite calor y muestra un mapa hacia un cohete subterráneo. ¿Sigues el mapa?", [("A) Seguir el mapa", "win_marte"), ("B) Romper el cristal", "lose_marte")]),
-                "m2_cable": ("¡Chispas! El motor arranca pero falta combustible. ¿Usas el cristal cercano?", [("A) Usar el cristal", "win_marte"), ("B) Despegar así", "lose_marte")]),
-                "m2_comp": ("Encuentras un traje extra y una baliza de rescate. ¿Activas la baliza?", [("A) Activar la baliza", "win_marte"), ("B) Ponerte el traje y caminar", "lose_marte")]),
-                "m3_reprog": ("Logras estabilizar el portal pero consume toda tu energía. Queda 1 salto. ¿A dónde vas?", [("A) A la Tierra", "win_marte"), ("B) A la Luna", "win_marte")]),
-                "win_marte": ("🎉 ¡Escapas de Marte y vuelves a casa como héroe! GANASTE.", []),
-                "lose_marte": ("💀 Te quedas atrapado en Marte sin oxígeno ni nave. Perdiste 😅", []),
+                "inicio": ("Estás en Marte, solo, con oxígeno para 2 horas. Ves una cueva misteriosa y una nave rota.", [("A) Entrar a la cueva", "c1"), ("B) Reparar la nave", "n1")]),
+                "c1": ("Dentro hay cristales brillantes y un panel alienígena encendido. ¿Qué haces?", [("A) Tocar el panel", "c2"), ("B) Coger un cristal", "c3")]),
+                "n1": ("La nave tiene un cable cortado y un compartimento secreto. ¿Qué haces?", [("A) Conectar el cable", "n2"), ("B) Abrir el compartimento", "n3")]),
+                "c2": ("El panel activa un teletransportador inestable. ¿Saltas o lo reprogramas?", [("A) Saltar al portal", "win"), ("B) Reprogramar el panel", "c4")]),
+                "c3": ("El cristal emite calor y muestra un mapa hacia un cohete subterráneo. ¿Sigues el mapa?", [("A) Seguir el mapa", "win"), ("B) Romper el cristal", "lose")]),
+                "n2": ("¡Chispas! El motor arranca pero falta combustible. ¿Usas el cristal cercano?", [("A) Usar el cristal", "win"), ("B) Despegar así", "lose")]),
+                "n3": ("Encuentras un traje extra y una baliza de rescate. ¿Activas la baliza?", [("A) Activar la baliza", "win"), ("B) Ponerte el traje y caminar", "lose")]),
+                "c4": ("Logras estabilizar el portal pero consume toda tu energía. Queda 1 salto. ¿A dónde vas?", [("A) A la Tierra", "win"), ("B) A la Luna", "win")]),
+                "win": ("🎉 ¡Escapas de Marte y vuelves a casa como héroe! GANASTE.", []),
+                "lose": ("💀 Te quedas atrapado en Marte sin oxígeno ni nave. Perdiste 😅", []),
             },
             "El Dragón Perdido": {
-                "inicio": ("Encuentras un dragón bebé perdido en el bosque. Llora porque no encuentra a su mamá.", [("A) Ayudarlo a buscar a su mamá", "d1_buscar"), ("B) Llevarlo a tu casa", "d1_casa")]),
-                "d1_buscar": ("Ves huellas gigantes que llevan a una cueva en la montaña. ¿Entras con el dragón?", [("A) Entrar a la cueva", "d2_cueva"), ("B) Rodear la montaña", "d2_rodear")]),
-                "d1_casa": ("Tu mamá se asusta al ver al dragón y te dice que lo saques. ¿Qué haces?", [("A) Escaparte con el dragón", "d2_escapar"), ("B) Esconderlo en el sótano", "d2_sotano")]),
-                "d2_cueva": ("Dentro hay un dragón enorme dormido y un cofre de oro. ¿Qué haces?", [("A) Despertar al dragón grande", "d3_mama"), ("B) Robar el cofre", "lose_dragon")]),
-                "d2_rodear": ("Encuentras un puente colgante roto sobre un abismo. ¿Saltas o buscas otra ruta?", [("A) Saltar el abismo", "d3_saltar"), ("B) Buscar otra ruta", "d3_ruta")]),
-                "d2_escapar": ("Llegas a un pueblo donde unos cazadores quieren comprar al dragón. ¿Qué haces?", [("A) Defender al dragón", "d3_defender"), ("B) Venderlo por monedas", "lose_dragon")]),
-                "d2_sotano": ("El dragón empieza a crecer rápido y rompe una pared. ¿Qué haces?", [("A) Liberarlo en el bosque", "d3_bosque"), ("B) Encerrarlo más fuerte", "lose_dragon")]),
-                "d3_mama": ("La dragona despierta furiosa, pero el bebé la calma. Te da una escama mágica. ¿La aceptas?", [("A) Aceptar la escama", "win_dragon"), ("B) Pedir volar en su lomo", "win_dragon")]),
-                "d3_saltar": ("Logras saltar y llegas a la guarida donde está la mamá dragón. ¿Qué haces?", [("A) Reunirlos", "win_dragon"), ("B) Pedir un deseo", "win_dragon")]),
-                "d3_ruta": ("Encuentras un sendero secreto con frutas brillantes. El dragón las huele y corre hacia un claro.", [("A) Seguirlo", "win_dragon"), ("B) Quedarte con las frutas", "lose_dragon")]),
-                "d3_defender": ("El dragón escupe una chispa y espanta a los cazadores. Te elige como su mejor amigo.", [("A) Llevarlo con su mamá", "win_dragon"), ("B) Quedártelo", "win_dragon")]),
-                "d3_bosque": ("En el bosque aparece la mamá dragón y te agradece con una joya mágica.", [("A) Aceptar la joya", "win_dragon"), ("B) Pedir que te lleve a volar", "win_dragon")]),
-                "win_dragon": ("🎉 ¡El dragón vuelve con su mamá y te da un regalo mágico! GANASTE.", []),
-                "lose_dragon": ("💀 El dragón se enoja o te quedas sin magia. Perdiste 😅", []),
+                "inicio": ("Encuentras un dragón bebé perdido en el bosque. Llora porque no encuentra a su mamá.", [("A) Buscar a su mamá", "b1"), ("B) Llevarlo a tu casa", "c1")]),
+                "b1": ("Ves huellas gigantes que llevan a una cueva en la montaña. ¿Entras con el dragón?", [("A) Entrar a la cueva", "b2"), ("B) Rodear la montaña", "b3")]),
+                "c1": ("Tu mamá se asusta al ver al dragón y te dice que lo saques. ¿Qué haces?", [("A) Escaparte con el dragón", "c2"), ("B) Esconderlo en el sótano", "c3")]),
+                "b2": ("Dentro hay un dragón enorme dormido y un cofre de oro. ¿Qué haces?", [("A) Despertar al dragón grande", "b4"), ("B) Robar el cofre", "lose")]),
+                "b3": ("Encuentras un puente colgante roto sobre un abismo. ¿Saltas o buscas otra ruta?", [("A) Saltar el abismo", "win"), ("B) Buscar otra ruta", "b4")]),
+                "c2": ("Llegas a un pueblo donde unos cazadores quieren comprar al dragón. ¿Qué haces?", [("A) Defender al dragón", "win"), ("B) Venderlo por monedas", "lose")]),
+                "c3": ("El dragón empieza a crecer rápido y rompe una pared. ¿Qué haces?", [("A) Liberarlo en el bosque", "win"), ("B) Encerrarlo más fuerte", "lose")]),
+                "b4": ("La dragona despierta furiosa, pero el bebé la calma. Te da una escama mágica. ¿La aceptas?", [("A) Aceptar la escama", "win"), ("B) Pedir volar en su lomo", "win")]),
+                "win": ("🎉 ¡El dragón vuelve con su mamá y te da un regalo mágico! GANASTE.", []),
+                "lose": ("💀 El dragón se enoja o te quedas sin magia. Perdiste 😅", []),
             },
             "La Escuela Embrujada": {
-                "inicio": ("Es de noche en tu escuela. Escuchas ruidos extraños en el laboratorio. ¿Qué haces?", [("A) Entrar al laboratorio", "e1_lab"), ("B) Llamar a un amigo", "e1_amigo")]),
-                "e1_lab": ("Ves un experimento científico que cobra vida y brilla en verde. ¿Qué haces?", [("A) Apagarlo", "e2_apagar"), ("B) Saludarlo", "e2_saludar")]),
-                "e1_amigo": ("Tu amigo no contesta el teléfono. El ruido se hace más fuerte. ¿Entras solo?", [("A) Entrar solo", "e2_solo"), ("B) Ir a buscar al conserje", "e2_conserje")]),
-                "e2_apagar": ("Al apagarlo, se abre una puerta secreta detrás de un armario. ¿Qué haces?", [("A) Entrar a la puerta", "e3_puerta"), ("B) Cerrar el armario", "lose_escuela")]),
-                "e2_saludar": ("El experimento resulta ser un robot amigable llamado ASTRA-bot. Te pide ayuda para repararse.", [("A) Ayudarlo", "e3_reparar"), ("B) Salir corriendo", "lose_escuela")]),
-                "e2_solo": ("Adentro todo está oscuro y suena música fantasmal. Ves una sombra con capa.", [("A) Hablarle a la sombra", "e3_sombra"), ("B) Esconderte debajo de una mesa", "e3_mesa")]),
-                "e2_conserje": ("El conserje te da una llave maestra para el sótano. ¿Bajas al sótano?", [("A) Bajar al sótano", "e3_sotano"), ("B) Volver al laboratorio", "e3_puerta")]),
-                "e3_puerta": ("Detrás hay un pasadizo con antorchas y un cofre brillante. ¿Lo abres?", [("A) Abrir el cofre", "win_escuela"), ("B) Llevarlo a dirección", "win_escuela")]),
-                "e3_reparar": ("Juntos reparan al robot y este te da la llave del tesoro de la escuela.", [("A) Abrir el cofre", "win_escuela"), ("B) Quedarte con el robot", "win_escuela")]),
-                "e3_sombra": ("La sombra era el fantasma de un antiguo director que te revela un tesoro oculto.", [("A) Buscar el tesoro", "win_escuela"), ("B) Hacerte amigo del fantasma", "win_escuela")]),
-                "e3_mesa": ("La sombra te descubre, pero solo era tu profe de ciencias probando un dron.", [("A) Ayudarle con el dron", "win_escuela"), ("B) Reportarlo", "lose_escuela")]),
-                "e3_sotano": ("En el sótano hay un portal que brilla. ¿Saltas dentro?", [("A) Saltar", "win_escuela"), ("B) Cerrarlo", "win_escuela")]),
-                "win_escuela": ("🎉 ¡Resuelves el misterio del laboratorio y sales victorioso! GANASTE.", []),
-                "lose_escuela": ("💀 El experimento se descontrola o te quedas encerrado. Perdiste 😅", []),
+                "inicio": ("Es de noche en tu escuela. Escuchas ruidos extraños en el laboratorio. ¿Qué haces?", [("A) Entrar al laboratorio", "l1"), ("B) Llamar a un amigo", "a1")]),
+                "l1": ("Ves un experimento científico que cobra vida y brilla en verde. ¿Qué haces?", [("A) Apagarlo", "l2"), ("B) Saludarlo", "l3")]),
+                "a1": ("Tu amigo no contesta el teléfono. El ruido se hace más fuerte. ¿Entras solo?", [("A) Entrar solo", "a2"), ("B) Buscar al conserje", "a3")]),
+                "l2": ("Al apagarlo, se abre una puerta secreta detrás de un armario. ¿Qué haces?", [("A) Entrar a la puerta", "l4"), ("B) Cerrar el armario", "lose")]),
+                "l3": ("El experimento es un robot amigable llamado ASTRA-bot. Te pide ayuda para repararse.", [("A) Ayudarlo", "win"), ("B) Salir corriendo", "lose")]),
+                "a2": ("Adentro todo está oscuro y suena música fantasmal. Ves una sombra con capa.", [("A) Hablarle a la sombra", "win"), ("B) Esconderte debajo de una mesa", "lose")]),
+                "a3": ("El conserje te da una llave maestra para el sótano. ¿Bajas al sótano?", [("A) Bajar al sótano", "win"), ("B) Volver al laboratorio", "l4")]),
+                "l4": ("Detrás hay un pasadizo con antorchas y un cofre brillante. ¿Lo abres?", [("A) Abrir el cofre", "win"), ("B) Llevarlo a dirección", "win")]),
+                "win": ("🎉 ¡Resuelves el misterio del laboratorio y sales victorioso! GANASTE.", []),
+                "lose": ("💀 El experimento se descontrola o te quedas encerrado. Perdiste 😅", []),
             },
             "El Portal del Tiempo": {
-                "inicio": ("Encuentras un reloj antiguo en el desván que empieza a girar y abre un portal azul.", [("A) Saltar al portal", "t1_saltar"), ("B) Apagar el reloj", "t1_apagar")]),
-                "t1_saltar": ("Apareces en el antiguo Egipto frente a una pirámide. Un guardia te mira raro.", [("A) Hablar con el guardia", "t2_guardia"), ("B) Esconderte en la pirámide", "t2_piramide")]),
-                "t1_apagar": ("El reloj se calienta y aparece un mensaje: 'Elige año: 1800 o 3000'. ¿Qué eliges?", [("A) Año 1800", "t2_1800"), ("B) Año 3000", "t2_3000")]),
-                "t2_guardia": ("El guardia te lleva ante el faraón, quien te pide resolver un acertijo para dejarte volver.", [("A) Resolver el acertijo", "t3_acertijo"), ("B) Robar el amuleto", "lose_tiempo")]),
-                "t2_piramide": ("Dentro encuentras una cámara secreta con otro portal y jeroglíficos.", [("A) Leer los jeroglíficos", "t3_leer"), ("B) Saltar al portal", "t3_portal2")]),
-                "t2_1800": ("Llegas a la época de los piratas y ves un barco a punto de zarpar.", [("A) Subir al barco", "t3_barco"), ("B) Buscar al inventor del reloj", "t3_inventor")]),
-                "t2_3000": ("Llegas a una ciudad flotante con naves espaciales. Un robot te escanea.", [("A) Dejarte escanear", "t3_robot"), ("B) Robar una nave", "lose_tiempo")]),
-                "t3_acertijo": ("Resuelves el acertijo, el faraón te da un cristal temporal y te abre el portal.", [("A) Volver a casa", "win_tiempo"), ("B) Visitar otra época", "win_tiempo")]),
-                "t3_leer": ("Los jeroglíficos revelan cómo controlar el reloj. Viajas a casa sano y salvo.", [("A) Volver a casa", "win_tiempo"), ("B) Quedarte a explorar", "win_tiempo")]),
-                "t3_portal2": ("El portal te lleva de vuelta a tu habitación con un mapa del tiempo.", [("A) Guardar el mapa", "win_tiempo"), ("B) Romper el reloj", "win_tiempo")]),
-                "t3_barco": ("El capitán pirata te enseña el mapa de una isla del tesoro. Encuentras un reloj igual al tuyo.", [("A) Activar el reloj", "win_tiempo"), ("B) Quedarte con el tesoro", "win_tiempo")]),
-                "t3_inventor": ("El inventor te explica cómo funciona el reloj y te devuelve a tu época.", [("A) Darle las gracias", "win_tiempo"), ("B) Pedirle otro reloj", "win_tiempo")]),
-                "t3_robot": ("El robot detecta que eres del pasado y te da un pase para volver a casa.", [("A) Usar el pase", "win_tiempo"), ("B) Quedarte en el 3000", "win_tiempo")]),
-                "win_tiempo": ("🎉 ¡Logras viajar por el tiempo y volver a casa con una historia increíble! GANASTE.", []),
-                "lose_tiempo": ("💀 El reloj se rompe o te pierdes en el tiempo para siempre. Perdiste 😅", []),
+                "inicio": ("Encuentras un reloj antiguo en el desván que abre un portal azul. ¿Qué haces?", [("A) Saltar al portal", "p1"), ("B) Apagar el reloj", "t1")]),
+                "p1": ("Apareces en el antiguo Egipto frente a una pirámide. Un guardia te mira raro.", [("A) Hablar con el guardia", "p2"), ("B) Esconderte en la pirámide", "p3")]),
+                "t1": ("El reloj se calienta y aparece un mensaje: 'Elige año: 1800 o 3000'. ¿Qué eliges?", [("A) Año 1800", "t2"), ("B) Año 3000", "t3")]),
+                "p2": ("El guardia te lleva ante el faraón, quien te pide resolver un acertijo.", [("A) Resolver el acertijo", "win"), ("B) Robar el amuleto", "lose")]),
+                "p3": ("Dentro encuentras una cámara secreta con otro portal y jeroglíficos.", [("A) Leer los jeroglíficos", "win"), ("B) Saltar al portal", "win")]),
+                "t2": ("Llegas a la época de los piratas y ves un barco a punto de zarpar.", [("A) Subir al barco", "win"), ("B) Buscar al inventor del reloj", "win")]),
+                "t3": ("Llegas a una ciudad flotante con naves espaciales. Un robot te escanea.", [("A) Dejarte escanear", "win"), ("B) Robar una nave", "lose")]),
+                "win": ("🎉 ¡Logras viajar por el tiempo y volver a casa con una historia increíble! GANASTE.", []),
+                "lose": ("💀 El reloj se rompe o te pierdes en el tiempo para siempre. Perdiste 😅", []),
             },
             "El Tesoro del Pirata": {
-                "inicio": ("Encuentras un mapa del tesoro en una botella en la playa. La 'X' está en una isla cercana.", [("A
+                "inicio": ("Encuentras un mapa del tesoro en una botella en la playa. La 'X' está en una isla.", [("A) Ir a la isla en barca", "b1"), ("B) Buscar un barco pirata", "p1")]),
+                "b1": ("Remas hasta la isla y ves una palmera enorme con una cueva debajo.", [("A) Entrar a la cueva", "b2"), ("B) Trepar la palmera", "b3")]),
+                "p1": ("Encuentras un barco pirata abandonado con un loro que habla y dice: '¡Al este!'", [("A) Ir al este", "win"), ("B) Quedarte en el barco", "p2")]),
+                "b2": ("Dentro hay una trampa de flechas y dos caminos: uno oscuro y otro con luz.", [("A) Camino oscuro", "b4"), ("B) Camino con luz", "lose")]),
+                "b3": ("Desde lo alto ves un cofre brillante custodiado por un cangrejo gigante.", [("A) Bajar a por el cofre", "win"), ("B) Lanzarle una fruta", "b4")]),
+                "p2": ("El loro te guía a una isla secreta con una cascada de oro.", [("A) Recoger el oro", "win"), ("B) Buscar el cofre del capitán", "win")]),
+                "b4": ("Esquivas la trampa y encuentras el cofre del tesoro abierto con monedas de oro.", [("A) Llenar tus bolsillos", "win"), ("B) Dejarlo y volver con ayuda", "win")]),
+                "win": ("🎉 ¡Encuentras el tesoro del pirata y vuelves rico a casa! GANASTE.", []),
+                "lose": ("💀 Caíste en una trampa pirata o el barco se hundió. Perdiste 😅", []),
+            },
+            "La Isla de los Robots": {
+                "inicio": ("Tu avión aterriza de emergencia en una isla llena de robots antiguos.", [("A) Explorar la selva", "s1"), ("B) Entrar a la fábrica", "f1")]),
+                "s1": ("Encuentras un robot gigante cubierto de musgo que se enciende al verte.", [("A) Ayudarlo a levantarse", "s2"), ("B) Esconderte", "lose")]),
+                "f1": ("Dentro de la fábrica hay una consola central que controla a todos los robots.", [("A) Usar la consola", "f2"), ("B) Desconectar cables", "f3")]),
+                "s2": ("El robot te da las gracias y te ofrece un mapa hacia el puerto.", [("A) Seguir el mapa", "win"), ("B) Pedirle que te lleve", "win")]),
+                "f2": ("La consola muestra dos opciones: 'Reparar todos' o 'Apagar todos'.", [("A) Reparar todos", "win"), ("B) Apagar todos", "lose")]),
+                "f3": ("Al desconectar cables, salta una chispa y aparece un robot guardián.", [("A) Pelear con él", "lose"), ("B) Ofrecerle tu linterna", "win")]),
+                "win": ("🎉 ¡Escapas de la isla de los robots y te llevas uno de recuerdo! GANASTE.", []),
+                "lose": ("💀 Los robots te encierran en la fábrica para siempre. Perdiste 😅", []),
+            },
+        }
+        if "historia_estado" not in st.session_state:
+            st.session_state.historia_estado = {"activa": False, "historia": None, "nodo": None, "camino": []}
+        h = st.session_state.historia_estado
+        if not h["activa"]:
+            historia_elegida = st.selectbox("Elige una historia:", list(HISTORIAS.keys()))
+            if st.button("🚀 Empezar aventura", use_container_width=True):
+                h = {"activa": True, "historia": historia_elegida, "nodo": "inicio", "camino": []}
+                st.session_state.historia_estado = h; st.rerun()
+        else:
+            hist_dict = HISTORIAS[h["historia"]]
+            nodo_actual = hist_dict[h["nodo"]]
+            texto, opciones = nodo_actual
+            for paso_txt in h["camino"]: st.caption(f"• {paso_txt}")
+            st.markdown(f"### 📖 {h['historia']}")
+            st.info(texto)
+            if opciones:
+                cols = st.columns(len(opciones))
+                for i, (op_txt, next_node) in enumerate(opciones):
+                    if cols[i].button(op_txt, key=f"h_{h['nodo']}_{i}", use_container_width=True):
+                        h["camino"].append(f"Elegiste: {op_txt}")
+                        h["nodo"] = next_node
+                        st.session_state.historia_estado = h; st.rerun()
+            else:
+                if "GANASTE" in texto:
+                    st.balloons(); dar_monedas(20, "historia completada")
+                else: st.error("¡Fin de la aventura!")
+                if st.button("🔄 Jugar otra historia", key="historia_otra", use_container_width=True):
+                    st.session_state.historia_estado = {"activa": False, "historia": None, "nodo": None, "camino": []}; st.rerun()
+
+# ============= APRENDIZAJE =============
+elif opcion == "Aprendizaje Rápido 🧬":
+    st.header("Q-Learning: El Laberinto")
+    gs, start, goal, trap = 5, 0, 24, 12; al, ga, ep = 0.1, 0.9, 0.1
+    if "q_table" not in st.session_state: st.session_state.q_table = np.zeros((gs*gs, 4)); st.session_state.entrenado = False; st.session_state.ruta_optima = []
+    def nxt(s, a):
+        r, c = s // gs, s % gs
+        if a == 0 and r > 0: r -= 1
+        elif a == 1 and r < gs-1: r += 1
+        elif a == 2 and c > 0: c -= 1
+        elif a == 3 and c < gs-1: c += 1
+        return r*gs + c
+    def rew(s): return 100 if s == goal else (-100 if s == trap else -1)
+    if st.button("Entrenar ASTRA (1000 partidas)", use_container_width=True):
+        with st.spinner("Aprendiendo..."):
+            q = st.session_state.q_table
+            for _ in range(1000):
+                s, d = start, False
+                while not d:
+                    a = random.randint(0,3) if random.uniform(0,1) < ep else np.argmax(q[s])
+                    ns = nxt(s, a); q[s, a] += al * (rew(ns) + ga * np.max(q[ns]) - q[s, a]); s = ns
+                    if s in [goal, trap]: d = True
+            st.session_state.q_table = q; st.session_state.entrenado = True
+            s, path = start, [start]
+            for _ in range(20):
+                s = nxt(s, np.argmax(q[s])); path.append(s)
+                if s in [goal, trap]: break
+            st.session_state.ruta_optima = path; st.success("¡Aprendizaje completado!"); st.rerun()
+    if st.session_state.entrenado:
+        if st.button("▶️ Ver a ASTRA jugar", use_container_width=True):
+            ph = st.empty()
+            for p in st.session_state.ruta_optima:
+                g = "".join(["🤖" if i==p else "🎯" if i==goal else "🕳️" if i==trap else "⬜" for i in range(25)])
+                ph.text("\n".join([g[i:i+5] for i in range(0,25,5)])); time.sleep(0.5)
+
+# ============= RED NEURONAL =============
+elif opcion == "Red Neuronal 🧠":
+    st.header("Red Neuronal desde Cero")
+    class Dense:
+        def __init__(self, nin, nout): self.W = np.random.randn(nin,nout)*np.sqrt(2.0/nin); self.b = np.zeros(nout)
+        def forward(self, x): self.x = x; return x@self.W + self.b
+        def backward(self, g, lr): dW = self.x.T@g; db = g.sum(0); self.W -= lr*dW; self.b -= lr*db; return g@self.W.T
+    class ReLU:
+        def forward(self, x): self.m = x>0; return x*self.m
+        def backward(self, g, lr): return g*self.m
+    class SoftmaxCE:
+        def forward(self, z, y):
+            z = z - z.max(1, keepdims=True); e = np.exp(z); self.p = e/e.sum(1, keepdims=True)
+            return -np.log(self.p[np.arange(len(y)), y]+1e-9).mean()
+        def backward(self, y): g = self.p.copy(); g[np.arange(len(y)), y] -= 1; return g/len(y)
+    class MLP:
+        def __init__(self, sizes):
+            self.L = []
+            for i in range(len(sizes)-1):
+                self.L.append(Dense(sizes[i], sizes[i+1]))
+                if i < len(sizes)-2: self.L.append(ReLU())
+            self.loss = SoftmaxCE()
+        def forward(self, x, y=None):
+            for l in self.L: x = l.forward(x)
+            if y is not None: return self.loss.forward(x, y)
+            return x
+        def backward(self, y, lr):
+            g = self.loss.backward(y)
+            for l in reversed(self.L): g = l.backward(g, lr)
+    if "net" not in st.session_state: st.session_state.net = None
+    if st.button("1. Entrenar Red Neuronal"):
+        with st.spinner("Entrenando..."):
+            d = load_digits(); X = d.data/16.0; y = d.target
+            Xtr,Xte,ytr,yte = train_test_split(X, y, test_size=0.2)
+            net = MLP([64,128,64,10]); lr = 0.1
+            for _ in range(20):
+                for i in range(0, len(Xtr), 32):
+                    net.forward(Xtr[i:i+32], ytr[i:i+32]); net.backward(ytr[i:i+32], lr)
+            st.session_state.net = net; st.session_state.Xte = Xte; st.session_state.yte = yte; st.success("¡Entrenada!")
+    if st.session_state.net is not None:
+        if st.button("2. Probar"):
+            i = random.randrange(len(st.session_state.Xte)); img = st.session_state.Xte[i].reshape(8,8)
+            pred = int(st.session_state.net.forward(st.session_state.Xte[i:i+1]).argmax(1)[0])
+            st.text("".join("".join([" .:+#"[min(int(v*4.99),4)] for v in row])+"\n" for row in img))
+            st.success(f"Predije: {pred}")
+
+# ============= CONTROL PC =============
+elif opcion == "Control de PC 💻":
+    if os.name != 'nt' or pyautogui is None: st.error("Solo en Windows local.")
+    else:
+        st.header("Control de Hardware 💻🤖")
+        if "control_historial" not in st.session_state: st.session_state.control_historial = []
+        for msg in st.session_state.control_historial:
+            with st.chat_message(msg["role"]):
+                if msg["role"] == "assistant": st.code(msg["content"], language="python")
+                else: st.markdown(msg["content"])
+        if prompt := st.chat_input("Ej: Abre el bloc de notas"):
+            with st.chat_message("user"): st.markdown(prompt)
+            st.session_state.control_historial.append({"role": "user", "content": prompt})
+            with st.chat_message("assistant"):
+                with st.spinner("Generando código..."):
+                    r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Escribe SOLO código Python usando os, pyautogui y time. Sin markdown."}, {"role": "user", "content": prompt}])
+                    cod = r.choices[0].message.content.strip().replace("```python", "").replace("```", "")
+                    st.code(cod, language="python"); st.session_state.codigo_pc = cod
+                    st.session_state.control_historial.append({"role": "assistant", "content": cod})
+        if "codigo_pc" in st.session_state:
+            if st.button("🚀 EJECUTAR", type="primary"):
+                pyautogui.FAILSAFE = True
+                exec(st.session_state.codigo_pc, {"pyautogui": pyautogui, "os": os, "time": time, "subprocess": subprocess})
+                st.success("Ejecutado."); del st.session_state.codigo_pc; st.rerun()
+
+# ============= AUTO-MEJORA =============
+elif opcion == "Auto-Mejora 🛠️":
+    st.header("Auto-Mejora 🧬")
+    if os.path.exists("astra_web_backup.py"):
+        if st.button("🔄 Restaurar Backup"):
+            shutil.copy("astra_web_backup.py", "astra_web.py"); st.success("Restaurado."); time.sleep(2); st.rerun()
+    if "auto_historial" not in st.session_state: st.session_state.auto_historial = []
+    for msg in st.session_state.auto_historial:
+        with st.chat_message(msg["role"]): st.markdown(msg["content"])
+    if prompt := st.chat_input("Ej: Agrega un botón..."):
+        with st.chat_message("user"): st.markdown(prompt)
+        st.session_state.auto_historial.append({"role": "user", "content": prompt})
+        with st.chat_message("assistant"):
+            with st.spinner("Reescribiendo..."):
+                with open("astra_web.py", "r", encoding="utf-8") as f: ca = f.read()
+                r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": "Devuelve el código completo. Usa ```python ... ```."}, {"role": "user", "content": f"Código:\n{ca}\n\nPetición: {prompt}"}], temperature=0.1, max_tokens=8192)
+                cn = r.choices[0].message.content.replace("```python", "").replace("```", "").strip()
+                try:
+                    ast.parse(cn); st.session_state.codigo_pendiente = cn
+                    st.session_state.auto_historial.append({"role": "assistant", "content": "Código válido."}); st.rerun()
+                except SyntaxError as e: st.error(f"Error: {e}")
+    if "codigo_pendiente" in st.session_state:
+        if st.button("🚀 APLICAR", type="primary"):
+            shutil.copy("astra_web.py", "astra_web_backup.py")
+            with open("astra_web.py", "w", encoding="utf-8") as f: f.write(st.session_state.codigo_pendiente)
+            st.success("¡Inyectado!"); del st.session_state.codigo_pendiente; time.sleep(2); st.rerun()
