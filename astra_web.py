@@ -103,7 +103,7 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
     if not st.session_state.memoria:
         st.session_state.memoria = st.session_state.usuarios.get(st.session_state.user_email, {}).get("memoria", [])
 
-# ============= CSS CORREGIDO (CONTRASTE GARANTIZADO v2) =============
+# ============= CSS CORREGIDO (v31.2) =============
 if "modo_oscuro" not in st.session_state:
     st.session_state.modo_oscuro = True
 
@@ -133,6 +133,25 @@ st.markdown(f"""
     /* ========== BASE GLOBAL ========== */
     .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
 
+    /* ========== HEADER SUPERIOR DE STREAMLIT ========== */
+    header[data-testid="stHeader"] {{
+        background: transparent !important;
+        background-color: transparent !important;
+    }}
+    header[data-testid="stHeader"] * {{
+        color: {text_color} !important;
+    }}
+
+    /* ========== BARRA INFERIOR DEL CHAT (stBottom) ========== */
+    [data-testid="stBottom"],
+    [data-testid="stBottom"] > div,
+    [data-testid="stBottom"] > div > div,
+    [data-testid="stBottomBlockContainer"],
+    [data-testid="stBottomBlockContainer"] > div {{
+        background: transparent !important;
+        background-color: transparent !important;
+    }}
+
     /* ========== MARKDOWN ========== */
     .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span,
     .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4,
@@ -150,24 +169,27 @@ st.markdown(f"""
     [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] *,
     .stCaption, .stCaption *, small {{ color: {text_color} !important; }}
 
-    /* ========== SELECTBOX (la clave del problema) ========== */
-    [data-baseweb="select"] > div {{
-        background-color: {glass_bg} !important;
-        border: 1px solid {border_col} !important;
-    }}
-    /* Interior del selectbox transparente para que se vea el glass */
+    /* ========== SELECTBOX (forzar TODO el interior) ========== */
+    [data-baseweb="select"],
+    [data-baseweb="select"] > div,
     [data-baseweb="select"] > div > div,
     [data-baseweb="select"] > div > div > div,
     [data-baseweb="select"] > div > div > div > div,
-    [data-baseweb="select"] > div > div > div > div > div {{
-        background-color: transparent !important;
+    [data-baseweb="select"] > div > div > div > div > div,
+    [data-baseweb="select"] * {{
+        background-color: {glass_bg} !important;
         color: {text_color} !important;
     }}
-    [data-baseweb="select"] span, [data-baseweb="select"] input {{
-        color: {text_color} !important;
-        background-color: transparent !important;
+    [data-baseweb="select"] > div {{
+        border: 1px solid {border_col} !important;
+        border-radius: 10px !important;
     }}
-    /* Dropdown/popover: fondo propio */
+    [data-baseweb="select"] input,
+    [data-baseweb="select"] span,
+    [data-baseweb="select"] p,
+    [data-baseweb="select"] div {{
+        color: {text_color} !important;
+    }}
     [data-baseweb="popover"],
     [data-baseweb="popover"] > div,
     [data-baseweb="popover"] > div > div,
@@ -183,6 +205,20 @@ st.markdown(f"""
     }}
     [role="option"]:hover, [role="option"][aria-selected="true"] {{
         background-color: {border_col} !important;
+        color: {text_color} !important;
+    }}
+
+    /* ========== AUDIO INPUT (grabador de voz) ========== */
+    [data-testid="stAudioInput"],
+    [data-testid="stAudioInput"] > div,
+    [data-testid="stAudioInput"] > div > div,
+    [data-testid="stAudioInput"] > div > div > div {{
+        background-color: {glass_bg} !important;
+        background: {glass_bg} !important;
+        border: 1px solid {border_col} !important;
+        border-radius: 12px !important;
+    }}
+    [data-testid="stAudioInput"] * {{
         color: {text_color} !important;
     }}
 
@@ -232,8 +268,7 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
 
-    /* ========== ALERTAS (success/info/warning/error) ========== */
-    /* Streamlit las tiene con fondo CLARO siempre -> forzamos texto negro */
+    /* ========== ALERTAS ========== */
     [data-testid="stNotification"], [data-testid="stNotification"] *,
     .stAlert, .stAlert *,
     [data-testid="stSidebar"] [data-testid="stNotification"],
@@ -259,7 +294,6 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
     [data-testid="stSidebar"] .stButton > button * {{ color: {text_color} !important; }}
-    /* Botones deshabilitados */
     .stButton > button:disabled {{ opacity: 0.7 !important; }}
     [data-testid="stSidebar"] .stButton > button:disabled {{
         opacity: 0.8 !important;
@@ -271,6 +305,10 @@ st.markdown(f"""
         background-color: {glass_bg} !important;
         border: 1px solid {border_col} !important;
         border-radius: 15px !important;
+    }}
+    [data-testid="stChatInput"] > div,
+    [data-testid="stChatInput"] > div > div {{
+        background-color: transparent !important;
     }}
     [data-testid="stChatInput"] textarea, [data-testid="stChatInput"] input {{
         color: {text_color} !important;
@@ -310,10 +348,6 @@ st.markdown(f"""
         color: {text_color} !important;
         opacity: 0.6 !important;
     }}
-
-    /* ========== AUDIO INPUT ========== */
-    [data-testid="stAudioInput"] *, [data-testid="stAudioInput"] label,
-    [data-testid="stAudioInput"] button {{ color: {text_color} !important; }}
 
     /* ========== LINK BUTTON ========== */
     [data-testid="stLinkButton"] a, [data-testid="stLinkButton"] a *,
@@ -669,7 +703,7 @@ if st.session_state.logged_in and not ES_CEO_LOCAL:
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v31.1</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v31.2</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado")
