@@ -35,15 +35,8 @@ st.set_page_config(page_title="ASTRA AI", page_icon="👑", layout="wide", initi
 
 # ============= INICIALIZACION =============
 _SESSION_DEFAULTS = {
-    "memoria": [],
-    "logros_usuario": [],
-    "racha": 0,
-    "ultimo_dia": None,
-    "chat_actual": None,
-    "db": {},
-    "modo_oscuro": True,
-    "msg_count": 0,
-    "monedas": 0,
+    "memoria": [], "logros_usuario": [], "racha": 0, "ultimo_dia": None,
+    "chat_actual": None, "db": {}, "modo_oscuro": True, "msg_count": 0, "monedas": 0,
 }
 for _k, _v in _SESSION_DEFAULTS.items():
     if _k not in st.session_state:
@@ -110,22 +103,26 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
     if not st.session_state.memoria:
         st.session_state.memoria = st.session_state.usuarios.get(st.session_state.user_email, {}).get("memoria", [])
 
-# ============= CSS CORREGIDO (CONTRASTE GARANTIZADO) =============
+# ============= CSS CORREGIDO (CONTRASTE GARANTIZADO v2) =============
 if "modo_oscuro" not in st.session_state:
     st.session_state.modo_oscuro = True
 
 if st.session_state.modo_oscuro:
     bg_css = "linear-gradient(135deg, #0e1117 0%, #1e102b 50%, #2c1320 100%)"
     text_color = "#ffffff"
-    glass_bg = "rgba(22, 27, 34, 0.8)"
-    sidebar_bg = "rgba(22, 27, 34, 0.7)"
-    border_col = "rgba(255, 75, 75, 0.2)"
+    glass_bg = "rgba(22, 27, 34, 0.85)"
+    sidebar_bg = "rgba(22, 27, 34, 0.75)"
+    border_col = "rgba(255, 75, 75, 0.25)"
+    code_bg = "#0d1117"
+    accent = "#ff4b4b"
 else:
     bg_css = "linear-gradient(135deg, #fdfbfb 0%, #f8e6e6 50%, #ffe4d6 100%)"
     text_color = "#000000"
-    glass_bg = "rgba(255, 255, 255, 0.8)"
-    sidebar_bg = "rgba(255, 255, 255, 0.7)"
+    glass_bg = "rgba(255, 255, 255, 0.85)"
+    sidebar_bg = "rgba(255, 255, 255, 0.75)"
     border_col = "rgba(255, 140, 0, 0.3)"
+    code_bg = "#f5f5f5"
+    accent = "#ff8c00"
 
 st.markdown(f"""
 <style>
@@ -133,30 +130,94 @@ st.markdown(f"""
     @keyframes fadeInUp {{ from {{ opacity: 0; transform: translateY(30px); }} to {{ opacity: 1; transform: translateY(0); }} }}
     @keyframes pulseCrown {{ 0%, 100% {{ transform: scale(1); }} 50% {{ transform: scale(1.08); }} }}
 
-    /* Fondo y color base de toda la app */
+    /* ========== BASE GLOBAL ========== */
     .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
 
-    /* Textos de Markdown (párrafos, listas, encabezados, etc.) */
+    /* ========== MARKDOWN ========== */
     .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span,
     .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4,
-    .stMarkdown strong, .stMarkdown em, .stMarkdown code {{
+    .stMarkdown h5, .stMarkdown h6, .stMarkdown strong, .stMarkdown em,
+    .stMarkdown a {{ color: {text_color} !important; }}
+    .stMarkdown code, .stMarkdown pre, pre, code {{
+        background-color: {code_bg} !important;
         color: {text_color} !important;
     }}
 
-    /* Etiquetas de widgets y textos de controles */
+    /* ========== LABELS DE WIDGETS ========== */
     [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] * {{ color: {text_color} !important; }}
-    [data-testid="stCaption"], [data-testid="stCaption"] * {{ color: {text_color} !important; }}
 
-    /* Selectbox y sus opciones */
-    [data-baseweb="select"] * {{ color: {text_color} !important; }}
-    [data-baseweb="select"] > div {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; }}
-    [data-baseweb="popover"], [data-baseweb="popover"] *, [role="option"] {{ background-color: {glass_bg} !important; color: {text_color} !important; }}
+    /* ========== CAPTIONS ========== */
+    [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] *,
+    .stCaption, .stCaption *, small {{ color: {text_color} !important; }}
 
-    /* Radios */
-    [data-testid="stRadio"] *, [data-testid="stRadio"] label p,
-    [data-testid="stRadio"] label span {{ color: {text_color} !important; }}
+    /* ========== SELECTBOX (la clave del problema) ========== */
+    [data-baseweb="select"] > div {{
+        background-color: {glass_bg} !important;
+        border: 1px solid {border_col} !important;
+    }}
+    /* Interior del selectbox transparente para que se vea el glass */
+    [data-baseweb="select"] > div > div,
+    [data-baseweb="select"] > div > div > div,
+    [data-baseweb="select"] > div > div > div > div,
+    [data-baseweb="select"] > div > div > div > div > div {{
+        background-color: transparent !important;
+        color: {text_color} !important;
+    }}
+    [data-baseweb="select"] span, [data-baseweb="select"] input {{
+        color: {text_color} !important;
+        background-color: transparent !important;
+    }}
+    /* Dropdown/popover: fondo propio */
+    [data-baseweb="popover"],
+    [data-baseweb="popover"] > div,
+    [data-baseweb="popover"] > div > div,
+    [data-baseweb="select"] [data-baseweb="popover"],
+    [data-baseweb="select"] [data-baseweb="popover"] > div,
+    [data-baseweb="select"] [data-baseweb="popover"] > div > div {{
+        background-color: {glass_bg} !important;
+        color: {text_color} !important;
+    }}
+    [role="option"], [role="option"] * {{
+        background-color: {glass_bg} !important;
+        color: {text_color} !important;
+    }}
+    [role="option"]:hover, [role="option"][aria-selected="true"] {{
+        background-color: {border_col} !important;
+        color: {text_color} !important;
+    }}
 
-    /* Barra lateral: fondo y textos, SIN forzar color a los botones */
+    /* ========== RADIO ========== */
+    [data-testid="stRadio"], [data-testid="stRadio"] *,
+    [data-testid="stRadio"] label p, [data-testid="stRadio"] label span,
+    [data-testid="stRadio"] label div {{ color: {text_color} !important; }}
+
+    /* ========== TABS ========== */
+    .stTabs [data-baseweb="tab-list"] {{
+        background-color: transparent !important;
+        border-bottom: 1px solid {border_col} !important;
+    }}
+    .stTabs [data-baseweb="tab"] {{
+        background-color: transparent !important;
+        color: {text_color} !important;
+    }}
+    .stTabs [data-baseweb="tab"] *, .stTabs [data-baseweb="tab"] p,
+    .stTabs [data-baseweb="tab"] span {{ color: {text_color} !important; }}
+    .stTabs [data-baseweb="tab-highlight"] {{ background-color: {accent} !important; }}
+    .stTabs [data-baseweb="tab-panel"] {{
+        background-color: transparent !important;
+        color: {text_color} !important;
+    }}
+    .stTabs [data-baseweb="tab-panel"] * {{ color: {text_color} !important; }}
+
+    /* ========== EXPANDERS ========== */
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary p,
+    [data-testid="stExpander"] summary span,
+    [data-testid="stExpander"] summary svg,
+    [data-testid="stExpander"] p,
+    [data-testid="stExpander"] span {{ color: {text_color} !important; }}
+
+    /* ========== SIDEBAR ========== */
     [data-testid="stSidebar"] {{
         background: {sidebar_bg} !important;
         backdrop-filter: blur(12px) !important;
@@ -165,18 +226,32 @@ st.markdown(f"""
     [data-testid="stSidebar"] p, [data-testid="stSidebar"] span,
     [data-testid="stSidebar"] label, [data-testid="stSidebar"] h1,
     [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3,
-    [data-testid="stSidebar"] .stMarkdown,
-    [data-testid="stSidebar"] .stMarkdown * {{ color: {text_color} !important; }}
+    [data-testid="stSidebar"] h4, [data-testid="stSidebar"] h5,
+    [data-testid="stSidebar"] h6, [data-testid="stSidebar"] .stMarkdown,
+    [data-testid="stSidebar"] .stMarkdown *, [data-testid="stSidebar"] small {{
+        color: {text_color} !important;
+    }}
 
-    /* Botones generales */
+    /* ========== ALERTAS (success/info/warning/error) ========== */
+    /* Streamlit las tiene con fondo CLARO siempre -> forzamos texto negro */
+    [data-testid="stNotification"], [data-testid="stNotification"] *,
+    .stAlert, .stAlert *,
+    [data-testid="stSidebar"] [data-testid="stNotification"],
+    [data-testid="stSidebar"] [data-testid="stNotification"] *,
+    [data-testid="stSidebar"] .stAlert,
+    [data-testid="stSidebar"] .stAlert * {{
+        color: #000000 !important;
+    }}
+
+    /* ========== BOTONES ========== */
     .stButton > button {{
-        background: linear-gradient(90deg, #ff4b4b 0%, #ff8c00 100%) !important;
+        background: linear-gradient(90deg, {accent} 0%, #ff8c00 100%) !important;
         color: white !important;
         border: none !important;
         border-radius: 12px !important;
         box-shadow: 0 4px 15px rgba(255, 75, 75, 0.4) !important;
     }}
-    /* Botones dentro del sidebar: transparentes, texto con color correcto */
+    .stButton > button * {{ color: white !important; }}
     [data-testid="stSidebar"] .stButton > button {{
         background: transparent !important;
         border: none !important;
@@ -184,27 +259,84 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
     [data-testid="stSidebar"] .stButton > button * {{ color: {text_color} !important; }}
+    /* Botones deshabilitados */
+    .stButton > button:disabled {{ opacity: 0.7 !important; }}
+    [data-testid="stSidebar"] .stButton > button:disabled {{
+        opacity: 0.8 !important;
+        color: {text_color} !important;
+    }}
 
-    /* Input de chat */
-    [data-testid="stChatInput"] {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; border-radius: 15px !important; }}
-    [data-testid="stChatInput"] textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
-    [data-testid="stChatInput"] textarea::placeholder {{ color: {text_color} !important; opacity: 0.7 !important; }}
+    /* ========== CHAT INPUT ========== */
+    [data-testid="stChatInput"] {{
+        background-color: {glass_bg} !important;
+        border: 1px solid {border_col} !important;
+        border-radius: 15px !important;
+    }}
+    [data-testid="stChatInput"] textarea, [data-testid="stChatInput"] input {{
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+        background-color: transparent !important;
+    }}
+    [data-testid="stChatInput"] textarea::placeholder,
+    [data-testid="stChatInput"] input::placeholder {{
+        color: {text_color} !important;
+        opacity: 0.6 !important;
+    }}
+    [data-testid="stChatInput"] button, [data-testid="stChatInput"] button * {{
+        color: {text_color} !important;
+    }}
 
-    /* Mensajes de chat */
+    /* ========== MENSAJES DE CHAT ========== */
     [data-testid="stChatMessage"] {{
         background-color: {glass_bg} !important;
         border: 1px solid {border_col} !important;
         border-radius: 15px !important;
         color: {text_color} !important;
     }}
-    [data-testid="stChatMessage"] * {{ color: {text_color} !important; }}
+    [data-testid="stChatMessage"] p, [data-testid="stChatMessage"] span,
+    [data-testid="stChatMessage"] li, [data-testid="stChatMessage"] .stMarkdown,
+    [data-testid="stChatMessage"] .stMarkdown * {{ color: {text_color} !important; }}
 
-    /* Inputs de texto generales */
-    div[data-baseweb="input"] > div {{ background-color: {glass_bg} !important; border: 1px solid {border_col} !important; }}
-    input {{ color: {text_color} !important; -webkit-text-fill-color: {text_color} !important; }}
-    input::placeholder {{ color: {text_color} !important; opacity: 0.7 !important; }}
+    /* ========== INPUTS GENERALES ========== */
+    div[data-baseweb="input"] > div {{
+        background-color: {glass_bg} !important;
+        border: 1px solid {border_col} !important;
+    }}
+    input, textarea {{
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+    }}
+    input::placeholder, textarea::placeholder {{
+        color: {text_color} !important;
+        opacity: 0.6 !important;
+    }}
 
+    /* ========== AUDIO INPUT ========== */
+    [data-testid="stAudioInput"] *, [data-testid="stAudioInput"] label,
+    [data-testid="stAudioInput"] button {{ color: {text_color} !important; }}
+
+    /* ========== LINK BUTTON ========== */
+    [data-testid="stLinkButton"] a, [data-testid="stLinkButton"] a *,
+    .stLinkButton a, .stLinkButton a * {{ color: white !important; }}
+
+    /* ========== SPINNER ========== */
+    [data-testid="stSpinner"] *, [data-testid="stSpinner"] span,
+    [data-testid="stSpinner"] div {{ color: {text_color} !important; }}
+
+    /* ========== SEPARADORES ========== */
+    hr {{ border-color: {border_col} !important; }}
+
+    /* ========== TOOLTIP ========== */
+    [data-baseweb="tooltip"] {{
+        background-color: {glass_bg} !important;
+        color: {text_color} !important;
+    }}
+    [data-baseweb="tooltip"] * {{ color: {text_color} !important; }}
+
+    /* ========== LIMPIEZA ========== */
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
+
+    /* ========== MOBILE ========== */
     @media screen and (max-width: 768px) {{
         [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; z-index: 999999 !important; }}
         .stButton > button {{ min-height: 50px !important; font-size: 16px !important; }}
@@ -499,10 +631,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         ne = st.session_state.temp_reg["email"]
                         nu = {
                             "pass": st.session_state.temp_reg["pass"],
-                            "plan": "Gratis",
-                            "memoria": [],
-                            "logros": [],
-                            "racha": 1,
+                            "plan": "Gratis", "memoria": [], "logros": [], "racha": 1,
                             "ultimo_dia": datetime.now().strftime("%Y-%m-%d")
                         }
                         if db_firestore:
@@ -566,15 +695,12 @@ with st.sidebar:
     st.write("---")
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
 
-    # 🎭 PERSONALIDAD
     personalidad = st.selectbox("🎭 Personalidad de ASTRA:", list(PERSONALIDADES.keys()))
 
-    # 🔥 RACHA
     if not ES_CEO_LOCAL and st.session_state.logged_in:
         st.write(f"🔥 **Racha: {st.session_state.racha} días**")
         st.caption(get_mision_diaria())
 
-    # 🏆 LOGROS
     if not ES_CEO_LOCAL and st.session_state.logged_in:
         with st.expander(f"🏆 Logros ({len(st.session_state.logros_usuario)}/{len(LOGROS)})"):
             for lid, (icon, nombre, desc) in LOGROS.items():
@@ -583,7 +709,6 @@ with st.sidebar:
                 if unlocked:
                     st.caption(desc)
 
-    # 🧠 MEMORIA
     if not ES_CEO_LOCAL and st.session_state.logged_in:
         with st.expander("🧠 Memoria de ASTRA"):
             if not st.session_state.memoria:
@@ -688,9 +813,7 @@ if opcion == "Chat de IA":
                 try:
                     prompt_audio = client.audio.transcriptions.create(
                         file=("audio.wav", audio_value.read()),
-                        model="whisper-large-v3",
-                        language="es",
-                        response_format="text"
+                        model="whisper-large-v3", language="es", response_format="text"
                     )
                 except Exception as e:
                     st.error(f"Error voz: {e}")
@@ -828,8 +951,7 @@ if opcion == "Chat de IA":
                                     {"role": "system", "content": "Eres un astrofísico. Comenta esta imagen astronómica de la NASA con entusiasmo y datos curiosos. Responde en español."},
                                     {"role": "user", "content": f"Título: {title}\n\nExplicación NASA: {explanation}\n\nDa un comentario breve y fascinante."}
                                 ],
-                                temperature=0.7,
-                                max_tokens=400
+                                temperature=0.7, max_tokens=400
                             )
                             full_response += r.choices[0].message.content
                         except:
@@ -847,8 +969,7 @@ if opcion == "Chat de IA":
                                 {"role": "system", "content": "Eres ASTRA Pro. Defiende con argumentos sólidos la siguiente postura. Responde en español, sé convincente y usa 3 párrafos máximo."},
                                 {"role": "user", "content": f"Tema a favor: {tema}"}
                             ],
-                            temperature=0.7,
-                            max_tokens=400
+                            temperature=0.7, max_tokens=400
                         )
                         r_contra = client.chat.completions.create(
                             model="openai/gpt-oss-20b",
@@ -856,8 +977,7 @@ if opcion == "Chat de IA":
                                 {"role": "system", "content": "Eres ASTRA Contra. Ataca con argumentos sólidos la siguiente postura. Responde en español, sé convincente y usa 3 párrafos máximo."},
                                 {"role": "user", "content": f"Tema en contra: {tema}"}
                             ],
-                            temperature=0.7,
-                            max_tokens=400
+                            temperature=0.7, max_tokens=400
                         )
                         full_response = (
                             f"### 🟢 ASTRA Pro (A FAVOR)\n\n{r_pro.choices[0].message.content}\n\n"
@@ -1032,38 +1152,28 @@ elif opcion == "Juegos 🎮":
 
     def mini(t, turno):
         w = gan(t)
-        if w == IA:
-            return 10
-        if w == H:
-            return -10
-        if VAC not in t:
-            return 0
+        if w == IA: return 10
+        if w == H: return -10
+        if VAC not in t: return 0
         if turno == IA:
             best = -math.inf
             for i in range(9):
                 if t[i] == VAC:
-                    t[i] = IA
-                    best = max(best, mini(t, H))
-                    t[i] = VAC
+                    t[i] = IA; best = max(best, mini(t, H)); t[i] = VAC
             return best
         else:
             best = math.inf
             for i in range(9):
                 if t[i] == VAC:
-                    t[i] = H
-                    best = min(best, mini(t, IA))
-                    t[i] = VAC
+                    t[i] = H; best = min(best, mini(t, IA)); t[i] = VAC
             return best
 
     def mejor(t):
         ms, mv = -math.inf, None
         for i in range(9):
             if t[i] == VAC:
-                t[i] = IA
-                s = mini(t, H)
-                t[i] = VAC
-                if s > ms:
-                    ms, mv = s, i
+                t[i] = IA; s = mini(t, H); t[i] = VAC
+                if s > ms: ms, mv = s, i
         return mv
 
     if "tablero" not in st.session_state:
@@ -1110,21 +1220,15 @@ elif opcion == "Aprendizaje Rápido 🧬":
 
     def nxt(s, a):
         r, c = s // gs, s % gs
-        if a == 0 and r > 0:
-            r -= 1
-        elif a == 1 and r < gs - 1:
-            r += 1
-        elif a == 2 and c > 0:
-            c -= 1
-        elif a == 3 and c < gs - 1:
-            c += 1
+        if a == 0 and r > 0: r -= 1
+        elif a == 1 and r < gs - 1: r += 1
+        elif a == 2 and c > 0: c -= 1
+        elif a == 3 and c < gs - 1: c += 1
         return r * gs + c
 
     def rew(s):
-        if s == goal:
-            return 100
-        if s == trap:
-            return -100
+        if s == goal: return 100
+        if s == trap: return -100
         return -1
 
     if st.button("Entrenar ASTRA (1000 partidas)", use_container_width=True):
@@ -1137,16 +1241,14 @@ elif opcion == "Aprendizaje Rápido 🧬":
                     ns = nxt(s, a)
                     q[s, a] += al * (rew(ns) + ga * np.max(q[ns]) - q[s, a])
                     s = ns
-                    if s in [goal, trap]:
-                        d = True
+                    if s in [goal, trap]: d = True
             st.session_state.q_table = q
             st.session_state.entrenado = True
             s, path = start, [start]
             for _ in range(20):
                 s = nxt(s, np.argmax(q[s]))
                 path.append(s)
-                if s in [goal, trap]:
-                    break
+                if s in [goal, trap]: break
             st.session_state.ruta_optima = path
             st.success("¡Aprendizaje completado!")
             st.rerun()
@@ -1167,11 +1269,9 @@ elif opcion == "Red Neuronal 🧠":
         def __init__(self, nin, nout):
             self.W = np.random.randn(nin, nout) * np.sqrt(2.0 / nin)
             self.b = np.zeros(nout)
-
         def forward(self, x):
             self.x = x
             return x @ self.W + self.b
-
         def backward(self, g, lr):
             dW = self.x.T @ g
             db = g.sum(0)
@@ -1183,7 +1283,6 @@ elif opcion == "Red Neuronal 🧠":
         def forward(self, x):
             self.m = x > 0
             return x * self.m
-
         def backward(self, g, lr):
             return g * self.m
 
@@ -1193,7 +1292,6 @@ elif opcion == "Red Neuronal 🧠":
             e = np.exp(z)
             self.p = e / e.sum(1, keepdims=True)
             return -np.log(self.p[np.arange(len(y)), y] + 1e-9).mean()
-
         def backward(self, y):
             g = self.p.copy()
             g[np.arange(len(y)), y] -= 1
@@ -1207,14 +1305,12 @@ elif opcion == "Red Neuronal 🧠":
                 if i < len(sizes) - 2:
                     self.L.append(ReLU())
             self.loss = SoftmaxCE()
-
         def forward(self, x, y=None):
             for l in self.L:
                 x = l.forward(x)
             if y is not None:
                 return self.loss.forward(x, y)
             return x
-
         def backward(self, y, lr):
             g = self.loss.backward(y)
             for l in reversed(self.L):
@@ -1250,8 +1346,10 @@ elif opcion == "Red Neuronal 🧠":
 
 # ============= CONTROL PC =============
 elif opcion == "Control de PC 💻":
-    if os.name != 'nt' or pyautogui is None:
+    if os.name != 'nt':
         st.error("Solo en Windows local.")
+    elif pyautogui is None:
+        st.error("Falta instalar pyautogui. En la terminal ejecuta: python -m pip install pyautogui")
     else:
         st.header("Control de Hardware 💻🤖")
         if "control_historial" not in st.session_state:
@@ -1315,8 +1413,7 @@ elif opcion == "Auto-Mejora 🛠️":
                         {"role": "system", "content": "Devuelve el código completo. Usa ```python ... ```."},
                         {"role": "user", "content": f"Código:\n{ca}\n\nPetición: {prompt}"}
                     ],
-                    temperature=0.1,
-                    max_tokens=8192
+                    temperature=0.1, max_tokens=8192
                 )
                 cn = r.choices[0].message.content.replace("```python", "").replace("```", "").strip()
                 try:
