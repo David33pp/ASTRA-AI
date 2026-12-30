@@ -37,6 +37,7 @@ st.set_page_config(page_title="ASTRA AI", page_icon="👑", layout="wide", initi
 _SESSION_DEFAULTS = {
     "memoria": [], "logros_usuario": [], "racha": 0, "ultimo_dia": None,
     "chat_actual": None, "db": {}, "modo_oscuro": True, "msg_count": 0, "monedas": 0,
+    "personalidades_usadas": [], "apod_history": [], "escape_turnos": 0,
 }
 for _k, _v in _SESSION_DEFAULTS.items():
     if _k not in st.session_state:
@@ -103,7 +104,7 @@ if st.session_state.logged_in and st.session_state.user_email and db_firestore:
     if not st.session_state.memoria:
         st.session_state.memoria = st.session_state.usuarios.get(st.session_state.user_email, {}).get("memoria", [])
 
-# ============= CSS CORREGIDO (v31.2) =============
+# ============= CSS CORREGIDO (v32.0) =============
 if "modo_oscuro" not in st.session_state:
     st.session_state.modo_oscuro = True
 
@@ -130,19 +131,14 @@ st.markdown(f"""
     @keyframes fadeInUp {{ from {{ opacity: 0; transform: translateY(30px); }} to {{ opacity: 1; transform: translateY(0); }} }}
     @keyframes pulseCrown {{ 0%, 100% {{ transform: scale(1); }} 50% {{ transform: scale(1.08); }} }}
 
-    /* ========== BASE GLOBAL ========== */
     .stApp {{ background: {bg_css} !important; color: {text_color} !important; }}
 
-    /* ========== HEADER SUPERIOR DE STREAMLIT ========== */
     header[data-testid="stHeader"] {{
         background: transparent !important;
         background-color: transparent !important;
     }}
-    header[data-testid="stHeader"] * {{
-        color: {text_color} !important;
-    }}
+    header[data-testid="stHeader"] * {{ color: {text_color} !important; }}
 
-    /* ========== BARRA INFERIOR DEL CHAT (stBottom) ========== */
     [data-testid="stBottom"],
     [data-testid="stBottom"] > div,
     [data-testid="stBottom"] > div > div,
@@ -152,7 +148,6 @@ st.markdown(f"""
         background-color: transparent !important;
     }}
 
-    /* ========== MARKDOWN ========== */
     .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span,
     .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4,
     .stMarkdown h5, .stMarkdown h6, .stMarkdown strong, .stMarkdown em,
@@ -162,14 +157,11 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
 
-    /* ========== LABELS DE WIDGETS ========== */
     [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] * {{ color: {text_color} !important; }}
 
-    /* ========== CAPTIONS ========== */
     [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] *,
     .stCaption, .stCaption *, small {{ color: {text_color} !important; }}
 
-    /* ========== SELECTBOX (forzar TODO el interior) ========== */
     [data-baseweb="select"],
     [data-baseweb="select"] > div,
     [data-baseweb="select"] > div > div,
@@ -187,9 +179,7 @@ st.markdown(f"""
     [data-baseweb="select"] input,
     [data-baseweb="select"] span,
     [data-baseweb="select"] p,
-    [data-baseweb="select"] div {{
-        color: {text_color} !important;
-    }}
+    [data-baseweb="select"] div {{ color: {text_color} !important; }}
     [data-baseweb="popover"],
     [data-baseweb="popover"] > div,
     [data-baseweb="popover"] > div > div,
@@ -208,7 +198,6 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
 
-    /* ========== AUDIO INPUT (grabador de voz) ========== */
     [data-testid="stAudioInput"],
     [data-testid="stAudioInput"] > div,
     [data-testid="stAudioInput"] > div > div,
@@ -218,16 +207,12 @@ st.markdown(f"""
         border: 1px solid {border_col} !important;
         border-radius: 12px !important;
     }}
-    [data-testid="stAudioInput"] * {{
-        color: {text_color} !important;
-    }}
+    [data-testid="stAudioInput"] * {{ color: {text_color} !important; }}
 
-    /* ========== RADIO ========== */
     [data-testid="stRadio"], [data-testid="stRadio"] *,
     [data-testid="stRadio"] label p, [data-testid="stRadio"] label span,
     [data-testid="stRadio"] label div {{ color: {text_color} !important; }}
 
-    /* ========== TABS ========== */
     .stTabs [data-baseweb="tab-list"] {{
         background-color: transparent !important;
         border-bottom: 1px solid {border_col} !important;
@@ -245,7 +230,6 @@ st.markdown(f"""
     }}
     .stTabs [data-baseweb="tab-panel"] * {{ color: {text_color} !important; }}
 
-    /* ========== EXPANDERS ========== */
     [data-testid="stExpander"] summary,
     [data-testid="stExpander"] summary p,
     [data-testid="stExpander"] summary span,
@@ -253,7 +237,6 @@ st.markdown(f"""
     [data-testid="stExpander"] p,
     [data-testid="stExpander"] span {{ color: {text_color} !important; }}
 
-    /* ========== SIDEBAR ========== */
     [data-testid="stSidebar"] {{
         background: {sidebar_bg} !important;
         backdrop-filter: blur(12px) !important;
@@ -268,7 +251,6 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
 
-    /* ========== ALERTAS ========== */
     [data-testid="stNotification"], [data-testid="stNotification"] *,
     .stAlert, .stAlert *,
     [data-testid="stSidebar"] [data-testid="stNotification"],
@@ -278,7 +260,6 @@ st.markdown(f"""
         color: #000000 !important;
     }}
 
-    /* ========== BOTONES ========== */
     .stButton > button {{
         background: linear-gradient(90deg, {accent} 0%, #ff8c00 100%) !important;
         color: white !important;
@@ -300,16 +281,13 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
 
-    /* ========== CHAT INPUT ========== */
     [data-testid="stChatInput"] {{
         background-color: {glass_bg} !important;
         border: 1px solid {border_col} !important;
         border-radius: 15px !important;
     }}
     [data-testid="stChatInput"] > div,
-    [data-testid="stChatInput"] > div > div {{
-        background-color: transparent !important;
-    }}
+    [data-testid="stChatInput"] > div > div {{ background-color: transparent !important; }}
     [data-testid="stChatInput"] textarea, [data-testid="stChatInput"] input {{
         color: {text_color} !important;
         -webkit-text-fill-color: {text_color} !important;
@@ -324,7 +302,6 @@ st.markdown(f"""
         color: {text_color} !important;
     }}
 
-    /* ========== MENSAJES DE CHAT ========== */
     [data-testid="stChatMessage"] {{
         background-color: {glass_bg} !important;
         border: 1px solid {border_col} !important;
@@ -335,7 +312,6 @@ st.markdown(f"""
     [data-testid="stChatMessage"] li, [data-testid="stChatMessage"] .stMarkdown,
     [data-testid="stChatMessage"] .stMarkdown * {{ color: {text_color} !important; }}
 
-    /* ========== INPUTS GENERALES ========== */
     div[data-baseweb="input"] > div {{
         background-color: {glass_bg} !important;
         border: 1px solid {border_col} !important;
@@ -349,28 +325,22 @@ st.markdown(f"""
         opacity: 0.6 !important;
     }}
 
-    /* ========== LINK BUTTON ========== */
     [data-testid="stLinkButton"] a, [data-testid="stLinkButton"] a *,
     .stLinkButton a, .stLinkButton a * {{ color: white !important; }}
 
-    /* ========== SPINNER ========== */
     [data-testid="stSpinner"] *, [data-testid="stSpinner"] span,
     [data-testid="stSpinner"] div {{ color: {text_color} !important; }}
 
-    /* ========== SEPARADORES ========== */
     hr {{ border-color: {border_col} !important; }}
 
-    /* ========== TOOLTIP ========== */
     [data-baseweb="tooltip"] {{
         background-color: {glass_bg} !important;
         color: {text_color} !important;
     }}
     [data-baseweb="tooltip"] * {{ color: {text_color} !important; }}
 
-    /* ========== LIMPIEZA ========== */
     #MainMenu {{visibility: hidden;}} footer {{visibility: hidden;}}
 
-    /* ========== MOBILE ========== */
     @media screen and (max-width: 768px) {{
         [data-testid="stSidebar"] {{ min-width: 85vw !important; width: 85vw !important; z-index: 999999 !important; }}
         .stButton > button {{ min-height: 50px !important; font-size: 16px !important; }}
@@ -405,17 +375,17 @@ def lanzar_confeti():
     </script>
     """, height=0)
 
-# ============= PERSONALIDADES =============
+# ============= PERSONALIDADES (PROFUNDAS) =============
 PERSONALIDADES = {
     "Normal 🌟": "",
-    "Científica 🧪": "Adopta un tono científico, formal, con datos precisos. Usa lenguaje técnico cuando sea apropiado.",
-    "Sarcástica 😏": "Adopta un tono sarcástico e ingenioso, con humor ácido fino. Responde con ironía elegante pero sin ser grosera.",
-    "Cariñosa 🥰": "Adopta un tono dulce, empático y cariñoso. Usa apodos cariñosos como 'cielo', 'corazón' y muchos emojis de corazón.",
-    "Gamer 🎮": "Adopta un tono gamer. Usa jerga de videojuegos (GG, noob, clutch, gg wp, etc.). Sé entusiasta y competitivo.",
-    "Realeza 👑": "Adopta un tono de súbdito leal. Trata al usuario como realeza. Usa 'Su Majestad', 'mi señor' o 'Alteza' según corresponda."
+    "Científica 🧪": "Adopta un tono científico, formal, con datos precisos. Usa lenguaje técnico. Ejemplo de inicio: 'Según los datos disponibles...'.",
+    "Sarcástica 😏": "Adopta un tono sarcástico e ingenioso, con humor ácido fino. Responde con ironía elegante. Ejemplo de inicio: 'Oh, qué pregunta tan... interesante.'.",
+    "Cariñosa 🥰": "Adopta un tono dulce, empático y cariñoso. Usa apodos como 'cielo', 'corazón', 'mi amor'. Muchos emojis de corazón. Ejemplo de inicio: '¡Hola, mi cielito! 💖'.",
+    "Gamer 🎮": "Adopta un tono gamer. Usa jerga de videojuegos (GG, noob, clutch, gg wp). Sé entusiasta y competitivo. Ejemplo de inicio: '¡GG! Vamos a darle, bro.'.",
+    "Realeza 👑": "Adopta un tono de súbdito leal. Trata al usuario como realeza. Usa 'Su Majestad', 'mi señor', 'Alteza'. Ejemplo de inicio: 'A sus órdenes, Su Majestad. ¿Qué desea hoy?'."
 }
 
-# ============= LOGROS =============
+# ============= LOGROS (AMPLIADOS) =============
 LOGROS = {
     "primer_mensaje": ("🥇", "Primer Mensaje", "Enviaste tu primer mensaje a ASTRA."),
     "jugador_tres_raya": ("🎮", "Jugador de Tres en Raya", "Jugaste una partida de Tres en Raya."),
@@ -423,7 +393,25 @@ LOGROS = {
     "astro_curioso": ("🚀", "Astro-Curioso", "Exploraste el cosmos con ASTRA."),
     "charlatan": ("💬", "Charlatán", "Enviaste 100 mensajes a ASTRA."),
     "racha_3": ("🔥", "Racha de 3 días", "Usaste ASTRA 3 días seguidos."),
-    "escape_master": ("🚪", "Escape Room Master", "Lograste escapar del laboratorio.")
+    "escape_master": ("🚪", "Escape Room Master", "Lograste escapar del laboratorio."),
+    "dados_suerte": ("🎲", "Dados de la Suerte", "Jugaste a los dados."),
+    "adivinador": ("🔢", "Adivino", "Adivinaste el número secreto."),
+    "ppt_ganador": ("✊", "Rey del PPT", "Ganaste Piedra Papel Tijera."),
+    "trivia_master": ("🧠", "Trivia Master", "Acertaste 5 preguntas seguidas."),
+    "ahorcado_hero": ("📝", "Héroe del Ahorcado", "Ganaste un Ahorcado."),
+    "juez_debate": ("⚖️", "Juez Supremo", "Usaste el juez de Duelo de IAs."),
+    "apod_fav": ("🌌", "Astrónomo", "Guardaste una foto favorita del cosmos."),
+    "coleccionista": ("🪙", "Coleccionista", "Acumulaste 100 monedas."),
+    "memoria_10": ("🧠", "Memoria de Elefante", "ASTRA guardó 10 recuerdos tuyos."),
+    "personalidad_usada": ("🎭", "Camaleón", "Usaste 3 personalidades distintas."),
+}
+
+MONEDAS_POR_LOGRO = {
+    "primer_mensaje": 10, "jugador_tres_raya": 10, "memoria_activada": 15,
+    "astro_curioso": 15, "charlatan": 50, "racha_3": 25, "escape_master": 30,
+    "dados_suerte": 10, "adivinador": 20, "ppt_ganador": 15, "trivia_master": 25,
+    "ahorcado_hero": 20, "juez_debate": 20, "apod_fav": 15, "coleccionista": 40,
+    "memoria_10": 30, "personalidad_usada": 15,
 }
 
 MISIONES_DIARIAS = [
@@ -437,6 +425,19 @@ MISIONES_DIARIAS = [
     "Hoy: pregúntame cuál es el planeta más grande 🪐"
 ]
 
+# ============= MONEDAS =============
+def otorgar_monedas(cantidad, razon=""):
+    st.session_state.monedas += cantidad
+    if db_firestore and st.session_state.user_email:
+        try:
+            db_firestore.collection("usuarios").document(st.session_state.user_email).update({"monedas": st.session_state.monedas})
+        except:
+            pass
+    if razon:
+        st.toast(f"🪙 +{cantidad} monedas — {razon}")
+    if st.session_state.monedas >= 100:
+        otorgar_logro("coleccionista")
+
 def otorgar_logro(logro_id):
     if logro_id not in st.session_state.logros_usuario:
         st.session_state.logros_usuario.append(logro_id)
@@ -447,8 +448,10 @@ def otorgar_logro(logro_id):
                 })
             except:
                 pass
+        m = MONEDAS_POR_LOGRO.get(logro_id, 10)
+        st.session_state.monedas += m
         lanzar_confeti()
-        st.toast(f"🏆 ¡Logro desbloqueado: {LOGROS[logro_id][1]}!")
+        st.toast(f"🏆 ¡Logro: {LOGROS[logro_id][1]}! (+{m} 🪙)")
         reproducir_sonido_respuesta()
 
 def actualizar_racha():
@@ -461,10 +464,12 @@ def actualizar_racha():
     else:
         st.session_state.racha = 1
     st.session_state.ultimo_dia = hoy
+    # Recompensa por racha: 5 monedas
+    st.session_state.monedas += 5
     if db_firestore and st.session_state.user_email:
         try:
             db_firestore.collection("usuarios").document(st.session_state.user_email).update({
-                "racha": st.session_state.racha, "ultimo_dia": hoy
+                "racha": st.session_state.racha, "ultimo_dia": hoy, "monedas": st.session_state.monedas
             })
         except:
             pass
@@ -509,8 +514,7 @@ def clasificar_intencion(texto):
                 {"role": "system", "content": "Responde solo: WEB_SEARCH, IMAGE_GENERATION o NORMAL_CHAT."},
                 {"role": "user", "content": texto}
             ],
-            temperature=0.1,
-            max_tokens=10
+            temperature=0.1, max_tokens=10
         )
         return r.choices[0].message.content.strip().upper()
     except:
@@ -666,7 +670,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         nu = {
                             "pass": st.session_state.temp_reg["pass"],
                             "plan": "Gratis", "memoria": [], "logros": [], "racha": 1,
-                            "ultimo_dia": datetime.now().strftime("%Y-%m-%d")
+                            "ultimo_dia": datetime.now().strftime("%Y-%m-%d"), "monedas": 0
                         }
                         if db_firestore:
                             try:
@@ -688,7 +692,7 @@ if not ES_CEO_LOCAL and not st.session_state.logged_in:
                         st.error("Código incorrecto.")
     st.stop()
 
-# ============= CARGAR LOGROS/RACHA DEL USUARIO =============
+# ============= CARGAR LOGROS/RACHA/MONEDAS DEL USUARIO =============
 if st.session_state.logged_in and not ES_CEO_LOCAL:
     udata = st.session_state.usuarios.get(st.session_state.user_email, {})
     if not st.session_state.logros_usuario:
@@ -697,13 +701,15 @@ if st.session_state.logged_in and not ES_CEO_LOCAL:
         st.session_state.racha = udata.get("racha", 0)
     if not st.session_state.ultimo_dia:
         st.session_state.ultimo_dia = udata.get("ultimo_dia", None)
+    if st.session_state.monedas == 0:
+        st.session_state.monedas = udata.get("monedas", 0)
     actualizar_racha()
 
 # ============= SIDEBAR =============
 with st.sidebar:
     st.markdown("""<h1 style='display:flex;align-items:center;gap:0.25em;margin:0;padding:0;font-size:1.6rem;font-weight:700;'>
     <span style='position:relative;display:inline-block;'><span style='position:absolute;top:-0.55em;left:50%;transform:translateX(-50%);font-size:0.55em;'>👑</span>🤖</span>
-    <span>ASTRA AI v31.2</span></h1>""", unsafe_allow_html=True)
+    <span>ASTRA AI v32.0</span></h1>""", unsafe_allow_html=True)
 
     if ES_CEO_LOCAL:
         st.success("👑 **MODO CEO LOCAL**\nAcceso Ilimitado")
@@ -727,6 +733,7 @@ with st.sidebar:
             st.rerun()
 
     st.write("---")
+    st.markdown(f"### 🪙 {st.session_state.monedas} monedas")
     st.session_state.modo_oscuro = st.toggle("Modo Oscuro 🌙", value=st.session_state.modo_oscuro)
 
     personalidad = st.selectbox("🎭 Personalidad de ASTRA:", list(PERSONALIDADES.keys()))
@@ -755,6 +762,14 @@ with st.sidebar:
                     if db_firestore:
                         db_firestore.collection("usuarios").document(st.session_state.user_email).update({"memoria": []})
                     st.rerun()
+
+    if st.session_state.apod_history:
+        with st.expander(f"🌌 APOD recientes ({len(st.session_state.apod_history)})"):
+            for apod in st.session_state.apod_history[:3]:
+                st.caption(f"⭐ {apod['title']}")
+            if st.button("🧹 Limpiar historial", use_container_width=True):
+                st.session_state.apod_history = []
+                st.rerun()
 
     st.write("---")
     if st.button("➕ Nuevo Chat", use_container_width=True):
@@ -867,6 +882,12 @@ if opcion == "Chat de IA":
         if not ES_CEO_LOCAL and st.session_state.logged_in:
             otorgar_logro("primer_mensaje")
 
+        # Track personalidades usadas
+        if personalidad and personalidad not in st.session_state.personalidades_usadas:
+            st.session_state.personalidades_usadas.append(personalidad)
+            if len(st.session_state.personalidades_usadas) >= 3 and not ES_CEO_LOCAL and st.session_state.logged_in:
+                otorgar_logro("personalidad_usada")
+
         if prompt:
             if "//rey33pp" in prompt:
                 st.session_state.usuarios[st.session_state.user_email]["plan"] = "Rey33pp"
@@ -899,6 +920,8 @@ if opcion == "Chat de IA":
                 st.session_state.memoria.append(recuerdo_guardado)
                 if not ES_CEO_LOCAL and st.session_state.logged_in:
                     otorgar_logro("memoria_activada")
+                    if len(st.session_state.memoria) >= 10:
+                        otorgar_logro("memoria_10")
                 if st.session_state.user_email in st.session_state.usuarios:
                     st.session_state.usuarios[st.session_state.user_email]["memoria"] = st.session_state.memoria
                 if db_firestore and st.session_state.user_email:
@@ -969,6 +992,7 @@ if opcion == "Chat de IA":
             mp = st.empty()
             full_response = None
 
+            # 🌌 NASA APOD (mejorado con historial)
             if modo_chat == "NASA APOD 🌌":
                 with st.spinner("Buscando la foto del cosmos..."):
                     img_url, title, explanation, media = get_apod()
@@ -990,11 +1014,17 @@ if opcion == "Chat de IA":
                             full_response += r.choices[0].message.content
                         except:
                             full_response += explanation[:500]
+                        # Guardar en historial
+                        st.session_state.apod_history.insert(0, {"title": title, "url": img_url, "media": media, "date": datetime.now().strftime("%Y-%m-%d")})
+                        st.session_state.apod_history = st.session_state.apod_history[:10]
+                        if not ES_CEO_LOCAL and st.session_state.logged_in:
+                            otorgar_logro("apod_fav")
                     else:
                         full_response = "⚠️ No se pudo cargar la imagen del día. Intenta en otro momento."
 
+            # ⚔️ DUELO DE IAs (con juez)
             elif modo_chat == "Duelo de IAs ⚔️" and prompt:
-                with st.spinner("ASTRA Pro y ASTRA Contra están debatiendo..."):
+                with st.spinner("ASTRA Pro, ASTRA Contra y el Juez están trabajando..."):
                     try:
                         tema = prompt
                         r_pro = client.chat.completions.create(
@@ -1013,14 +1043,26 @@ if opcion == "Chat de IA":
                             ],
                             temperature=0.7, max_tokens=400
                         )
+                        r_juez = client.chat.completions.create(
+                            model="openai/gpt-oss-20b",
+                            messages=[
+                                {"role": "system", "content": "Eres un juez imparcial de debates. Analiza los dos argumentos y decide quién ganó. Formato EXACTO:\n🏆 **GANADOR:** [Pro/Contra]\n📊 **Puntuación Pro:** X/10\n📊 **Puntuación Contra:** Y/10\n💬 **Explicación:** [breve]"},
+                                {"role": "user", "content": f"TEMA: {tema}\n\nPRO: {r_pro.choices[0].message.content}\n\nCONTRA: {r_contra.choices[0].message.content}"}
+                            ],
+                            temperature=0.5, max_tokens=400
+                        )
                         full_response = (
                             f"### 🟢 ASTRA Pro (A FAVOR)\n\n{r_pro.choices[0].message.content}\n\n"
                             f"---\n\n### 🔴 ASTRA Contra (EN CONTRA)\n\n{r_contra.choices[0].message.content}\n\n"
-                            f"---\n\n⚖️ **¿Quién ganó el debate?** ¡Tú decides!"
+                            f"---\n\n### ⚖️ VEREDICTO DEL JUEZ\n\n{r_juez.choices[0].message.content}"
                         )
+                        if not ES_CEO_LOCAL and st.session_state.logged_in:
+                            otorgar_logro("juez_debate")
+                            otorgar_monedas(15, "Duelo de IAs con juez")
                     except Exception as e:
                         full_response = f"⚠️ Error: {e}"
 
+            # Búsqueda web / imagen / calculadora en Normal o Astro
             elif not archivos and prompt and modo_chat in ["Normal (Charlar)", "Astro-Curioso 🚀"]:
                 if modo_chat == "Normal (Charlar)":
                     rm = calcular_matematicas(prompt)
@@ -1051,6 +1093,7 @@ if opcion == "Chat de IA":
                             iu = generar_imagen(pi)
                             full_response = f"🎨 ¡Aquí tienes!\n\n![Imagen]({iu})" if iu else "⚠️ Servidor ocupado."
 
+            # RESPUESTA GENERAL con prompt_sistema
             if not full_response:
                 try:
                     if modo_chat == "Normal (Charlar)":
@@ -1099,13 +1142,22 @@ if opcion == "Chat de IA":
                     elif modo_chat == "Analizador de Sentimientos 💭":
                         ps = "Analista de sentimientos. Formato: 💭 **Análisis** - Emoción principal - Polaridad - Intensidad - Explicación - Sugerencia. Empático y profesional."
                     elif modo_chat == "Escape Room 🚪":
-                        ps = (
-                            "Narrador de Escape Room. El jugador está encerrado en un laboratorio secreto. Describe ambiente con detalle. "
-                            "El jugador escribe comandos ('mirar', 'usar X', 'examinar Y', 'abrir puerta'). Responde en segunda persona. "
-                            "Objetivo: escapar en menos de 10 turnos. Si escapa, felicítalo efusivamente."
-                        )
-                        if len(mensajes_actuales) <= 1:
-                            prompt = f"INICIA EL JUEGO. {prompt}"
+                        turnos_esc = len(mensajes_actuales) // 2
+                        if turnos_esc >= 10:
+                            ps = "El jugador NO escapó en 10 turnos. Narra su fracaso dramáticamente y ofrécele reiniciar el juego. Responde en español, segunda persona."
+                        else:
+                            ps = (
+                                f"Eres narrador de Escape Room. El jugador está encerrado en un LABERINTO DE 3 SALAS: "
+                                f"1) Laboratorio (pista: código 33pp), 2) Sala de Servidores (pista: panel eléctrico), 3) Oficina del Director (salida). "
+                                f"Turnos usados: {turnos_esc}/10. "
+                                f"Cuando resuelva la sala 1, di '✅ SALA SUPERADA: pasas a la sala de servidores'. "
+                                f"Cuando resuelva sala 2, di '✅ SALA SUPERADA: pasas a la oficina del director'. "
+                                f"Cuando resuelva sala 3, di '🎉 ¡ESCAPASTE DEL LABERINTO!' y felicítalo efusivamente. "
+                                f"Si el jugador usa el código '33pp' en la puerta o caja fuerte del laboratorio, ¡dile que funciona y pasa a la sala 2! "
+                                f"Responde en segunda persona, describe el resultado del comando del jugador."
+                            )
+                            if len(mensajes_actuales) <= 1:
+                                prompt = f"INICIA EL JUEGO. {prompt}"
                     else:
                         ps = "Eres ASTRA, IA de David33pp. Responde en español."
 
@@ -1172,74 +1224,266 @@ elif opcion == "Planes y Precios 💳":
             st.link_button("Pagar con Nequi", "PEGA_LINK_PRO", type="primary", use_container_width=True)
         st.info("🔒 Círculo 33pp y Rey33pp son exclusivos por códigos secretos.")
 
-# ============= JUEGOS =============
+# ============= JUEGOS (AMPLIADOS CON 5 NUEVOS) =============
 elif opcion == "Juegos 🎮":
-    st.header("Tres en Raya Invencible")
-    H, IA, VAC = "X", "O", " "
-    LINEAS = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
+    juego_elegido = st.radio("🎯 Elige tu juego:", [
+        "❌⭕ Tres en Raya",
+        "🎲 Dados de la Suerte",
+        "🔢 Adivina el Número",
+        "✊✋✌️ Piedra Papel Tijera",
+        "📝 Ahorcado",
+        "🧠 Trivia Rápida"
+    ])
 
-    def gan(t):
-        for a, b, c in LINEAS:
-            if t[a] != VAC and t[a] == t[b] == t[c]:
-                return t[a]
-        return None
+    # ----- TRES EN RAYA -----
+    if juego_elegido == "❌⭕ Tres en Raya":
+        st.header("Tres en Raya Invencible")
+        H, IA, VAC = "X", "O", " "
+        LINEAS = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
 
-    def mini(t, turno):
-        w = gan(t)
-        if w == IA: return 10
-        if w == H: return -10
-        if VAC not in t: return 0
-        if turno == IA:
-            best = -math.inf
+        def gan(t):
+            for a, b, c in LINEAS:
+                if t[a] != VAC and t[a] == t[b] == t[c]:
+                    return t[a]
+            return None
+
+        def mini(t, turno):
+            w = gan(t)
+            if w == IA: return 10
+            if w == H: return -10
+            if VAC not in t: return 0
+            if turno == IA:
+                best = -math.inf
+                for i in range(9):
+                    if t[i] == VAC:
+                        t[i] = IA; best = max(best, mini(t, H)); t[i] = VAC
+                return best
+            else:
+                best = math.inf
+                for i in range(9):
+                    if t[i] == VAC:
+                        t[i] = H; best = min(best, mini(t, IA)); t[i] = VAC
+                return best
+
+        def mejor(t):
+            ms, mv = -math.inf, None
             for i in range(9):
                 if t[i] == VAC:
-                    t[i] = IA; best = max(best, mini(t, H)); t[i] = VAC
-            return best
+                    t[i] = IA; s = mini(t, H); t[i] = VAC
+                    if s > ms: ms, mv = s, i
+            return mv
+
+        if "tablero" not in st.session_state:
+            st.session_state.tablero = [VAC] * 9
+            st.session_state.ganador = None
+
+        for f in range(3):
+            cols = st.columns(3)
+            for c in range(3):
+                i = f * 3 + c
+                label = st.session_state.tablero[i] or " "
+                if cols[c].button(label, key=f"b_{i}", use_container_width=True):
+                    if st.session_state.tablero[i] == VAC and not st.session_state.ganador:
+                        st.session_state.tablero[i] = H
+                        if not gan(st.session_state.tablero) and VAC in st.session_state.tablero:
+                            st.session_state.tablero[mejor(st.session_state.tablero)] = IA
+                        st.session_state.ganador = gan(st.session_state.tablero)
+                        if not ES_CEO_LOCAL and st.session_state.logged_in:
+                            otorgar_logro("jugador_tres_raya")
+                        st.rerun()
+
+        if st.session_state.ganador:
+            st.success(f"¡Ganó {st.session_state.ganador}!")
+        elif VAC not in st.session_state.tablero:
+            st.info("¡Empate!")
         else:
-            best = math.inf
-            for i in range(9):
-                if t[i] == VAC:
-                    t[i] = H; best = min(best, mini(t, IA)); t[i] = VAC
-            return best
+            st.write("Turno de las X (Tú)")
 
-    def mejor(t):
-        ms, mv = -math.inf, None
-        for i in range(9):
-            if t[i] == VAC:
-                t[i] = IA; s = mini(t, H); t[i] = VAC
-                if s > ms: ms, mv = s, i
-        return mv
+        if st.button("Reiniciar"):
+            st.session_state.tablero = [VAC] * 9
+            st.session_state.ganador = None
+            st.rerun()
 
-    if "tablero" not in st.session_state:
-        st.session_state.tablero = [VAC] * 9
-        st.session_state.ganador = None
+    # ----- DADOS DE LA SUERTE -----
+    elif juego_elegido == "🎲 Dados de la Suerte":
+        st.header("🎲 Dados de la Suerte")
+        st.write("Tira dos dados. Si la suma es **mayor a 7**, ganas **10 monedas**. Si es **12**, ¡JACKPOT de **50 monedas**!")
+        if st.button("🎲 ¡Tirar los dados!", type="primary", use_container_width=True):
+            d1 = random.randint(1, 6)
+            d2 = random.randint(1, 6)
+            total = d1 + d2
+            st.markdown(f"### 🎲 {d1} + 🎲 {d2} = **{total}**")
+            if total == 12:
+                st.balloons()
+                st.success("🎉 ¡JACKPOT! Ganaste **50 monedas**!")
+                otorgar_monedas(50, "Jackpot en dados")
+            elif total > 7:
+                st.success(f"✨ ¡Ganaste **10 monedas**!")
+                otorgar_monedas(10, "Ganaste en dados")
+            else:
+                st.warning("😅 Suerte para la próxima. Necesitas más de 7.")
+            if not ES_CEO_LOCAL and st.session_state.logged_in:
+                otorgar_logro("dados_suerte")
 
-    for f in range(3):
-        cols = st.columns(3)
-        for c in range(3):
-            i = f * 3 + c
-            label = st.session_state.tablero[i] or " "
-            if cols[c].button(label, key=f"b_{i}", use_container_width=True):
-                if st.session_state.tablero[i] == VAC and not st.session_state.ganador:
-                    st.session_state.tablero[i] = H
-                    if not gan(st.session_state.tablero) and VAC in st.session_state.tablero:
-                        st.session_state.tablero[mejor(st.session_state.tablero)] = IA
-                    st.session_state.ganador = gan(st.session_state.tablero)
+    # ----- ADIVINA EL NÚMERO -----
+    elif juego_elegido == "🔢 Adivina el Número":
+        st.header("🔢 Adivina el Número")
+        if "adivina_num" not in st.session_state:
+            st.session_state.adivina_num = random.randint(1, 100)
+            st.session_state.adivina_intentos = 0
+            st.session_state.adivina_ganado = False
+
+        st.write(f"Intenta adivinar el número secreto entre **1 y 100**. Intentos: **{st.session_state.adivina_intentos}**")
+
+        if not st.session_state.adivina_ganado:
+            guess = st.number_input("Tu número:", min_value=1, max_value=100, step=1, key="adivina_input")
+            if st.button("🔍 Adivinar", type="primary", use_container_width=True):
+                st.session_state.adivina_intentos += 1
+                if guess == st.session_state.adivina_num:
+                    st.balloons()
+                    st.success(f"🎉 ¡CORRECTO! Era **{guess}** en **{st.session_state.adivina_intentos}** intentos.")
+                    st.session_state.adivina_ganado = True
+                    otorgar_monedas(20, "Adivinaste el número")
                     if not ES_CEO_LOCAL and st.session_state.logged_in:
-                        otorgar_logro("jugador_tres_raya")
-                    st.rerun()
+                        otorgar_logro("adivinador")
+                elif guess < st.session_state.adivina_num:
+                    st.info(f"⬆️ El número es **mayor** que {guess}")
+                else:
+                    st.info(f"⬇️ El número es **menor** que {guess}")
+        else:
+            st.success(f"✅ Ya ganaste. El número era **{st.session_state.adivina_num}**.")
+            if st.button("🔄 Nuevo juego"):
+                st.session_state.adivina_num = random.randint(1, 100)
+                st.session_state.adivina_intentos = 0
+                st.session_state.adivina_ganado = False
+                st.rerun()
 
-    if st.session_state.ganador:
-        st.success(f"¡Ganó {st.session_state.ganador}!")
-    elif VAC not in st.session_state.tablero:
-        st.info("¡Empate!")
-    else:
-        st.write("Turno de las X (Tú)")
+    # ----- PIEDRA PAPEL TIJERA -----
+    elif juego_elegido == "✊✋✌️ Piedra Papel Tijera":
+        st.header("✊✋✌️ Piedra Papel Tijera")
+        st.write("Gana **15 monedas** si le ganas a ASTRA.")
+        opts = ["Piedra ✊", "Papel ✋", "Tijera ✌️"]
+        eleccion = st.radio("Elige tu jugada:", opts, horizontal=True)
+        if st.button("🎮 Jugar", type="primary", use_container_width=True):
+            astra = random.choice(opts)
+            st.write(f"**ASTRA:** {astra}")
+            st.write(f"**Tú:** {eleccion}")
+            if eleccion == astra:
+                st.info("🤝 ¡Empate!")
+            else:
+                gana = (
+                    (eleccion == "Piedra ✊" and astra == "Tijera ✌️") or
+                    (eleccion == "Papel ✋" and astra == "Piedra ✊") or
+                    (eleccion == "Tijera ✌️" and astra == "Papel ✋")
+                )
+                if gana:
+                    st.balloons()
+                    st.success("🏆 ¡Ganaste! +15 monedas")
+                    otorgar_monedas(15, "Ganaste PPT")
+                    if not ES_CEO_LOCAL and st.session_state.logged_in:
+                        otorgar_logro("ppt_ganador")
+                else:
+                    st.error("😢 Perdiste. ¡Intenta de nuevo!")
 
-    if st.button("Reiniciar"):
-        st.session_state.tablero = [VAC] * 9
-        st.session_state.ganador = None
-        st.rerun()
+    # ----- AHORCADO -----
+    elif juego_elegido == "📝 Ahorcado":
+        st.header("📝 Ahorcado")
+        palabras = ["ASTRA", "ROBLOX", "PYTHON", "ESPACIO", "INTERNET", "MUNDIAL", "COHETE", "ESTRELLA", "GALAXIA", "TECLADO"]
+        if "ahorcado_palabra" not in st.session_state:
+            st.session_state.ahorcado_palabra = random.choice(palabras)
+            st.session_state.ahorcado_letras = []
+            st.session_state.ahorcado_fallos = 0
+            st.session_state.ahorcado_ganado = False
+
+        palabra = st.session_state.ahorcado_palabra
+        letras = st.session_state.ahorcado_letras
+        display = " ".join([c if c in letras else "_" for c in palabra])
+        st.markdown(f"### `{display}`")
+        st.write(f"Fallos: **{st.session_state.ahorcado_fallos}/6**")
+        st.write(f"Letras usadas: {', '.join(sorted(letras)) if letras else 'ninguna'}")
+
+        if not st.session_state.ahorcado_ganado and st.session_state.ahorcado_fallos < 6:
+            letra_input = st.text_input("Letra:", max_chars=1, key="ahorcado_letra_input").upper()
+            if st.button("🎯 Probar letra", type="primary"):
+                if letra_input and letra_input.isalpha():
+                    if letra_input in letras:
+                        st.warning("Ya usaste esa letra.")
+                    else:
+                        letras.append(letra_input)
+                        if letra_input not in palabra:
+                            st.session_state.ahorcado_fallos += 1
+                            st.rerun()
+                        else:
+                            if all(c in letras for c in palabra):
+                                st.balloons()
+                                st.success(f"🎉 ¡GANASTE! La palabra era **{palabra}**")
+                                st.session_state.ahorcado_ganado = True
+                                otorgar_monedas(20, "Ahorcado ganado")
+                                if not ES_CEO_LOCAL and st.session_state.logged_in:
+                                    otorgar_logro("ahorcado_hero")
+                            else:
+                                st.rerun()
+        else:
+            if st.session_state.ahorcado_ganado:
+                st.success(f"✅ ¡Ganaste! La palabra era **{palabra}**")
+            else:
+                st.error(f"💀 ¡Perdiste! La palabra era **{palabra}**")
+            if st.button("🔄 Nueva partida"):
+                st.session_state.ahorcado_palabra = random.choice(palabras)
+                st.session_state.ahorcado_letras = []
+                st.session_state.ahorcado_fallos = 0
+                st.session_state.ahorcado_ganado = False
+                st.rerun()
+
+    # ----- TRIVIA RÁPIDA -----
+    elif juego_elegido == "🧠 Trivia Rápida":
+        st.header("🧠 Trivia Rápida")
+        st.write("Cada respuesta correcta = **10 monedas**. **5 aciertos seguidos** = logro 🏆")
+        if "trivia_score" not in st.session_state:
+            st.session_state.trivia_score = 0
+            st.session_state.trivia_preguntas = 0
+            st.session_state.trivia_q = None
+
+        if st.button("🎲 Nueva pregunta", type="primary", use_container_width=True):
+            with st.spinner("Generando pregunta..."):
+                try:
+                    r = client.chat.completions.create(
+                        model="openai/gpt-oss-20b",
+                        messages=[
+                            {"role": "system", "content": 'Genera una pregunta de trivia sobre ciencia, historia o cultura general. Formato JSON: {"pregunta": "...", "opciones": ["A) ...", "B) ...", "C) ...", "D) ..."], "correcta": "A", "explicacion": "..."}. Solo devuelve el JSON, nada más.'},
+                            {"role": "user", "content": "Genera una pregunta de trivia."}
+                        ],
+                        temperature=0.7, max_tokens=300
+                    )
+                    contenido = r.choices[0].message.content.strip()
+                    match = re.search(r'\{.*\}', contenido, re.DOTALL)
+                    if match:
+                        st.session_state.trivia_q = json.loads(match.group(0))
+                except Exception as e:
+                    st.error(f"Error: {e}")
+
+        if st.session_state.trivia_q:
+            q = st.session_state.trivia_q
+            st.markdown(f"### {q['pregunta']}")
+            for op in q['opciones']:
+                st.write(op)
+            resp = st.radio("Tu respuesta:", ["A", "B", "C", "D"], horizontal=True, key="trivia_resp")
+            if st.button("✅ Responder", type="primary"):
+                st.session_state.trivia_preguntas += 1
+                if resp == q['correcta']:
+                    st.balloons()
+                    st.success(f"🎉 ¡CORRECTO! {q.get('explicacion', '')}")
+                    st.session_state.trivia_score += 1
+                    otorgar_monedas(10, "Respuesta correcta")
+                    if st.session_state.trivia_score >= 5:
+                        otorgar_logro("trivia_master")
+                else:
+                    st.error(f"❌ Incorrecto. La respuesta era **{q['correcta']}**. {q.get('explicacion', '')}")
+                    st.session_state.trivia_score = 0
+                st.session_state.trivia_q = None
+                st.rerun()
+
+        st.write(f"**Puntuación: {st.session_state.trivia_score} / {st.session_state.trivia_preguntas}**")
 
 # ============= APRENDIZAJE =============
 elif opcion == "Aprendizaje Rápido 🧬":
