@@ -1435,39 +1435,289 @@ elif opcion == "Juegos 🎮":
                 st.session_state.ahorcado_ganado = False
                 st.rerun()
 
-    # ----- TRIVIA RÁPIDA -----
+       # ----- TRIVIA RÁPIDA (BANCO DE 65 PREGUNTAS ALEATORIAS) -----
     elif juego_elegido == "🧠 Trivia Rápida":
+        BANCO_TRIVIA = [
+            # ===== CIENCIA =====
+            {"pregunta": "¿Cuál es el planeta más grande del Sistema Solar?",
+             "opciones": ["A) Marte", "B) Júpiter", "C) Saturno", "D) Tierra"],
+             "correcta": "B", "explicacion": "Júpiter es el planeta más grande, con más de 1.300 Tierras de tamaño."},
+            {"pregunta": "¿De qué color se ve Marte desde la Tierra?",
+             "opciones": ["A) Azul", "B) Verde", "C) Rojo", "D) Amarillo"],
+             "correcta": "C", "explicacion": "Marte se ve rojo por el óxido de hierro en su superficie."},
+            {"pregunta": "¿Cuántos planetas hay en el Sistema Solar?",
+             "opciones": ["A) 7", "B) 8", "C) 9", "D) 10"],
+             "correcta": "B", "explicacion": "Desde 2006 Plutón dejó de ser planeta, así que quedan 8."},
+            {"pregunta": "¿Qué planeta es famoso por sus anillos?",
+             "opciones": ["A) Marte", "B) Venus", "C) Saturno", "D) Neptuno"],
+             "correcta": "C", "explicacion": "Saturno tiene los anillos más visibles y espectaculares."},
+            {"pregunta": "¿Qué planeta está más cerca del Sol?",
+             "opciones": ["A) Venus", "B) Tierra", "C) Mercurio", "D) Marte"],
+             "correcta": "C", "explicacion": "Mercurio es el más cercano al Sol y el más pequeño de los planetas."},
+            {"pregunta": "¿Cuál es el órgano que bombea la sangre por todo el cuerpo?",
+             "opciones": ["A) El hígado", "B) El corazón", "C) Los pulmones", "D) El estómago"],
+             "correcta": "B", "explicacion": "El corazón late unas 100.000 veces al día para bombear la sangre."},
+            {"pregunta": "¿Qué gas respiramos principalmente del aire?",
+             "opciones": ["A) Dióxido de carbono", "B) Nitrógeno", "C) Oxígeno", "D) Helio"],
+             "correcta": "C", "explicacion": "Nuestro cuerpo necesita oxígeno para vivir; el aire tiene ~21% de oxígeno."},
+            {"pregunta": "¿Cuántos huesos tiene aproximadamente un adulto humano?",
+             "opciones": ["A) 106", "B) 206", "C) 306", "D) 506"],
+             "correcta": "B", "explicacion": "Un adulto tiene 206 huesos; los bebés nacen con más de 300."},
+            {"pregunta": "¿Cuál es el animal terrestre más grande del mundo?",
+             "opciones": ["A) El león", "B) El elefante africano", "C) La jirafa", "D) El rinoceronte"],
+             "correcta": "B", "explicacion": "El elefante africano puede pesar hasta 6 toneladas."},
+            {"pregunta": "¿Cuál es el animal más grande del mundo en el mar?",
+             "opciones": ["A) El tiburón blanco", "B) La ballena azul", "C) El delfín", "D) El pulpo gigante"],
+             "correcta": "B", "explicacion": "La ballena azul es el animal más grande que ha existido, más que los dinosaurios."},
+            {"pregunta": "¿Cuántas patas tiene una araña?",
+             "opciones": ["A) 4", "B) 6", "C) 8", "D) 10"],
+             "correcta": "C", "explicacion": "Las arañas tienen 8 patas; los insectos tienen 6."},
+            {"pregunta": "¿Cuántas patas tiene un pulpo?",
+             "opciones": ["A) 4", "B) 6", "C) 8", "D) 10"],
+             "correcta": "C", "explicacion": "El pulpo tiene 8 tentáculos, por eso también se llama 'pulpo'."},
+            {"pregunta": "¿Qué ave no puede volar y vive en el Polo Sur?",
+             "opciones": ["A) El águila", "B) El pingüino", "C) El loro", "D) El colibrí"],
+             "correcta": "B", "explicacion": "El pingüino nada muy bien pero no puede volar."},
+            {"pregunta": "¿Qué parte del cuerpo usamos para oler?",
+             "opciones": ["A) La boca", "B) Los oídos", "C) La nariz", "D) Los ojos"],
+             "correcta": "C", "explicacion": "La nariz tiene receptores que detectan los olores."},
+            {"pregunta": "¿Cuál es el océano más grande del mundo?",
+             "opciones": ["A) Atlántico", "B) Índico", "C) Pacífico", "D) Ártico"],
+             "correcta": "C", "explicacion": "El Pacífico es más grande que todos los continentes juntos."},
+            {"pregunta": "¿Cómo se llama el proceso por el cual las plantas fabrican su alimento?",
+             "opciones": ["A) Digestión", "B) Fotosíntesis", "C) Respiración", "D) Evaporación"],
+             "correcta": "B", "explicacion": "Las plantas usan luz del sol, agua y CO2 para hacer su alimento: la fotosíntesis."},
+            {"pregunta": "¿Qué fuerza nos mantiene pegados al suelo?",
+             "opciones": ["A) El magnetismo", "B) La gravedad", "C) El viento", "D) La electricidad"],
+             "correcta": "B", "explicacion": "La gravedad de la Tierra nos atrae hacia el suelo."},
+            {"pregunta": "¿Cuál es el estado del agua cuando se congela?",
+             "opciones": ["A) Líquido", "B) Gaseoso", "C) Sólido", "D) Plasma"],
+             "correcta": "C", "explicacion": "Cuando el agua se congela se convierte en hielo, que es sólido."},
+            {"pregunta": "¿Qué animal es conocido como el 'rey de la selva'?",
+             "opciones": ["A) El tigre", "B) El león", "C) El oso", "D) El lobo"],
+             "correcta": "B", "explicacion": "Al león se le llama el rey de la selva por su melena y fuerza."},
+            {"pregunta": "¿Cuántos corazones tiene un pulpo?",
+             "opciones": ["A) 1", "B) 2", "C) 3", "D) 4"],
+             "correcta": "C", "explicacion": "Los pulpos tienen 3 corazones: dos bombean sangre a las branquias y uno al resto del cuerpo."},
+
+            # ===== GEOGRAFÍA =====
+            {"pregunta": "¿Cuál es la capital de Colombia?",
+             "opciones": ["A) Medellín", "B) Cali", "C) Bogotá", "D) Barranquilla"],
+             "correcta": "C", "explicacion": "Bogotá es la capital de Colombia desde 1819."},
+            {"pregunta": "¿Cuál es la capital de Francia?",
+             "opciones": ["A) Roma", "B) París", "C) Madrid", "D) Berlín"],
+             "correcta": "B", "explicacion": "París es famosa por la Torre Eiffel y el museo del Louvre."},
+            {"pregunta": "¿Cuál es la capital de España?",
+             "opciones": ["A) Barcelona", "B) Sevilla", "C) Madrid", "D) Valencia"],
+             "correcta": "C", "explicacion": "Madrid es la capital de España."},
+            {"pregunta": "¿Cuál es la capital de Argentina?",
+             "opciones": ["A) Rosario", "B) Córdoba", "C) Buenos Aires", "D) Mendoza"],
+             "correcta": "C", "explicacion": "Buenos Aires es la capital de Argentina."},
+            {"pregunta": "¿Cuál es la montaña más alta del mundo?",
+             "opciones": ["A) El Everest", "B) El Chimborazo", "C) El Kilimanjaro", "D) Los Alpes"],
+             "correcta": "A", "explicacion": "El Everest mide 8.848 metros de altura."},
+            {"pregunta": "¿Cuál es el país más grande del mundo?",
+             "opciones": ["A) China", "B) Estados Unidos", "C) Rusia", "D) Canadá"],
+             "correcta": "C", "explicacion": "Rusia es tan grande que tiene 11 zonas horarias."},
+            {"pregunta": "¿En qué continente está Egipto?",
+             "opciones": ["A) Asia", "B) Europa", "C) África", "D) Oceanía"],
+             "correcta": "C", "explicacion": "Egipto está en África, y es famoso por sus pirámides."},
+            {"pregunta": "¿Cuál es el desierto más grande y caliente del mundo?",
+             "opciones": ["A) El desierto de Atacama", "B) El Sahara", "C) El Gobi", "D) El Kalahari"],
+             "correcta": "B", "explicacion": "El Sahara está en África y es casi del tamaño de Estados Unidos."},
+            {"pregunta": "¿Cuál es el continente más grande del mundo?",
+             "opciones": ["A) África", "B) América", "C) Asia", "D) Europa"],
+             "correcta": "C", "explicacion": "Asia es el continente más grande y el más poblado."},
+            {"pregunta": "¿En qué país está la Torre Eiffel?",
+             "opciones": ["A) Italia", "B) Francia", "C) España", "D) Inglaterra"],
+             "correcta": "B", "explicacion": "La Torre Eiffel está en París, Francia."},
+            {"pregunta": "¿Cuál es el río más caudaloso del mundo?",
+             "opciones": ["A) El Nilo", "B) El Amazonas", "C) El Misisipi", "D) El Danubio"],
+             "correcta": "B", "explicacion": "El Amazonas lleva más agua que cualquier otro río del planeta."},
+            {"pregunta": "¿Cuál es el país de la pizza?",
+             "opciones": ["A) Grecia", "B) México", "C) Italia", "D) Francia"],
+             "correcta": "C", "explicacion": "La pizza nació en Nápoles, Italia."},
+
+            # ===== HISTORIA =====
+            {"pregunta": "¿Quién descubrió América en 1492?",
+             "opciones": ["A) Magallanes", "B) Cristóbal Colón", "C) Marco Polo", "D) Vasco da Gama"],
+             "correcta": "B", "explicacion": "Cristóbal Colón llegó a América el 12 de octubre de 1492."},
+            {"pregunta": "¿Quién fue el libertador de Colombia?",
+             "opciones": ["A) Francisco de Paula Santander", "B) Simón Bolívar", "C) José Antonio Galán", "D) Jorge Eliécer Gaitán"],
+             "correcta": "B", "explicacion": "Simón Bolívar lideró la independencia de varios países."},
+            {"pregunta": "¿En qué país nacieron los Juegos Olímpicos?",
+             "opciones": ["A) Italia", "B) Egipto", "C) Grecia", "D) China"],
+             "correcta": "C", "explicacion": "Los Juegos Olímpicos nacieron en la antigua Grecia."},
+            {"pregunta": "¿Quién pintó la Mona Lisa?",
+             "opciones": ["A) Picasso", "B) Van Gogh", "C) Miguel Ángel", "D) Leonardo da Vinci"],
+             "correcta": "D", "explicacion": "Leonardo da Vinci pintó la Mona Lisa, que está en el Louvre."},
+            {"pregunta": "¿En qué año se independizó Colombia de España?",
+             "opciones": ["A) 1492", "B) 1810", "C) 1900", "D) 1950"],
+             "correcta": "B", "explicacion": "El 20 de julio de 1810 fue el Grito de Independencia."},
+            {"pregunta": "¿Quién fue el primer presidente de Colombia?",
+             "opciones": ["A) Simón Bolívar", "B) Francisco de Paula Santander", "C) Rafael Núñez", "D) Tomás Cipriano de Mosquera"],
+             "correcta": "A", "explicacion": "Simón Bolívar fue el primer presidente de la Gran Colombia."},
+            {"pregunta": "¿Quién construyó las pirámides de Egipto?",
+             "opciones": ["A) Los romanos", "B) Los egipcios", "C) Los griegos", "D) Los aztecas"],
+             "correcta": "B", "explicacion": "Los antiguos egipcios construyeron las pirámides hace más de 4.000 años."},
+            {"pregunta": "¿Cuál fue el primer hombre en pisar la Luna?",
+             "opciones": ["A) Yuri Gagarin", "B) Neil Armstrong", "C) Buzz Aldrin", "D) Cristóbal Colón"],
+             "correcta": "B", "explicacion": "Neil Armstrong pisó la Luna el 20 de julio de 1969."},
+
+            # ===== DEPORTES =====
+            {"pregunta": "¿Cuántos jugadores tiene un equipo de fútbol en la cancha?",
+             "opciones": ["A) 9", "B) 10", "C) 11", "D) 12"],
+             "correcta": "C", "explicacion": "Cada equipo tiene 11 jugadores, incluido el arquero."},
+            {"pregunta": "¿Qué país ganó el Mundial de Fútbol 2022?",
+             "opciones": ["A) Brasil", "B) Francia", "C) Argentina", "D) España"],
+             "correcta": "C", "explicacion": "Argentina ganó el Mundial de Qatar 2022, con Messi como capitán."},
+            {"pregunta": "¿En qué deporte se usa un bate y una pelota?",
+             "opciones": ["A) Fútbol", "B) Béisbol", "C) Baloncesto", "D) Tenis"],
+             "correcta": "B", "explicacion": "El béisbol se juega con bate, pelota y guantes."},
+            {"pregunta": "¿Qué deporte practica Lionel Messi?",
+             "opciones": ["A) Baloncesto", "B) Tenis", "C) Fútbol", "D) Natación"],
+             "correcta": "C", "explicacion": "Messi es uno de los mejores futbolistas de la historia."},
+            {"pregunta": "¿Cada cuántos años se celebran los Mundiales de Fútbol?",
+             "opciones": ["A) 2 años", "B) 3 años", "C) 4 años", "D) 5 años"],
+             "correcta": "C", "explicacion": "El Mundial de Fútbol se celebra cada 4 años."},
+            {"pregunta": "¿En qué deporte se usa un aro y un balón naranja?",
+             "opciones": ["A) Fútbol", "B) Baloncesto", "C) Voleibol", "D) Ciclismo"],
+             "correcta": "B", "explicacion": "El baloncesto se juega con un balón naranja y un aro a 3,05 metros."},
+            {"pregunta": "¿Cuántos anillos tiene el logo de los Juegos Olímpicos?",
+             "opciones": ["A) 3", "B) 4", "C) 5", "D) 6"],
+             "correcta": "C", "explicacion": "Los 5 anillos representan los 5 continentes."},
+            {"pregunta": "¿Cuál es el deporte más popular del mundo?",
+             "opciones": ["A) Baloncesto", "B) Tenis", "C) Fútbol", "D) Béisbol"],
+             "correcta": "C", "explicacion": "El fútbol tiene más de 4.000 millones de seguidores en el mundo."},
+
+            # ===== MATEMÁTICAS =====
+            {"pregunta": "¿Cuánto es 7 × 8?",
+             "opciones": ["A) 54", "B) 56", "C) 58", "D) 64"],
+             "correcta": "B", "explicacion": "7 × 8 = 56. ¡Truco: 5, 6, 7, 8 → 56 = 7 × 8!"},
+            {"pregunta": "¿Cuánto es 15 + 27?",
+             "opciones": ["A) 32", "B) 42", "C) 52", "D) 40"],
+             "correcta": "B", "explicacion": "15 + 27 = 42."},
+            {"pregunta": "¿Cuánto es 100 - 45?",
+             "opciones": ["A) 45", "B) 55", "C) 65", "D) 35"],
+             "correcta": "B", "explicacion": "100 - 45 = 55."},
+            {"pregunta": "¿Cuántos lados tiene un hexágono?",
+             "opciones": ["A) 4", "B) 5", "C) 6", "D) 8"],
+             "correcta": "C", "explicacion": "Hexágono viene del griego 'hex' que significa seis."},
+            {"pregunta": "¿Cuánto es 9 × 9?",
+             "opciones": ["A) 72", "B) 81", "C) 91", "D) 99"],
+             "correcta": "B", "explicacion": "9 × 9 = 81."},
+            {"pregunta": "¿Cuántos minutos tiene una hora?",
+             "opciones": ["A) 30", "B) 45", "C) 60", "D) 90"],
+             "correcta": "C", "explicacion": "Una hora tiene 60 minutos."},
+            {"pregunta": "¿Cuántos segundos tiene un minuto?",
+             "opciones": ["A) 30", "B) 45", "C) 60", "D) 100"],
+             "correcta": "C", "explicacion": "Un minuto tiene 60 segundos."},
+            {"pregunta": "¿Cuántos días tiene una semana?",
+             "opciones": ["A) 5", "B) 6", "C) 7", "D) 8"],
+             "correcta": "C", "explicacion": "La semana tiene 7 días."},
+            {"pregunta": "¿Cuántos meses tiene un año?",
+             "opciones": ["A) 10", "B) 11", "C) 12", "D) 13"],
+             "correcta": "C", "explicacion": "El año tiene 12 meses."},
+            {"pregunta": "¿Cuánto es la mitad de 50?",
+             "opciones": ["A) 20", "B) 25", "C) 30", "D) 35"],
+             "correcta": "B", "explicacion": "La mitad de 50 es 25."},
+
+            # ===== CULTURA GENERAL =====
+            {"pregunta": "¿Cuántos colores tiene el arcoíris?",
+             "opciones": ["A) 5", "B) 6", "C) 7", "D) 8"],
+             "correcta": "C", "explicacion": "Rojo, naranja, amarillo, verde, azul, añil y violeta = 7 colores."},
+            {"pregunta": "¿Cuántas horas tiene un día?",
+             "opciones": ["A) 12", "B) 20", "C) 24", "D) 30"],
+             "correcta": "C", "explicacion": "Un día completo tiene 24 horas."},
+            {"pregunta": "¿Cuántas estrellas tiene la bandera de Estados Unidos?",
+             "opciones": ["A) 48", "B) 49", "C) 50", "D) 52"],
+             "correcta": "C", "explicacion": "La bandera de EE.UU. tiene 50 estrellas, una por cada estado."},
+            {"pregunta": "¿Cuántos colores tiene la bandera de Colombia?",
+             "opciones": ["A) 2", "B) 3", "C) 4", "D) 5"],
+             "correcta": "B", "explicacion": "Amarillo, azul y rojo: tres colores."},
+            {"pregunta": "¿Cuál es el idioma oficial de Brasil?",
+             "opciones": ["A) Español", "B) Inglés", "C) Portugués", "D) Francés"],
+             "correcta": "C", "explicacion": "Brasil fue colonia de Portugal, por eso hablan portugués."},
+            {"pregunta": "¿Cuál es el instrumento musical de cuerda más famoso?",
+             "opciones": ["A) La batería", "B) La flauta", "C) La guitarra", "D) El piano"],
+             "correcta": "C", "explicacion": "La guitarra es el instrumento de cuerda más popular."},
+            {"pregunta": "¿Cuál es el ave nacional de Colombia?",
+             "opciones": ["A) El cóndor", "B) El colibrí", "C) El águila", "D) El loro"],
+             "correcta": "A", "explicacion": "El cóndor de los Andes es el ave nacional de Colombia."},
+            {"pregunta": "¿Cuántos días tiene febrero en un año no bisiesto?",
+             "opciones": ["A) 27", "B) 28", "C) 29", "D) 30"],
+             "correcta": "B", "explicacion": "Febrero tiene 28 días, y 29 en los años bisiestos."},
+            {"pregunta": "¿En qué ciudad está el Coliseo Romano?",
+             "opciones": ["A) Grecia", "B) Roma", "C) Atenas", "D) Egipto"],
+             "correcta": "B", "explicacion": "El Coliseo Romano está en Roma, Italia."},
+            {"pregunta": "¿Cuál es el animal nacional de Colombia?",
+             "opciones": ["A) El jaguar", "B) El cóndor", "C) La rana dorada", "D) El oso de anteojos"],
+             "correcta": "B", "explicacion": "El cóndor es el ave nacional y símbolo de Colombia."},
+
+            # ===== TECNOLOGÍA =====
+            {"pregunta": "¿Qué empresa creó el sistema operativo Windows?",
+             "opciones": ["A) Apple", "B) Google", "C) Microsoft", "D) Samsung"],
+             "correcta": "C", "explicacion": "Microsoft creó Windows, el sistema operativo más usado en PCs."},
+            {"pregunta": "¿Qué significan las siglas WWW?",
+             "opciones": ["A) World Wide Web", "B) Web World Wide", "C) Wide World Web", "D) World Web Wide"],
+             "correcta": "A", "explicacion": "WWW significa World Wide Web ('Telaraña Mundial')."},
+            {"pregunta": "¿Qué significa CPU?",
+             "opciones": ["A) Central Power Unit", "B) Unidad Central de Procesamiento", "C) Computer Personal Unit", "D) Central Programming Unit"],
+             "correcta": "B", "explicacion": "CPU = Unidad Central de Procesamiento, el 'cerebro' de la computadora."},
+            {"pregunta": "¿Cuál de estos es un navegador de internet?",
+             "opciones": ["A) Chrome", "B) Word", "C) Excel", "D) Paint"],
+             "correcta": "A", "explicacion": "Google Chrome es un navegador para entrar a internet."},
+            {"pregunta": "¿Cuál es el aparato que usamos para ver películas en casa?",
+             "opciones": ["A) Horno", "B) Televisor", "C) Nevera", "D) Licuadora"],
+             "correcta": "B", "explicacion": "El televisor sirve para ver películas, noticias y programas."},
+
+            # ===== LENGUAJE =====
+            {"pregunta": "¿Cuántas letras tiene el abecedario español?",
+             "opciones": ["A) 24", "B) 25", "C) 26", "D) 27"],
+             "correcta": "D", "explicacion": "El alfabeto español tiene 27 letras, incluyendo la Ñ."},
+            {"pregunta": "¿Cuál es el antónimo de 'grande'?",
+             "opciones": ["A) Enorme", "B) Pequeño", "C) Gigante", "D) Alto"],
+             "correcta": "B", "explicacion": "El antónimo (lo contrario) de grande es pequeño."},
+            {"pregunta": "¿Cuál es el sinónimo de 'feliz'?",
+             "opciones": ["A) Triste", "B) Enojado", "C) Contento", "D) Cansado"],
+             "correcta": "C", "explicacion": "Contento y feliz significan lo mismo."},
+            {"pregunta": "¿Qué es un sustantivo?",
+             "opciones": ["A) Una acción", "B) Una palabra que nombra personas, animales o cosas", "C) Un tipo de oración", "D) Una figura geométrica"],
+             "correcta": "B", "explicacion": "El sustantivo nombra personas, animales, lugares o cosas (ej: perro, casa, María)."},
+            {"pregunta": "¿Cuál es el plural de 'pez'?",
+             "opciones": ["A) Peces", "B) Pezes", "C) Pez", "D) Peceses"],
+             "correcta": "A", "explicacion": "El plural de 'pez' es 'peces', cambiando la z por c."},
+        ]
+
         st.header("🧠 Trivia Rápida")
         st.write("Cada respuesta correcta = **10 monedas**. **5 aciertos seguidos** = logro 🏆")
+        st.caption(f"📚 Banco de {len(BANCO_TRIVIA)} preguntas · nivel 6to grado · 100% aleatorias")
+
         if "trivia_score" not in st.session_state:
             st.session_state.trivia_score = 0
+        if "trivia_preguntas" not in st.session_state:
             st.session_state.trivia_preguntas = 0
+        if "trivia_q" not in st.session_state:
             st.session_state.trivia_q = None
+        if "trivia_usadas" not in st.session_state:
+            st.session_state.trivia_usadas = []
 
         if st.button("🎲 Nueva pregunta", type="primary", use_container_width=True):
-            with st.spinner("Generando pregunta..."):
-                try:
-                    r = client.chat.completions.create(
-                        model="openai/gpt-oss-20b",
-                        messages=[
-                            {"role": "system", "content": 'Genera una pregunta de trivia sobre ciencia, historia o cultura general. Formato JSON: {"pregunta": "...", "opciones": ["A) ...", "B) ...", "C) ...", "D) ..."], "correcta": "A", "explicacion": "..."}. Solo devuelve el JSON, nada más.'},
-                            {"role": "user", "content": "Genera una pregunta de trivia."}
-                        ],
-                        temperature=0.7, max_tokens=300
-                    )
-                    contenido = r.choices[0].message.content.strip()
-                    match = re.search(r'\{.*\}', contenido, re.DOTALL)
-                    if match:
-                        st.session_state.trivia_q = json.loads(match.group(0))
-                except Exception as e:
-                    st.error(f"Error: {e}")
+            disponibles = [q for q in BANCO_TRIVIA if q["pregunta"] not in st.session_state.trivia_usadas]
+            if not disponibles:
+                st.session_state.trivia_usadas = []
+                disponibles = BANCO_TRIVIA
+            q = random.choice(disponibles)
+            st.session_state.trivia_q = q
+            st.session_state.trivia_usadas.append(q["pregunta"])
+            st.rerun()
 
         if st.session_state.trivia_q:
             q = st.session_state.trivia_q
             st.markdown(f"### {q['pregunta']}")
             for op in q['opciones']:
                 st.write(op)
-            resp = st.radio("Tu respuesta:", ["A", "B", "C", "D"], horizontal=True, key="trivia_resp")
+            resp = st.radio("Tu respuesta:", ["A", "B", "C", "D"], horizontal=True, key=f"trivia_resp_{q['pregunta']}")
             if st.button("✅ Responder", type="primary"):
                 st.session_state.trivia_preguntas += 1
                 if resp == q['correcta']:
@@ -1484,7 +1734,6 @@ elif opcion == "Juegos 🎮":
                 st.rerun()
 
         st.write(f"**Puntuación: {st.session_state.trivia_score} / {st.session_state.trivia_preguntas}**")
-
 # ============= APRENDIZAJE =============
 elif opcion == "Aprendizaje Rápido 🧬":
     st.header("Q-Learning: El Laberinto")
